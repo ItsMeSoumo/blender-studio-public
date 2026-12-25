@@ -1331,8 +1331,8 @@ def make_fg_splinter(name, seed, length, width, thick, mat_cf, mat_edge, col):
     return link_obj(obj, col)
 
 
-def add_vdb_material(name, mode, density_grid, flame_grid, d_ref, f_ref):
-    """Build auto-calibrated Principled Volume for spray (456), flash (570), or cavitation (624)."""
+def add_vdb_material(name, mode, density_grid, flame_grid, d_ref, f_ref, z_bounds=None):
+    """Build auto-calibrated Principled Volume w/ organic bottom-Z ground-plane fade (zero flat seam!)."""
     m = bpy.data.materials.new(name)
     if not m.node_tree:
         m.use_nodes = True
@@ -1343,6 +1343,40 @@ def add_vdb_material(name, mode, density_grid, flame_grid, d_ref, f_ref):
     nt.links.new(pv.outputs["Volume"], out.inputs["Volume"])
     pv.inputs["Blackbody Intensity"].default_value = 0.0
 
+    # Organic bottom-Z fade removes the clipped ground-plane cut line across ALL EmberGen VDBs!
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    z_fade_out = None
+    if z_bounds is not None:
+        zmin, zmax = float(z_bounds[0]), float(z_bounds[1])
+        zext = max(1.0, zmax - zmin)
+        sep_z = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Object"], sep_z.inputs["Vector"])
+        # Perturb Z height organically with 3D noise so fade boundary is never ruler-straight!
+        ns_z = nt.nodes.new("ShaderNodeTexNoise")
+        ns_z.inputs["Scale"].default_value = 0.045
+        ns_z.inputs["Detail"].default_value = 5.0
+        ns_z.inputs["Roughness"].default_value = 0.65
+        nt.links.new(tc.outputs["Object"], ns_z.inputs["Vector"])
+        ns_off = nt.nodes.new("ShaderNodeMapRange")
+        ns_off.inputs["From Min"].default_value = 0.0
+        ns_off.inputs["From Max"].default_value = 1.0
+        ns_off.inputs["To Min"].default_value = -0.07 * zext
+        ns_off.inputs["To Max"].default_value = 0.07 * zext
+        nt.links.new(ns_z.outputs["Fac"], ns_off.inputs["Value"])
+        z_pert = nt.nodes.new("ShaderNodeMath"); z_pert.operation = "ADD"
+        nt.links.new(sep_z.outputs["Z"], z_pert.inputs[0]); nt.links.new(ns_off.outputs["Result"], z_pert.inputs[1])
+        mr_zf = nt.nodes.new("ShaderNodeMapRange")
+        mr_zf.clamp = True
+        mr_zf.inputs["From Min"].default_value = zmin + 0.04 * zext
+        mr_zf.inputs["From Max"].default_value = zmin + 0.25 * zext
+        mr_zf.inputs["To Min"].default_value = 0.0
+        mr_zf.inputs["To Max"].default_value = 1.0
+        nt.links.new(z_pert.outputs["Value"], mr_zf.inputs["Value"])
+        pw_zf = nt.nodes.new("ShaderNodeMath"); pw_zf.operation = "POWER"; pw_zf.inputs[1].default_value = 1.85
+        nt.links.new(mr_zf.outputs["Result"], pw_zf.inputs[0])
+        z_fade_out = pw_zf.outputs["Value"]
+
     ad = nt.nodes.new("ShaderNodeAttribute")
     ad.attribute_name = density_grid
     mr_d = nt.nodes.new("ShaderNodeMapRange")
@@ -1351,33 +1385,48 @@ def add_vdb_material(name, mode, density_grid, flame_grid, d_ref, f_ref):
     mr_d.inputs["From Max"].default_value = max(0.25, d_ref)
     nt.links.new(ad.outputs["Fac"], mr_d.inputs["Value"])
 
+    if z_fade_out is not None:
+        df_m = nt.nodes.new("ShaderNodeMath"); df_m.operation = "MULTIPLY"
+        nt.links.new(mr_d.outputs["Result"], df_m.inputs[0]); nt.links.new(z_fade_out, df_m.inputs[1])
+        norm_d = df_m.outputs["Value"]
+    else:
+        norm_d = mr_d.outputs["Result"]
+
     if mode == "spray":
-        # f=0456: Cool translucent aerated slate-cyan-white underwater cavitation mist (ZERO fire!)
-        pv.inputs["Color"].default_value = (0.36, 0.72, 0.86, 1.0)
-        pv.inputs["Absorption Color"].default_value = (0.04, 0.14, 0.22, 1.0)
-        pv.inputs["Anisotropy"].default_value = 0.45
-        pw_d = nt.nodes.new("ShaderNodeMath"); pw_d.operation = "POWER"; pw_d.inputs[1].default_value = 1.30
-        nt.links.new(mr_d.outputs["Result"], pw_d.inputs[0])
-        mul_d = nt.nodes.new("ShaderNodeMath"); mul_d.operation = "MULTIPLY"; mul_d.inputs[1].default_value = 2.45
+        # f=0456: Sculptural deep slate-cyan cavitation mist w/ directional top-down sheen (ZERO flat white!)
+        pv.inputs["Color"].default_value = (0.24, 0.56, 0.74, 1.0)
+        pv.inputs["Absorption Color"].default_value = (0.02, 0.07, 0.13, 1.0)
+        pv.inputs["Anisotropy"].default_value = 0.48
+        pw_d = nt.nodes.new("ShaderNodeMath"); pw_d.operation = "POWER"; pw_d.inputs[1].default_value = 1.25
+        nt.links.new(norm_d, pw_d.inputs[0])
+        mul_d = nt.nodes.new("ShaderNodeMath"); mul_d.operation = "MULTIPLY"; mul_d.inputs[1].default_value = 3.10
         nt.links.new(pw_d.outputs["Value"], mul_d.inputs[0])
         nt.links.new(mul_d.outputs["Value"], pv.inputs["Density"])
-        # Gentle aerated water-scatter highlight ONLY (no cotton-candy blowout!)
-        pv.inputs["Emission Color"].default_value = (0.28, 0.68, 0.86, 1.0)
-        em_m = nt.nodes.new("ShaderNodeMath"); em_m.operation = "MULTIPLY"; em_m.inputs[1].default_value = 0.28
-        nt.links.new(pw_d.outputs["Value"], em_m.inputs[0])
+        # Faint top-down directional water-scatter gradient (deep shadow underside!)
+        sep_wp = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(geo.outputs["Position"], sep_wp.inputs["Vector"])
+        top_rm = nt.nodes.new("ShaderNodeMapRange"); top_rm.clamp = True
+        top_rm.inputs["From Min"].default_value = -1.8
+        top_rm.inputs["From Max"].default_value = 2.8
+        top_rm.inputs["To Min"].default_value = 0.015
+        top_rm.inputs["To Max"].default_value = 0.16
+        nt.links.new(sep_wp.outputs["Z"], top_rm.inputs["Value"])
+        pv.inputs["Emission Color"].default_value = (0.30, 0.72, 0.90, 1.0)
+        em_m = nt.nodes.new("ShaderNodeMath"); em_m.operation = "MULTIPLY"
+        nt.links.new(pw_d.outputs["Value"], em_m.inputs[0]); nt.links.new(top_rm.outputs["Result"], em_m.inputs[1])
         nt.links.new(em_m.outputs["Value"], pv.inputs["Emission Strength"])
 
-    elif mode == "flash":
+    elif mode in ("flash", "flash_lower"):
         # f=0570: Cooler slate-blue-grey smoke + richer fiery amber-orange midtones (NO olive AgX tint!)
         pv.inputs["Color"].default_value = (0.055, 0.095, 0.145, 1.0)
         pv.inputs["Absorption Color"].default_value = (0.03, 0.055, 0.095, 1.0)
         pv.inputs["Anisotropy"].default_value = 0.36
         pw_d = nt.nodes.new("ShaderNodeMath"); pw_d.operation = "POWER"; pw_d.inputs[1].default_value = 1.25
-        nt.links.new(mr_d.outputs["Result"], pw_d.inputs[0])
+        nt.links.new(norm_d, pw_d.inputs[0])
         mul_d = nt.nodes.new("ShaderNodeMath"); mul_d.operation = "MULTIPLY"; mul_d.inputs[1].default_value = 3.0
         nt.links.new(pw_d.outputs["Value"], mul_d.inputs[0])
         nt.links.new(mul_d.outputs["Value"], pv.inputs["Density"])
-        if flame_grid:
+        if mode == "flash" and flame_grid:
             af = nt.nodes.new("ShaderNodeAttribute")
             af.attribute_name = flame_grid
             mr_f = nt.nodes.new("ShaderNodeMapRange")
@@ -1385,8 +1434,14 @@ def add_vdb_material(name, mode, density_grid, flame_grid, d_ref, f_ref):
             mr_f.inputs["From Min"].default_value = max(0.04, f_ref * 0.08)
             mr_f.inputs["From Max"].default_value = max(0.25, f_ref)
             nt.links.new(af.outputs["Fac"], mr_f.inputs["Value"])
+            if z_fade_out is not None:
+                ff_m = nt.nodes.new("ShaderNodeMath"); ff_m.operation = "MULTIPLY"
+                nt.links.new(mr_f.outputs["Result"], ff_m.inputs[0]); nt.links.new(z_fade_out, ff_m.inputs[1])
+                norm_f = ff_m.outputs["Value"]
+            else:
+                norm_f = mr_f.outputs["Result"]
             pw_f = nt.nodes.new("ShaderNodeMath"); pw_f.operation = "POWER"; pw_f.inputs[1].default_value = 1.65
-            nt.links.new(mr_f.outputs["Result"], pw_f.inputs[0])
+            nt.links.new(norm_f, pw_f.inputs[0])
             mul_f = nt.nodes.new("ShaderNodeMath"); mul_f.operation = "MULTIPLY"; mul_f.inputs[1].default_value = 28.0
             nt.links.new(pw_f.outputs["Value"], mul_f.inputs[0])
             nt.links.new(mul_f.outputs["Value"], pv.inputs["Emission Strength"])
@@ -1398,62 +1453,84 @@ def add_vdb_material(name, mode, density_grid, flame_grid, d_ref, f_ref):
             els.new(0.64).color = (1.0, 0.56, 0.10, 1.0)
             els.new(0.86).color = (1.0, 0.90, 0.72, 1.0)
             els.new(0.98).color = (0.84, 0.96, 1.0, 1.0)
-            nt.links.new(mr_f.outputs["Result"], ramp.inputs["Fac"])
+            nt.links.new(norm_f, ramp.inputs["Fac"])
+            nt.links.new(ramp.outputs["Color"], pv.inputs["Emission Color"])
+        elif mode == "flash_lower":
+            # Restrained ~25% warm amber core-proximity internal scatter bleeding downward (NO twin mirror!)
+            sub_c = nt.nodes.new("ShaderNodeVectorMath"); sub_c.operation = "SUBTRACT"
+            sub_c.inputs[1].default_value = (0.0, 0.0, -0.10)
+            nt.links.new(geo.outputs["Position"], sub_c.inputs[0])
+            dist_c = nt.nodes.new("ShaderNodeVectorMath"); dist_c.operation = "LENGTH"
+            nt.links.new(sub_c.outputs["Vector"], dist_c.inputs[0])
+            prox = nt.nodes.new("ShaderNodeMapRange"); prox.clamp = True
+            prox.inputs["From Min"].default_value = 0.35
+            prox.inputs["From Max"].default_value = 2.65
+            prox.inputs["To Min"].default_value = 1.0
+            prox.inputs["To Max"].default_value = 0.0
+            nt.links.new(dist_c.outputs["Value"], prox.inputs["Value"])
+            pw_p = nt.nodes.new("ShaderNodeMath"); pw_p.operation = "POWER"; pw_p.inputs[1].default_value = 1.9
+            nt.links.new(prox.outputs["Result"], pw_p.inputs[0])
+            sc_l = nt.nodes.new("ShaderNodeMath"); sc_l.operation = "MULTIPLY"
+            nt.links.new(pw_p.outputs["Value"], sc_l.inputs[0]); nt.links.new(pw_d.outputs["Value"], sc_l.inputs[1])
+            em_l = nt.nodes.new("ShaderNodeMath"); em_l.operation = "MULTIPLY"; em_l.inputs[1].default_value = 6.2
+            nt.links.new(sc_l.outputs["Value"], em_l.inputs[0])
+            nt.links.new(em_l.outputs["Value"], pv.inputs["Emission Strength"])
+            ramp = nt.nodes.new("ShaderNodeValToRGB")
+            els = ramp.color_ramp.elements
+            els[0].position = 0.00; els[0].color = (0.08, 0.14, 0.22, 1.0)
+            els[1].position = 0.28; els[1].color = (0.78, 0.16, 0.02, 1.0)
+            els.new(0.70).color = (1.0, 0.44, 0.07, 1.0)
+            els.new(0.95).color = (1.0, 0.78, 0.36, 1.0)
+            nt.links.new(prox.outputs["Result"], ramp.inputs["Fac"])
             nt.links.new(ramp.outputs["Color"], pv.inputs["Emission Color"])
 
     else:
-        # f=0624: Hollow wispy milky-cyan cavitation vapor + tiny cooling amber core echo (NO eyeball!)
-        pv.inputs["Color"].default_value = (0.34, 0.76, 0.90, 1.0)
-        pv.inputs["Absorption Color"].default_value = (0.04, 0.15, 0.24, 1.0)
-        pv.inputs["Anisotropy"].default_value = 0.42
-        pw_d = nt.nodes.new("ShaderNodeMath"); pw_d.operation = "POWER"; pw_d.inputs[1].default_value = 1.40
-        nt.links.new(mr_d.outputs["Result"], pw_d.inputs[0])
-        mul_d = nt.nodes.new("ShaderNodeMath"); mul_d.operation = "MULTIPLY"; mul_d.inputs[1].default_value = 1.85
+        # f=0624: Seamless wispy milky-cyan cavitation vapor + subtle cooling amber core echo (NO seam, NO eyeball!)
+        pv.inputs["Color"].default_value = (0.30, 0.70, 0.86, 1.0)
+        pv.inputs["Absorption Color"].default_value = (0.03, 0.12, 0.20, 1.0)
+        pv.inputs["Anisotropy"].default_value = 0.44
+        pw_d = nt.nodes.new("ShaderNodeMath"); pw_d.operation = "POWER"; pw_d.inputs[1].default_value = 1.35
+        nt.links.new(norm_d, pw_d.inputs[0])
+        mul_d = nt.nodes.new("ShaderNodeMath"); mul_d.operation = "MULTIPLY"; mul_d.inputs[1].default_value = 1.95
         nt.links.new(pw_d.outputs["Value"], mul_d.inputs[0])
         nt.links.new(mul_d.outputs["Value"], pv.inputs["Density"])
-        if flame_grid:
-            af = nt.nodes.new("ShaderNodeAttribute")
-            af.attribute_name = flame_grid
-            mr_f = nt.nodes.new("ShaderNodeMapRange")
-            mr_f.clamp = True
-            mr_f.inputs["From Min"].default_value = max(0.05, f_ref * 0.16)
-            mr_f.inputs["From Max"].default_value = max(0.25, f_ref)
-            nt.links.new(af.outputs["Fac"], mr_f.inputs["Value"])
-            pw_f = nt.nodes.new("ShaderNodeMath"); pw_f.operation = "POWER"; pw_f.inputs[1].default_value = 2.4
-            nt.links.new(mr_f.outputs["Result"], pw_f.inputs[0])
-            em_s = nt.nodes.new("ShaderNodeMath"); em_s.operation = "MULTIPLY"; em_s.inputs[1].default_value = 4.2
-            nt.links.new(pw_f.outputs["Value"], em_s.inputs[0])
-            em_c = nt.nodes.new("ShaderNodeMath"); em_c.operation = "MULTIPLY"; em_c.inputs[1].default_value = 0.26
-            nt.links.new(pw_d.outputs["Value"], em_c.inputs[0])
-            em_add = nt.nodes.new("ShaderNodeMath"); em_add.operation = "ADD"
-            nt.links.new(em_s.outputs["Value"], em_add.inputs[0]); nt.links.new(em_c.outputs["Value"], em_add.inputs[1])
-            nt.links.new(em_add.outputs["Value"], pv.inputs["Emission Strength"])
-            # Soft milky cyan outer mist blending to faint cooling amber core echo
-            ramp = nt.nodes.new("ShaderNodeValToRGB")
-            els = ramp.color_ramp.elements
-            els[0].position = 0.00; els[0].color = (0.36, 0.80, 0.96, 1.0)
-            els[1].position = 0.35; els[1].color = (0.62, 0.86, 0.96, 1.0)
-            els.new(0.70).color = (1.0, 0.56, 0.20, 1.0)
-            els.new(0.95).color = (1.0, 0.80, 0.48, 1.0)
-            nt.links.new(mr_f.outputs["Result"], ramp.inputs["Fac"])
-            nt.links.new(ramp.outputs["Color"], pv.inputs["Emission Color"])
-        else:
-            pv.inputs["Emission Color"].default_value = (0.36, 0.80, 0.96, 1.0)
-            em_c = nt.nodes.new("ShaderNodeMath"); em_c.operation = "MULTIPLY"; em_c.inputs[1].default_value = 0.26
-            nt.links.new(pw_d.outputs["Value"], em_c.inputs[0])
-            nt.links.new(em_c.outputs["Value"], pv.inputs["Emission Strength"])
+        # Faint warm ember core echo via radial proximity (vdb_late flames grid is empty!)
+        dist_c = nt.nodes.new("ShaderNodeVectorMath"); dist_c.operation = "LENGTH"
+        nt.links.new(geo.outputs["Position"], dist_c.inputs[0])
+        prox = nt.nodes.new("ShaderNodeMapRange"); prox.clamp = True
+        prox.inputs["From Min"].default_value = 0.0
+        prox.inputs["From Max"].default_value = 1.45
+        prox.inputs["To Min"].default_value = 1.0
+        prox.inputs["To Max"].default_value = 0.0
+        nt.links.new(dist_c.outputs["Value"], prox.inputs["Value"])
+        pw_p = nt.nodes.new("ShaderNodeMath"); pw_p.operation = "POWER"; pw_p.inputs[1].default_value = 2.0
+        nt.links.new(prox.outputs["Result"], pw_p.inputs[0])
+        em_core = nt.nodes.new("ShaderNodeMath"); em_core.operation = "MULTIPLY"; em_core.inputs[1].default_value = 0.55
+        nt.links.new(pw_p.outputs["Value"], em_core.inputs[0])
+        em_mist = nt.nodes.new("ShaderNodeMath"); em_mist.operation = "MULTIPLY"; em_mist.inputs[1].default_value = 0.20
+        nt.links.new(pw_d.outputs["Value"], em_mist.inputs[0])
+        em_add = nt.nodes.new("ShaderNodeMath"); em_add.operation = "ADD"
+        nt.links.new(em_core.outputs["Value"], em_add.inputs[0]); nt.links.new(em_mist.outputs["Value"], em_add.inputs[1])
+        em_fin = nt.nodes.new("ShaderNodeMath"); em_fin.operation = "MULTIPLY"
+        nt.links.new(em_add.outputs["Value"], em_fin.inputs[0]); nt.links.new(pw_d.outputs["Value"], em_fin.inputs[1])
+        nt.links.new(em_fin.outputs["Value"], pv.inputs["Emission Strength"])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        els = ramp.color_ramp.elements
+        els[0].position = 0.00; els[0].color = (0.30, 0.74, 0.92, 1.0)
+        els[1].position = 0.45; els[1].color = (0.58, 0.86, 0.96, 1.0)
+        els.new(0.88).color = (1.0, 0.68, 0.38, 1.0)
+        nt.links.new(prox.outputs["Result"], ramp.inputs["Fac"])
+        nt.links.new(ramp.outputs["Color"], pv.inputs["Emission Color"])
     return m
 
 
-def load_vdb_object(name, vdb_path, mat, col, target_w, rot_deg, stretch_x=1.0, z_anchor=0.0, loc_off=(0.0, 0.0, 0.0), scale_z_fac=1.0):
-    """Import an external OpenVDB file (never packed!), normalize bounds, and tuck base at z_anchor."""
+def load_vdb_object(name, vdb_path, mat_mode, dg, fg, d_ref, f_ref, col, target_w, rot_deg, stretch_x=1.0, z_anchor=0.0, loc_off=(0.0, 0.0, 0.0), scale_z_fac=1.0, base_tuck=0.14):
+    """Import external OpenVDB (never packed!), build per-object ground-faded material, normalize & overlap."""
     bpy.ops.object.volume_import(filepath=vdb_path, align="WORLD", location=(0.0, 0.0, 0.0))
     vo = bpy.context.active_object
     vo.name = name
     vo.data.filepath = vdb_path
     vo.data.grids.load()
-    vo.data.materials.clear()
-    vo.data.materials.append(mat)
     link_obj(vo, col)
     bpy.context.view_layer.update()
 
@@ -1469,9 +1546,14 @@ def load_vdb_object(name, vdb_path, mat, col, target_w, rot_deg, stretch_x=1.0, 
     rx, ry, rz = [math.radians(a) for a in rot_deg]
     if is_y_up:
         rx += math.pi * 0.5
-        base_local = Vector((ctr.x, bmin.y + ext.y * 0.08, ctr.z))
+        base_local = Vector((ctr.x, bmin.y + ext.y * base_tuck, ctr.z))
+        z_bounds = (bmin.y, bmax.y)
     else:
-        base_local = Vector((ctr.x, ctr.y, bmin.z + ext.z * 0.08))
+        base_local = Vector((ctr.x, ctr.y, bmin.z + ext.z * base_tuck))
+        z_bounds = (bmin.z, bmax.z)
+    mat = add_vdb_material(f"Mat_{name}", mat_mode, dg, fg, d_ref, f_ref, z_bounds=z_bounds)
+    vo.data.materials.clear()
+    vo.data.materials.append(mat)
     vo.rotation_euler = (rx, ry, rz)
     vo.scale = (sc * stretch_x, sc, sc * scale_z_fac)
     bpy.context.view_layer.update()
@@ -1480,8 +1562,9 @@ def load_vdb_object(name, vdb_path, mat, col, target_w, rot_deg, stretch_x=1.0, 
     bpy.context.view_layer.update()
     wbb = [vo.matrix_world @ Vector(c) for c in vo.bound_box]
     print(
-        f"  VDB_PLACED {name} file={os.path.basename(vdb_path)} sc={sc:.4f} stretch_x={stretch_x:.2f} "
-        f"z=[{min(p.z for p in wbb):.2f},{max(p.z for p in wbb):.2f}]",
+        f"  VDB_PLACED {name} file={os.path.basename(vdb_path)} mode={mat_mode} sc={sc:.4f} "
+        f"stretch_x={stretch_x:.2f} z_fade=[{z_bounds[0]:.1f},{z_bounds[1]:.1f}] "
+        f"world_z=[{min(p.z for p in wbb):.2f},{max(p.z for p in wbb):.2f}]",
         flush=True,
     )
     return vo
@@ -2158,26 +2241,21 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
         dg_m, fg_m, dr_m, fr_m = vdb_calib_for(v_mid)
         dg_l, fg_l, dr_l, fr_l = vdb_calib_for(v_late)
 
-        # f=0456 Water Slam / Implosion: vdb_early (upper) + vdb_mid (135 deg, 1.28x X, lower) — ZERO fire!
-        m_sp_u = add_vdb_material("Mat_VDB_Spray_E", "spray", dg_e, None, dr_e, 1.0)
-        m_sp_l = add_vdb_material("Mat_VDB_Spray_M", "spray", dg_m, None, dr_m, 1.0)
-        sp_u = load_vdb_object("VDB_Spray_Upper", v_early, m_sp_u, col_fx, 4.4, (-6.0, 4.0, 12.0), stretch_x=1.18, z_anchor=-0.12)
-        sp_l = load_vdb_object("VDB_Spray_Lower", v_mid, m_sp_l, col_fx, 4.2, (186.0, -8.0, 135.0), stretch_x=1.28, z_anchor=0.14, loc_off=(0.10, 0.08, 0.0), scale_z_fac=0.82)
+        # f=0456 Water Slam / Implosion: vdb_early (upper) + vdb_mid (135 deg, 1.28x X, lower) — ZERO fire, sculptural contrast!
+        sp_u = load_vdb_object("VDB_Spray_Upper", v_early, "spray", dg_e, None, dr_e, 1.0, col_fx, 4.4, (-6.0, 4.0, 12.0), stretch_x=1.18, z_anchor=-0.05, base_tuck=0.14)
+        sp_l = load_vdb_object("VDB_Spray_Lower", v_mid, "spray", dg_m, None, dr_m, 1.0, col_fx, 4.2, (186.0, -8.0, 135.0), stretch_x=1.28, z_anchor=0.10, loc_off=(0.10, 0.08, 0.0), scale_z_fac=0.82, base_tuck=0.14)
         key_hide(sp_u, [(435, 562)])
         key_hide(sp_l, [(435, 562)])
 
-        # f=0570 Adiabatic Flash: vdb_peak (upper) + vdb_mid (140 deg, 1.28x X, lower) — natural asymmetry!
-        m_fl_u = add_vdb_material("Mat_VDB_Flash_P", "flash", dg_p, fg_p, dr_p, fr_p)
-        m_fl_l = add_vdb_material("Mat_VDB_Flash_M", "flash", dg_m, fg_m, dr_m, fr_m)
-        fl_u = load_vdb_object("VDB_Flash_Upper", v_peak, m_fl_u, col_fx, 4.5, (-8.0, 5.0, 18.0), stretch_x=1.10, z_anchor=-0.18)
-        fl_l = load_vdb_object("VDB_Flash_Lower", v_mid, m_fl_l, col_fx, 4.1, (190.0, -8.0, 140.0), stretch_x=1.28, z_anchor=0.20, loc_off=(0.14, 0.10, 0.0), scale_z_fac=0.76)
+        # f=0570 Adiabatic Flash: vdb_peak (upper fire) + vdb_mid (140 deg, 1.28x X, lower w/ ~25% amber scatter)!
+        fl_u = load_vdb_object("VDB_Flash_Upper", v_peak, "flash", dg_p, fg_p, dr_p, fr_p, col_fx, 4.5, (-8.0, 5.0, 18.0), stretch_x=1.10, z_anchor=-0.12, base_tuck=0.12)
+        fl_l = load_vdb_object("VDB_Flash_Lower", v_mid, "flash_lower", dg_m, fg_m, dr_m, fr_m, col_fx, 4.1, (190.0, -8.0, 140.0), stretch_x=1.28, z_anchor=0.18, loc_off=(0.14, 0.10, 0.0), scale_z_fac=0.76, base_tuck=0.14)
         key_hide(fl_u, [(558, 598)])
         key_hide(fl_l, [(558, 598)])
 
-        # f=0624 Cavitation Rebound: asymmetric vdb_late hollow billowing vapor shell (ZERO eyeball/donut!)
-        m_cv = add_vdb_material("Mat_VDB_Cav_L", "cav", dg_l, fg_l, dr_l, fr_l)
-        cv_u = load_vdb_object("VDB_Cav_Upper", v_late, m_cv, col_cav, 5.4, (-10.0, 6.0, 22.0), stretch_x=1.22, z_anchor=-0.35, scale_z_fac=0.88)
-        cv_l = load_vdb_object("VDB_Cav_Lower", v_late, m_cv, col_cav, 4.7, (192.0, -10.0, 128.0), stretch_x=1.34, z_anchor=0.30, loc_off=(-0.18, 0.12, 0.0), scale_z_fac=0.74)
+        # f=0624 Cavitation Rebound: deeper overlap + bottom-Z organic fade -> ZERO flat horizontal seam!
+        cv_u = load_vdb_object("VDB_Cav_Upper", v_late, "cav", dg_l, fg_l, dr_l, fr_l, col_cav, 5.4, (-10.0, 6.0, 22.0), stretch_x=1.22, z_anchor=0.22, scale_z_fac=0.88, base_tuck=0.20)
+        cv_l = load_vdb_object("VDB_Cav_Lower", v_late, "cav", dg_l, fg_l, dr_l, fr_l, col_cav, 4.7, (192.0, -10.0, 128.0), stretch_x=1.34, z_anchor=-0.28, loc_off=(-0.18, 0.12, 0.0), scale_z_fac=0.74, base_tuck=0.20)
         key_hide(cv_u, [(599, 690)])
         key_hide(cv_l, [(599, 690)])
     else:
@@ -2225,7 +2303,15 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
     flash_o = bpy.data.objects.new("Flash_Point", flash_ld); flash_o.location = (0.0, 0.0, 0.0)
     link_obj(flash_o, col_l)
 
-    for fi in (0, 36, 135, 252, 378, 456, 528, 558, 570, 588, 602, 624, 719):
+    # Subtle overhead directional underwater caustic/god-ray beam for f=0456 cavitation mist sculpting
+    ray_ld = bpy.data.lights.new("Spray_GodRay", "SPOT")
+    ray_ld.energy = 0.0; ray_ld.color = (0.38, 0.84, 1.0)
+    ray_ld.spot_size = math.radians(38.0); ray_ld.spot_blend = 0.98; ray_ld.shadow_soft_size = 0.45
+    ray_o = bpy.data.objects.new("Spray_GodRay", ray_ld); ray_o.location = (0.6, -1.8, 7.6)
+    ray_o.rotation_euler = (Vector((0.0, 0.0, -0.5)) - ray_o.location).to_track_quat("-Z", "Y").to_euler()
+    link_obj(ray_o, col_l)
+
+    for fi in (0, 36, 135, 252, 378, 434, 435, 456, 528, 558, 563, 570, 588, 602, 624, 719):
         dim = 1.0 - float(frames[fi]["flash_darken"]) * 0.90
         mac_dim = 0.65 if fi == 252 else 1.0
         bkl_dim = 0.30 if fi == 456 else 1.0
@@ -2234,10 +2320,16 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
             key_d.energy = 420.0
             rim_d.energy = 1350.0
             fill_d.energy = 80.0
+        elif 435 <= fi <= 562:
+            # Slightly deeper ambient contrast on f=0456 so Spray_GodRay sculpts cloud roll-off!
+            key_d.energy = 780.0 * dim
+            rim_d.energy = 2350.0 * dim
+            fill_d.energy = 95.0 * dim
         else:
             key_d.energy = 1050.0 * dim * mac_dim
             rim_d.energy = 2550.0 * dim
             fill_d.energy = 140.0 * dim * mac_dim
+        ray_ld.energy = 2800.0 if 435 <= fi <= 562 else 0.0
         int_c_d.energy = 48.0 * dim * bkl_dim if 204 <= fi <= 598 else 0.0
         int_w_d.energy = 24.0 * dim * bkl_dim if 204 <= fi <= 598 else 0.0
         fl_i = float(frames[fi]["flash_intensity"])
@@ -2256,7 +2348,7 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
         if fi == 252:
             cr_i = 0.85
         crack_ld.energy = cr_i * 38.0
-        for ld in (key_d, rim_d, fill_d, int_c_d, int_w_d, flash_ld, crack_ld):
+        for ld in (key_d, rim_d, fill_d, int_c_d, int_w_d, flash_ld, crack_ld, ray_ld):
             ld.keyframe_insert("energy", frame=fi)
 
     # ---- CAMERA (Locked to camera_timeline.json + documented tight pull-in for 4-6% side margins!) ----
