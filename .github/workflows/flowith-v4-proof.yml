@@ -88,7 +88,14 @@ jobs:
       - uses: ./.github/actions/blender
         if: steps.blcache.outputs.cache-hit != 'true'
 
+      - uses: actions/cache@v4
+        id: wcache
+        with:
+          path: water_npz
+          key: flowith-v4-water-res${{ github.event.inputs.water_res || '96' }}-v1
+
       - name: Bake Mantaflow FLIP water walls (no secondary particles)
+        if: steps.wcache.outputs.cache-hit != 'true'
         run: |
           set -uo pipefail
           mkdir -p /tmp/water_cache water_npz
@@ -156,6 +163,7 @@ jobs:
       - name: Render 1080x1920 Cycles Proof Frame
         run: |
           set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6
           mkdir -p out sub_implosion_40ms_flowith/fonts
           cp -f blends_dl/sub_implosion_40ms_flowith/fonts/* sub_implosion_40ms_flowith/fonts/ 2>/dev/null || true
           SAMPLES="${{ github.event.inputs.samples || '48' }}"

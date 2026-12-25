@@ -63,6 +63,10 @@ def main():
     sc.render.resolution_y = args.res_y
     sc.render.resolution_percentage = 100
     sc.cycles.samples = args.samples
+    sc.cycles.device = "CPU"
+    if hasattr(sc.render, "compositor_device"):
+        sc.render.compositor_device = "CPU"
+    sc.render.threads_mode = "AUTO"
     sc.render.use_persistent_data = False
     sc.render.image_settings.file_format = "PNG"
     if args.no_mblur:
