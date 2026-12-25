@@ -170,7 +170,8 @@ def build_materials(tex_dir, ph_dir):
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (9.0, 5.5, 1.0)
+    # Crisp visible 2x2 twill carbon-fiber weave on both wide shots AND f=252 macro (NOT sub-pixel averaged!)
+    mp.inputs["Scale"].default_value = (1.6, 2.4, 1.0)
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
 
     cf_a = nt.nodes.new("ShaderNodeTexImage")
@@ -186,13 +187,13 @@ def build_materials(tex_dir, ph_dir):
     ao.samples = 12
     ao.inputs["Distance"].default_value = 0.16
     nt.links.new(cf_a.outputs["Color"], ao.inputs["Color"])
-    _, ma_a, ma_b, ma_out = mix_rgba_node(nt, "MULTIPLY", 0.72)
+    _, ma_a, ma_b, ma_out = mix_rgba_node(nt, "MULTIPLY", 0.78)
     nt.links.new(cf_a.outputs["Color"], ma_a)
     nt.links.new(ao.outputs["AO"], ma_b)
     nt.links.new(ma_out, bsdf.inputs["Base Color"])
 
     nmap = nt.nodes.new("ShaderNodeNormalMap")
-    nmap.inputs["Strength"].default_value = 1.15
+    nmap.inputs["Strength"].default_value = 1.65
     nt.links.new(cf_n.outputs["Color"], nmap.inputs["Color"])
     nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
 
@@ -217,9 +218,9 @@ def build_materials(tex_dir, ph_dir):
         bsdf.inputs["Coat Roughness"].default_value = 0.18
 
     nt.links.new(cf_r.outputs["Color"], bsdf.inputs["Roughness"])
-    bsdf.inputs["Metallic"].default_value = 0.18
-    bsdf.inputs["Coat Weight"].default_value = 0.56
-    bsdf.inputs["Specular IOR Level"].default_value = 0.62
+    bsdf.inputs["Metallic"].default_value = 0.12
+    bsdf.inputs["Coat Weight"].default_value = 0.42
+    bsdf.inputs["Specular IOR Level"].default_value = 0.52
     mats["carbon"] = m
 
     # Cutaway peel-able copy (supports animated Alpha!)
@@ -390,15 +391,15 @@ def build_materials(tex_dir, ph_dir):
     else:
         wear_src = ns.outputs["Fac"]
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.24
-    ramp.color_ramp.elements[0].color = (0.09, 0.10, 0.11, 1.0)  # chipped steel/carbon edge!
-    ramp.color_ramp.elements[1].position = 0.34
-    ramp.color_ramp.elements[1].color = (0.86, 0.54, 0.04, 1.0)  # rich industrial safety amber
+    ramp.color_ramp.elements[0].position = 0.28
+    ramp.color_ramp.elements[0].color = (0.06, 0.07, 0.08, 1.0)  # chipped steel/carbon edge!
+    ramp.color_ramp.elements[1].position = 0.40
+    ramp.color_ramp.elements[1].color = (0.68, 0.36, 0.018, 1.0)  # deep worn subsea industrial amber-yellow
     nt.links.new(wear_src, ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Metallic"].default_value = 0.18
-    b.inputs["Roughness"].default_value = 0.34
-    b.inputs["Coat Weight"].default_value = 0.38
+    b.inputs["Metallic"].default_value = 0.14
+    b.inputs["Roughness"].default_value = 0.40
+    b.inputs["Coat Weight"].default_value = 0.28
     mats["amber"] = m
 
     # 8. Matte Nitrile O-Ring Rubber
@@ -574,7 +575,7 @@ def build_materials(tex_dir, ph_dir):
     nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
     mats["water_plume"] = m
 
-    # 16. Thin Gaussian Shockwave Ring Sheet (zero donut tube!)
+    # 16. Ultra-delicate Translucent Shockwave Pressure Wave (NO thick opaque Saturn rings!)
     m = bpy.data.materials.new("Mat_Shock_Ring")
     m.use_nodes = True
     nt = m.node_tree
@@ -582,8 +583,8 @@ def build_materials(tex_dir, ph_dir):
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (0.58, 0.92, 1.0, 1.0)
-    em.inputs["Strength"].default_value = 6.5
+    em.inputs["Color"].default_value = (0.38, 0.86, 1.0, 1.0)
+    em.inputs["Strength"].default_value = 2.8
     mix = nt.nodes.new("ShaderNodeMixShader")
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
@@ -593,32 +594,32 @@ def build_materials(tex_dir, ph_dir):
     ln = nt.nodes.new("ShaderNodeVectorMath")
     ln.operation = "LENGTH"
     nt.links.new(mp.outputs["Vector"], ln.inputs[0])
-    # Primary crisp thin ring at r=0.68 + faint secondary harmonic at r=0.48
+    # Razor-thin delicate ring at r=0.72 + whisper-faint inner harmonic at r=0.52
     sub1 = nt.nodes.new("ShaderNodeMath")
     sub1.operation = "SUBTRACT"
-    sub1.inputs[1].default_value = 0.68
+    sub1.inputs[1].default_value = 0.72
     nt.links.new(ln.outputs["Value"], sub1.inputs[0])
     ab1 = nt.nodes.new("ShaderNodeMath")
     ab1.operation = "ABSOLUTE"
     nt.links.new(sub1.outputs["Value"], ab1.inputs[0])
     rm1 = nt.nodes.new("ShaderNodeMapRange")
     rm1.inputs["From Min"].default_value = 0.0
-    rm1.inputs["From Max"].default_value = 0.048
-    rm1.inputs["To Min"].default_value = 0.82
+    rm1.inputs["From Max"].default_value = 0.019
+    rm1.inputs["To Min"].default_value = 0.48
     rm1.inputs["To Max"].default_value = 0.0
     nt.links.new(ab1.outputs["Value"], rm1.inputs["Value"])
 
     sub2 = nt.nodes.new("ShaderNodeMath")
     sub2.operation = "SUBTRACT"
-    sub2.inputs[1].default_value = 0.48
+    sub2.inputs[1].default_value = 0.52
     nt.links.new(ln.outputs["Value"], sub2.inputs[0])
     ab2 = nt.nodes.new("ShaderNodeMath")
     ab2.operation = "ABSOLUTE"
     nt.links.new(sub2.outputs["Value"], ab2.inputs[0])
     rm2 = nt.nodes.new("ShaderNodeMapRange")
     rm2.inputs["From Min"].default_value = 0.0
-    rm2.inputs["From Max"].default_value = 0.045
-    rm2.inputs["To Min"].default_value = 0.35
+    rm2.inputs["From Max"].default_value = 0.015
+    rm2.inputs["To Min"].default_value = 0.18
     rm2.inputs["To Max"].default_value = 0.0
     nt.links.new(ab2.outputs["Value"], rm2.inputs["Value"])
 
@@ -732,8 +733,8 @@ def build_materials(tex_dir, ph_dir):
         nt.links.new(pv.outputs["Volume"], out.inputs["Volume"])
         return mm
 
-    mats["flash_core"] = make_plasma_vol("Mat_Flash_Core", 3600.0, 7400.0, 145.0, 2.8, 3.2)
-    mats["flash_corona"] = make_plasma_vol("Mat_Flash_Corona", 1600.0, 3200.0, 22.0, 3.4, 2.4)
+    mats["flash_core"] = make_plasma_vol("Mat_Flash_Core", 3800.0, 7600.0, 235.0, 3.0, 4.2)
+    mats["flash_corona"] = make_plasma_vol("Mat_Flash_Corona", 1500.0, 3000.0, 28.0, 3.8, 3.1)
 
     return mats
 
@@ -1119,6 +1120,9 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     os.makedirs(out_dir, exist_ok=True)
     clear_scene()
     scene = bpy.context.scene
+    scene.render.resolution_x = 1080
+    scene.render.resolution_y = 1920
+    scene.render.resolution_percentage = 100
     scene.render.fps = 30
     scene.frame_start = 0
     scene.frame_end = 719
@@ -1131,7 +1135,7 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
         scene.view_settings.look = "None"
     scene.view_settings.exposure = 0.0
 
-    # ---- PITCH-DARK ABYSSAL WORLD (#010408 -> #05121D, 10:1 contrast!) ----
+    # ---- PITCH-DARK ABYSSAL WORLD (#010307 -> #040F1A, pure velvety DhP0sJ3Bmkz 10:1 contrast — ZERO mist box seam!) ----
     world = bpy.data.worlds.new("AbyssalWorld")
     scene.world = world
     world.use_nodes = True
@@ -1144,33 +1148,17 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     wnt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
     ramp = wnt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.001, 0.004, 0.008, 1.0)
+    ramp.color_ramp.elements[0].color = (0.001, 0.003, 0.006, 1.0)
     el_mid = ramp.color_ramp.elements.new(0.55)
-    el_mid.color = (0.003, 0.012, 0.022, 1.0)
+    el_mid.color = (0.002, 0.008, 0.016, 1.0)
     ramp.color_ramp.elements[2].position = 1.0
-    ramp.color_ramp.elements[2].color = (0.008, 0.036, 0.058, 1.0)
+    ramp.color_ramp.elements[2].color = (0.005, 0.024, 0.042, 1.0)
     wnt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
     wnt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 0.85
+    bg.inputs["Strength"].default_value = 0.65
     wnt.links.new(bg.outputs["Background"], wout.inputs["Surface"])
 
-    # Bounded subtle abyssal mist box (fast volume raymarch, zero flat grey wash!)
     col_env = get_col("Env")
-    bpy.ops.mesh.primitive_cube_add(size=22.0, location=(0.0, 0.0, 0.0))
-    mist = bpy.context.active_object
-    mist.name = "Abyssal_Mist_Box"
-    m_mat = bpy.data.materials.new("Mat_Abyssal_Mist")
-    m_mat.use_nodes = True
-    mnt = m_mat.node_tree
-    mnt.nodes.clear()
-    mout = mnt.nodes.new("ShaderNodeOutputMaterial")
-    pv = mnt.nodes.new("ShaderNodeVolumePrincipled")
-    pv.inputs["Color"].default_value = (0.28, 0.68, 0.88, 1.0)
-    pv.inputs["Density"].default_value = 0.0042
-    pv.inputs["Anisotropy"].default_value = 0.60
-    mnt.links.new(pv.outputs["Volume"], mout.inputs["Volume"])
-    mist.data.materials.append(m_mat)
-    link_obj(mist, col_env)
 
     mats = build_materials(tex_dir, assets_dir)
 
@@ -1512,7 +1500,8 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
             bsdf_sl.inputs["Alpha"].default_value = a
             bsdf_sl.inputs["Alpha"].keyframe_insert("default_value", frame=fi)
     for o in slice_objs:
-        key_hide(o, [(0, 231), (599, 719)])
+        # Stay hidden during cavitation rebound (f=599..675) so zero grey hull slab sits inside bubble cluster!
+        key_hide(o, [(0, 231), (676, 719)])
     for o in edge_objs:
         key_hide(o, [(204, 598)])
 
@@ -1543,8 +1532,8 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     # ---- MINIMALIST DIEGETIC OVERLAYS (ZERO busy red wireframe!) ----
     col_fx = get_col("Diegetic_FX")
 
-    # 1. Slim LED waist ring (Emerald -> Cyan -> subtle Red)
-    bpy.ops.mesh.primitive_torus_add(major_segments=96, minor_segments=16, major_radius=1.032, minor_radius=0.012, location=(0.0, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
+    # 1. Slim LED waist ring (Emerald -> Cyan; separate animation_data so rings never share keyframes!)
+    bpy.ops.mesh.primitive_torus_add(major_segments=96, minor_segments=16, major_radius=1.032, minor_radius=0.014, location=(0.0, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
     ring_g = bpy.context.active_object
     ring_g.name = "Hull_Ring_Green"
     ring_g.data.materials.append(mats["ring_green"])
@@ -1552,21 +1541,13 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     ring_g.parent = sub_root
     key_hide(ring_g, [(0, 74), (678, 719)])
 
-    ring_c = ring_g.copy()
-    ring_c.data = ring_g.data.copy()
+    bpy.ops.mesh.primitive_torus_add(major_segments=96, minor_segments=16, major_radius=1.032, minor_radius=0.014, location=(0.0, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
+    ring_c = bpy.context.active_object
     ring_c.name = "Hull_Ring_Cyan"
-    ring_c.data.materials[0] = mats["ring_cyan"]
+    ring_c.data.materials.append(mats["ring_cyan"])
     link_obj(ring_c, col_fx)
     ring_c.parent = sub_root
     key_hide(ring_c, [(75, 202)])
-
-    ring_r = ring_g.copy()
-    ring_r.data = ring_g.data.copy()
-    ring_r.name = "Hull_Ring_Red"
-    ring_r.data.materials[0] = mats["ring_red"]
-    link_obj(ring_r, col_fx)
-    ring_r.parent = sub_root
-    key_hide(ring_r, [(203, 412)])
 
     # 2. Dive Depth curved label (f=10..74, hero f=36)
     lbl_d = make_label_arc("Label_Depth_3400m", mats["lbl_depth"], 2.35, 0.50, 2.0, col_fx)
@@ -1612,13 +1593,13 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     # 4. RAZOR-SHARP BRANCHED HAIRLINE FRACTURE + REFRACTIVE MICRO-JET (f=248..520, hero f=252)
     rng_c = random.Random(2026)
     main_pts = []
-    for i in range(44):
-        u = i / 43.0
+    for i in range(48):
+        u = i / 47.0
         th = -0.06 * math.pi + u * 0.48 * math.pi
-        zig = math.sin(u * 61.0) * 0.013 + math.cos(u * 29.0) * 0.008 + rng_c.uniform(-0.004, 0.004)
-        main_pts.append((1.922 + zig, th, R_OUT + 0.006))
-    cr_core = make_crack_branch("Crack_Main_Core", main_pts, 0.0038, 0.0012, mats["crack_core"], col_fx)
-    cr_rim = make_crack_branch("Crack_Main_Rim", main_pts, 0.0095, 0.0030, mats["crack_rim"], col_fx)
+        zig = math.sin(u * 61.0) * 0.011 + math.cos(u * 29.0) * 0.007 + rng_c.uniform(-0.003, 0.003)
+        main_pts.append((1.922 + zig, th, R_OUT + 0.004))
+    cr_core = make_crack_branch("Crack_Main_Core", main_pts, 0.0019, 0.0006, mats["crack_core"], col_fx)
+    cr_rim = make_crack_branch("Crack_Main_Rim", main_pts, 0.0044, 0.0014, mats["crack_rim"], col_fx)
     cr_core.parent = sub_root
     cr_rim.parent = sub_root
     key_hide(cr_core, [(248, 520)])
@@ -1627,15 +1608,15 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     # 3 tiny razor-thin side forks branching cleanly off the main fracture
     for fi_idx, (u_start, d_x, d_th) in enumerate(((0.28, -0.09, 0.06), (0.52, -0.12, -0.04), (0.72, -0.08, 0.08))):
         base_pt = main_pts[int(u_start * (len(main_pts) - 1))]
-        f_pts = [(base_pt[0] + d_x * (k / 7.0) + rng_c.uniform(-0.005, 0.005), base_pt[1] + d_th * (k / 7.0), R_OUT + 0.006) for k in range(8)]
-        fc = make_crack_branch(f"Crack_Fork_{fi_idx}", f_pts, 0.0022, 0.0005, mats["crack_core"], col_fx)
-        fr_o = make_crack_branch(f"Crack_ForkRim_{fi_idx}", f_pts, 0.0052, 0.0012, mats["crack_rim"], col_fx)
+        f_pts = [(base_pt[0] + d_x * (k / 7.0) + rng_c.uniform(-0.004, 0.004), base_pt[1] + d_th * (k / 7.0), R_OUT + 0.004) for k in range(8)]
+        fc = make_crack_branch(f"Crack_Fork_{fi_idx}", f_pts, 0.0011, 0.0003, mats["crack_core"], col_fx)
+        fr_o = make_crack_branch(f"Crack_ForkRim_{fi_idx}", f_pts, 0.0026, 0.0007, mats["crack_rim"], col_fx)
         fc.parent = sub_root
         fr_o.parent = sub_root
         key_hide(fc, [(248, 520)])
         key_hide(fr_o, [(248, 520)])
 
-    # Micro-jet glossy IOR 1.333 water droplets spraying sharply inward from fracture!
+    # Micro-jet glossy IOR 1.333 water droplets spraying sharply outward/across macro seam!
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, location=(0, 0, -50))
     drop_proto = bpy.context.active_object
     drop_mesh = drop_proto.data
@@ -1644,17 +1625,17 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     bpy.data.objects.remove(drop_proto, do_unlink=True)
 
     mj_rng = random.Random(314)
-    for i in range(65):
+    for i in range(85):
         u = mj_rng.random()
         d_obj = bpy.data.objects.new(f"MicroJet_Drop_{i:02d}", drop_mesh)
         d_obj.location = (
-            lerp(1.91, 0.72, u) + mj_rng.uniform(-0.04, 0.04) * u,
-            lerp(-0.84, -0.05, u) + mj_rng.uniform(-0.08, 0.08) * u,
-            lerp(0.42, 0.02, u) + mj_rng.uniform(-0.07, 0.07) * u,
+            lerp(1.92, 1.50, u) + mj_rng.uniform(-0.04, 0.04) * u,
+            lerp(-0.92, -0.58, u) + mj_rng.uniform(-0.07, 0.07) * u,
+            lerp(0.36, 0.14, u) + mj_rng.uniform(-0.10, 0.10) * u,
         )
-        sc = mj_rng.uniform(0.009, 0.026) * (0.65 + u * 0.7)
-        d_obj.scale = (sc * 2.2, sc, sc)
-        d_obj.rotation_euler = (0.0, 0.25, -0.45)
+        sc = mj_rng.uniform(0.006, 0.017) * (0.65 + u * 0.7)
+        d_obj.scale = (sc * 2.8, sc, sc)
+        d_obj.rotation_euler = (0.0, 0.42, -0.62)
         link_obj(d_obj, col_fx)
         d_obj.parent = sub_root
         key_hide(d_obj, [(249, 465)])
@@ -1683,9 +1664,9 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
         return obj
 
     g_span = math.pi * 1.45
-    g_start = math.pi * 1.225
-    arc_40 = make_arc("Arc_40ms_Red", 1.66, 0.030, g_span * (40.0 / 150.0), g_start, mats["ring_red"])
-    arc_bl = make_arc("Arc_150ms_White", 1.82, 0.022, g_span, g_start, mats["ring_white"])
+    g_start = math.pi * 0.69  # Centered cleanly right under the top "40 ms IMPLOSION TIME" label!
+    arc_40 = make_arc("Arc_40ms_Red", 1.66, 0.032, g_span * (40.0 / 150.0), g_start, mats["ring_red"])
+    arc_bl = make_arc("Arc_150ms_White", 1.82, 0.020, g_span, math.pi * 1.225, mats["ring_white"])
     lbl_40 = make_label_arc("Label_40ms", mats["lbl_40ms"], 1.95, 0.52, 2.0, col_fx, flat=True)
     lbl_40.location = (0.0, -0.05, 2.15)
     lbl_40.parent = clock_root
@@ -1750,32 +1731,17 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
             sh.keyframe_insert("rotation_euler", frame=fi)
         key_hide(sh, [(418, 695)])
 
-    # ---- CONVERGING WATER-JET SPRAY (f=435..562, peak f=456 — zero barcode lines!) ----
+    # ---- CONVERGING REFRACTIVE WATER-JET SPRAY (420 glossy IOR 1.333 droplets — ZERO flat-topped cones!) ----
     wj_rng = random.Random(555)
-    for i in range(10):
-        th = (i / 10.0) * 2.0 * math.pi + 0.14
-        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.14, radius2=0.46, depth=2.15, end_fill_type="NOTHING")
-        pl = bpy.context.active_object
-        pl.name = f"Water_Plume_{i:02d}"
-        pl.data.materials.append(mats["water_plume"])
-        set_smooth(pl.data, True)
-        link_obj(pl, col_fx)
-        dvec = Vector((0.0, -math.cos(th), math.sin(th))).normalized()
-        pl.rotation_mode = "QUATERNION"
-        pl.rotation_quaternion = Vector((0.0, 0.0, 1.0)).rotation_difference(dvec)
-        x_off = ((i % 3) - 1) * 0.56
-        pl.location = Vector((x_off, 0.0, 0.0)) + dvec * 1.65
-        key_hide(pl, [(435, 562)])
-
-    for i in range(130):
+    for i in range(420):
         th = wj_rng.uniform(0, 2 * math.pi)
-        rr = wj_rng.uniform(0.75, 2.35)
-        xx = wj_rng.uniform(-1.15, 1.15)
+        rr = wj_rng.uniform(0.62, 2.55)
+        xx = wj_rng.uniform(-1.35, 1.35) * (0.45 + 0.55 * (rr / 2.55))
         dr = bpy.data.objects.new(f"WaterJet_Drop_{i:03d}", drop_mesh)
         dvec = Vector((0.0, -math.cos(th), math.sin(th))).normalized()
         dr.location = Vector((xx, 0.0, 0.0)) + dvec * rr
-        sc = wj_rng.uniform(0.014, 0.042)
-        dr.scale = (sc, sc, sc * 3.1)
+        sc = wj_rng.uniform(0.010, 0.036)
+        dr.scale = (sc, sc, sc * wj_rng.uniform(3.2, 6.2))
         dr.rotation_mode = "QUATERNION"
         dr.rotation_quaternion = Vector((0.0, 0.0, 1.0)).rotation_difference(dvec)
         link_obj(dr, col_fx)
@@ -1874,42 +1840,43 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
         link_obj(lo, col_l)
         return lo, ld
 
-    key_o, key_d = add_area("Key_Overhead_Softbox", (3.2, -4.6, 6.8), (0.3, 0.0, 0.0), 1850.0, (0.76, 0.92, 1.0), 5.2, 2.0, 56.0)
-    rim_o, rim_d = add_area("Rim_SilverBlue_Edge", (-4.8, 5.4, 4.2), (0.2, 0.0, 0.2), 2150.0, (0.58, 0.88, 1.0), 6.5, 0.9, 44.0)
-    fill_o, fill_d = add_area("Fill_Abyss_Subtle", (5.0, -5.8, -3.5), (0.0, 0.0, 0.0), 195.0, (0.35, 0.68, 0.92), 5.0, 3.0, 95.0)
+    key_o, key_d = add_area("Key_Overhead_Softbox", (3.2, -5.2, 7.2), (0.3, 0.0, 0.0), 1120.0, (0.76, 0.92, 1.0), 5.6, 2.4, 68.0)
+    rim_o, rim_d = add_area("Rim_SilverBlue_Edge", (-4.8, 5.4, 4.2), (0.2, 0.0, 0.2), 2400.0, (0.58, 0.88, 1.0), 6.5, 0.9, 44.0)
+    fill_o, fill_d = add_area("Fill_Abyss_Subtle", (5.0, -5.8, -3.5), (0.0, 0.0, 0.0), 135.0, (0.32, 0.64, 0.90), 5.0, 3.0, 95.0)
     # Practical warm chamber glow carving interior ribs against cold brushed titanium!
-    int_o, int_d = add_area("Interior_Warm_Strip", (0.1, -0.35, -0.25), (0.1, 0.3, 0.5), 110.0, (1.0, 0.68, 0.28), 3.4, 0.35, 110.0)
+    int_o, int_d = add_area("Interior_Warm_Strip", (0.1, -0.35, -0.25), (0.1, 0.3, 0.5), 115.0, (1.0, 0.68, 0.28), 3.4, 0.35, 110.0)
 
     crack_ld = bpy.data.lights.new("Crack_Point", "POINT")
     crack_ld.energy = 0.0
     crack_ld.color = (1.0, 0.22, 0.06)
-    crack_ld.shadow_soft_size = 0.04
+    crack_ld.shadow_soft_size = 0.025
     crack_o = bpy.data.objects.new("Crack_Point", crack_ld)
-    crack_o.location = (1.92, -0.88, 0.44)
+    crack_o.location = (1.92, -0.92, 0.40)
     link_obj(crack_o, col_l)
     crack_o.parent = sub_root
 
     flash_ld = bpy.data.lights.new("Flash_Point", "POINT")
     flash_ld.energy = 0.0
     flash_ld.color = (1.0, 0.56, 0.16)
-    flash_ld.shadow_soft_size = 0.55
+    flash_ld.shadow_soft_size = 0.45
     flash_o = bpy.data.objects.new("Flash_Point", flash_ld)
     flash_o.location = (0.0, 0.0, 0.0)
     link_obj(flash_o, col_l)
 
-    # Keyframe studio dim around adiabatic flash (f=548..598) so shards silhouette crisply!
+    # Keyframe studio dim around adiabatic flash (f=548..598) & macro (f=252) so 10:1 bevel contrast pops!
     for fi in (0, 36, 135, 252, 378, 456, 528, 558, 570, 588, 602, 719):
-        dim = 1.0 - float(frames[fi]["flash_darken"]) * 0.88
-        key_d.energy = 1850.0 * dim
-        rim_d.energy = 2150.0 * dim
-        fill_d.energy = 195.0 * dim
-        int_d.energy = 110.0 * dim if 204 <= fi <= 598 else 0.0
+        dim = 1.0 - float(frames[fi]["flash_darken"]) * 0.90
+        mac_dim = 0.62 if fi == 252 else 1.0
+        key_d.energy = 1120.0 * dim * mac_dim
+        rim_d.energy = 2400.0 * dim
+        fill_d.energy = 135.0 * dim * mac_dim
+        int_d.energy = 115.0 * dim if 204 <= fi <= 598 else 0.0
         fl_i = float(frames[fi]["flash_intensity"])
-        flash_ld.energy = fl_i * 36000.0
+        flash_ld.energy = fl_i * 42000.0
         cr_i = float(frames[fi]["crack_progress"]) if fi < 520 else 0.0
         if fi == 252:
             cr_i = 1.0  # tack-visible hot fracture on hero macro!
-        crack_ld.energy = cr_i * 115.0
+        crack_ld.energy = cr_i * 95.0
         for ld in (key_d, rim_d, fill_d, int_d, flash_ld, crack_ld):
             ld.keyframe_insert("energy", frame=fi)
 
