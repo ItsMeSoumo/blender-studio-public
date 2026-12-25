@@ -1,0 +1,166 @@
+name: poc_vdb_570 (Stage 0 OpenVDB POC)
+
+on:
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: "Cycles CPU samples (default 64)"
+        type: string
+        default: "64"
+      vdb_pct:
+        description: "Percent into GroundExplosionVDB sequence to extract (25-45)"
+        type: string
+        default: "30"
+
+permissions:
+  contents: read
+
+env:
+  BLENDER: "5.2.6"
+
+jobs:
+  poc_570:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Runner specs
+        run: |
+          nproc
+          free -h
+          df -h /
+
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+
+      - name: Install Python deps, ffmpeg & OpenVDB inspection tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y python3-numpy python3-pil ffmpeg libopenvdb-tools curl unzip
+          python3 -m py_compile sub_implosion_40ms/src/*.py
+
+      - name: Cache extracted peak OpenVDB frame (never commit .vdb/.zip!)
+        id: vdbcache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/vdb_keep
+          key: embergen-ground-explosion-pct-${{ github.event.inputs.vdb_pct || '30' }}-v1
+
+      - name: Download & extract CC0 JangaFX GroundExplosionVDB peak frame
+        if: steps.vdbcache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/vdb_dl /tmp/vdb_keep
+          PCT="${{ github.event.inputs.vdb_pct || '30' }}"
+          DL_URL=$(python3 - <<'PY'
+          import re, urllib.request
+          page = "https://www.mediafire.com/file/vm64xg0vta64qgl/GroundExplosionVDB.zip"
+          req = urllib.request.Request(page, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"})
+          html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", errors="replace")
+          links = re.findall(r'https://download\d*\.mediafire\.com/[^"\'<> ]+', html)
+          if not links:
+              raise SystemExit("ERROR: No direct MediaFire link found on landing page")
+          print(links[0])
+          PY
+          )
+          echo "Resolved MediaFire direct host: $(echo "$DL_URL" | cut -d/ -f1-3)"
+          curl -fSL --retry 3 --retry-delay 3 -o /tmp/vdb_dl/GroundExplosionVDB.zip "$DL_URL"
+          ls -lh /tmp/vdb_dl/GroundExplosionVDB.zip
+          python3 - "$PCT" <<'PY'
+          import os, re, shutil, sys, zipfile
+          pct = max(5, min(90, int(sys.argv[1])))
+          zpath = "/tmp/vdb_dl/GroundExplosionVDB.zip"
+          zsize = os.path.getsize(zpath)
+          assert zsize > 100_000_000, f"Zip too small: {zsize}"
+          def natkey(s):
+              nums = re.findall(r'\d+', s)
+              return (int(nums[-1]) if nums else 0, s)
+          with zipfile.ZipFile(zpath, "r") as z:
+              vdbs = sorted([n for n in z.namelist() if n.lower().endswith(".vdb") and not n.startswith("__MACOSX")], key=natkey)
+              assert vdbs, f"No .vdb entries inside zip! Sample: {z.namelist()[:15]}"
+              print(f"VDB_TOTAL_FRAMES={len(vdbs)}")
+              print("FIRST_5:", vdbs[:5])
+              print("LAST_5:", vdbs[-5:])
+              idx = min(len(vdbs) - 1, max(0, int(len(vdbs) * pct / 100.0)))
+              pick = vdbs[idx]
+              info = z.getinfo(pick)
+              print(f"SELECTED idx={idx} ({pct}%) entry={pick} uncompressed={info.file_size}")
+              out_path = "/tmp/vdb_keep/peak.vdb"
+              with z.open(pick) as src, open(out_path, "wb") as dst:
+                  shutil.copyfileobj(src, dst)
+              fsize = os.path.getsize(out_path)
+              assert fsize > 1_000_000, f"Extracted VDB too small: {fsize}"
+              print(f"EXTRACTED_OK {out_path} bytes={fsize}")
+          PY
+          rm -rf /tmp/vdb_dl
+          ls -lh /tmp/vdb_keep/peak.vdb
+
+      - name: Inspect OpenVDB grids & min/avg/max stats
+        run: |
+          set -euo pipefail
+          mkdir -p poc_out
+          ls -lh /tmp/vdb_keep/peak.vdb
+          if command -v vdb_print >/dev/null 2>&1; then
+            (vdb_print -l /tmp/vdb_keep/peak.vdb || vdb_print /tmp/vdb_keep/peak.vdb || true) 2>&1 | tee poc_out/vdb_info.txt
+            echo "--- vdb_print -m ---" >> poc_out/vdb_info.txt
+            (vdb_print -m /tmp/vdb_keep/peak.vdb || true) >> poc_out/vdb_info.txt 2>&1
+          else
+            echo "vdb_print not available" > poc_out/vdb_info.txt
+          fi
+
+      - name: Fetch verified Poly Haven CC0 metal maps & build scene.blend (Run #3 geometry)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+          UA = {"User-Agent": "OpenBot-Blender/1.0"}
+          base = "/tmp/sub_assets"
+          os.makedirs(base, exist_ok=True)
+          def dl(url, dst):
+              req = urllib.request.Request(url, headers=UA)
+              with urllib.request.urlopen(req, timeout=60) as r, open(dst, "wb") as f:
+                  f.write(r.read())
+              print("DL_OK", dst, os.path.getsize(dst))
+          for tid, channels in (
+              ("metal_plate_02", ("Rough", "nor_gl")),
+              ("rusty_metal_02", ("Rough",)),
+          ):
+              meta = json.loads(urllib.request.urlopen(urllib.request.Request(
+                  f"https://api.polyhaven.com/files/{tid}", headers=UA), timeout=30).read())
+              for ch in channels:
+                  url = meta[ch]["1k"]["jpg"]["url"]
+                  suffix = "rough" if ch == "Rough" else "nor_gl"
+                  dl(url, f"{base}/{tid}_{suffix}.jpg")
+          PY
+          mkdir -p build_out/gen_textures
+          python3 sub_implosion_40ms/src/textures_gen.py build_out/gen_textures sub_implosion_40ms/assets/Montserrat-ExtraBold.ttf
+          ./blender/blender -b --factory-startup --python-exit-code 1 -P sub_implosion_40ms/src/build_scene.py -- \
+            --assets /tmp/sub_assets --tex build_out/gen_textures --out build_out --pack 2>&1 | tee poc_out/build.log
+
+      - name: Render 1-frame Stage 0 OpenVDB POC (f=0570, 1080x1920 @ ${{ github.event.inputs.samples || '64' }} spp)
+        run: |
+          set -euo pipefail
+          ./blender/blender -b --factory-startup --python-exit-code 1 -P sub_implosion_40ms/src/poc_vdb_570.py -- \
+            --blend build_out/scene.blend --vdb /tmp/vdb_keep/peak.vdb --vdb-info poc_out/vdb_info.txt \
+            --out poc_out --samples "${{ github.event.inputs.samples || '64' }}" --percent 100 2>&1 | tee poc_out/poc.log
+          # Clean restrained cinema grade preserving dark charcoal smoke curls & deep teal abyss!
+          ffmpeg -v error -y -i poc_out/poc_0570_raw.png -filter_complex \
+            "[0:v]format=gbrp12le,split[a][b];[b]colorlevels=rimin=0.72:gimin=0.68:bimin=0.62,gblur=sigma=24[bl];[a][bl]blend=all_mode=screen:all_opacity=0.18,curves=all='0/0.004 0.16/0.165 0.50/0.515 0.84/0.865 1/0.996',colorbalance=rs=-0.012:gs=0.002:bs=0.018:rh=0.022:gh=0.010:bh=-0.012,vignette=PI/11,noise=alls=2:allf=t,format=rgb24[v]" \
+            -map "[v]" -frames:v 1 poc_out/poc_0570_graded.png
+          ls -lh poc_out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sub-poc-vdb-570
+          path: |
+            poc_out/poc_0570_raw.png
+            poc_out/poc_0570_graded.png
+            poc_out/poc.log
+            poc_out/vdb_info.txt
+          compression-level: 0
+          retention-days: 7
