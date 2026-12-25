@@ -1,0 +1,71 @@
+name: sub_implosion_40ms_v3_poc (100% Pure Blender Shot 6)
+
+on:
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: "Cycles CPU samples (default 96)"
+        type: string
+        default: "96"
+
+permissions:
+  contents: read
+
+env:
+  BLENDER: "5.2.6"
+
+jobs:
+  poc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+
+      - name: Install Python deps & compile V3 POC
+        run: |
+          sudo apt-get update && sudo apt-get install -y python3-numpy python3-pil
+          python3 -m py_compile sub_implosion_40ms_v3_blender/src/*.py
+
+      - name: Fetch verified Poly Haven CC0 metal maps
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+          UA = {"User-Agent": "OpenBot-Blender/1.0"}
+          base = "/tmp/v3_assets"
+          os.makedirs(base, exist_ok=True)
+          for tid, channels in (("metal_plate_02", ("Rough", "nor_gl")),):
+              meta = json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.polyhaven.com/files/{tid}", headers=UA), timeout=30).read())
+              for ch in channels:
+                  url = meta[ch]["1k"]["jpg"]["url"]
+                  with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r, open(f"{base}/{tid}_{'rough' if ch == 'Rough' else 'nor_gl'}.jpg", "wb") as f:
+                      f.write(r.read())
+          PY
+
+      - name: Generate 2K PBR textures & render 1080x1920 Pure Blender Shot 6 POC
+        run: |
+          set -euo pipefail
+          mkdir -p v3_out/gen_textures
+          python3 sub_implosion_40ms_v3_blender/src/textures_gen.py v3_out/gen_textures sub_implosion_40ms_v2/assets/Montserrat-ExtraBold.ttf
+          ./blender/blender -b --factory-startup --python-exit-code 1 -P sub_implosion_40ms_v3_blender/src/shot6_poc.py -- \
+            --tex v3_out/gen_textures --assets /tmp/v3_assets --out v3_out \
+            --samples "${{ github.event.inputs.samples || '96' }}" --res-x 1080 --res-y 1920 2>&1 | tee v3_out/poc.log
+          ls -lh v3_out/v3_shot6_poc_1080x1920.png v3_out/poc_meta.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v3-shot6-poc
+          path: |
+            v3_out/v3_shot6_poc_1080x1920.png
+            v3_out/poc_meta.json
+            v3_out/poc.log
+          compression-level: 0
+          retention-days: 7
