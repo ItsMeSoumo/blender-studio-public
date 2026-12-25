@@ -1,0 +1,171 @@
+name: sub_implosion_40ms (Ultra-Real Cycles)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "draft (Stage 2: 40% @ 10spp) or proof (Stage 3: 1080x1920 @ 64spp)"
+        type: choice
+        options: ["draft", "proof"]
+        default: "draft"
+      samples:
+        description: "Cycles CPU samples (draft=10, proof=64)"
+        type: string
+        default: "64"
+      percent:
+        description: "Resolution percent of 1080x1920"
+        type: string
+        default: "100"
+
+permissions:
+  contents: read
+
+env:
+  BLENDER: "5.2.6"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Runner specs
+        run: |
+          nproc
+          free -h
+          df -h /
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+
+      - name: Install Python deps (PIL + numpy) & syntax check
+        run: |
+          sudo apt-get update && sudo apt-get install -y python3-numpy python3-pil
+          python3 -m py_compile sub_implosion_40ms/src/*.py
+
+      - name: Fetch verified Poly Haven CC0 metal imperfection maps
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+          UA = {"User-Agent": "OpenBot-Blender/1.0"}
+          base = "/tmp/sub_assets"
+          os.makedirs(base, exist_ok=True)
+          def dl(url, dst):
+              req = urllib.request.Request(url, headers=UA)
+              with urllib.request.urlopen(req, timeout=60) as r, open(dst, "wb") as f:
+                  f.write(r.read())
+              print("DL_OK", dst, os.path.getsize(dst))
+
+          for tid, channels in (
+              ("metal_plate_02", ("Rough", "nor_gl")),
+              ("rusty_metal_02", ("Rough",)),
+          ):
+              meta = json.loads(urllib.request.urlopen(urllib.request.Request(
+                  f"https://api.polyhaven.com/files/{tid}", headers=UA), timeout=30).read())
+              for ch in channels:
+                  url = meta[ch]["1k"]["jpg"]["url"]
+                  suffix = "rough" if ch == "Rough" else "nor_gl"
+                  dl(url, f"{base}/{tid}_{suffix}.jpg")
+          PY
+
+      - name: Generate 2K procedural PBR + diegetic label textures & Stage 1 Build
+        run: |
+          set -euo pipefail
+          mkdir -p build_out/gen_textures
+          python3 sub_implosion_40ms/src/textures_gen.py build_out/gen_textures sub_implosion_40ms/assets/Montserrat-ExtraBold.ttf
+          ./blender/blender -b --factory-startup --python-exit-code 1 -P sub_implosion_40ms/src/build_scene.py -- \
+            --assets /tmp/sub_assets --tex build_out/gen_textures --out build_out --pack 2>&1 | tee build_out/build.log
+          ls -lh build_out/scene.blend build_out/preflight.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sub-scene
+          path: |
+            build_out/scene.blend
+            build_out/preflight.json
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sub-build-log
+          path: build_out/build.log
+          retention-days: 7
+
+  draft:
+    if: github.event.inputs.mode == 'draft'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sub-scene
+      - name: Stage 2 Fast Draft (40% @ 10 spp across 9 beats)
+        run: |
+          set -euo pipefail
+          mkdir -p draft_out
+          ./blender/blender -b scene.blend --python-exit-code 1 -P sub_implosion_40ms/src/render.py -- \
+            --out draft_out --frames "0,36,135,252,378,456,570,624,719" --samples 10 --percent 40 --no-mblur 2>&1 | tee draft_out/draft.log
+          sudo apt-get update && sudo apt-get install -y python3-pil
+          python3 sub_implosion_40ms/src/grade.py sheet draft_out/draft_sheet.jpg draft_out/frame_*.png
+          ls -lh draft_out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sub-draft-s2
+          path: draft_out/*
+          compression-level: 0
+          retention-days: 7
+
+  proof:
+    if: github.event.inputs.mode == 'proof'
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        frame: [36, 135, 252, 378, 456, 570, 624]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sub-scene
+      - name: Stage 3 Look-Dev Proof frame ${{ matrix.frame }} (1080x1920 @ ${{ github.event.inputs.samples || '64' }} spp)
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          mkdir -p proof_out
+          F=${{ matrix.frame }}
+          ./blender/blender -b scene.blend --python-exit-code 1 -P sub_implosion_40ms/src/render.py -- \
+            --out proof_out --frames "$F" --samples "${{ github.event.inputs.samples || '64' }}" --percent "${{ github.event.inputs.percent || '100' }}" 2>&1 | tee "proof_out/log_${F}.txt"
+          sudo apt-get update && sudo apt-get install -y ffmpeg python3-pil
+          python3 sub_implosion_40ms/src/grade.py grade "$(printf 'proof_out/frame_%04d.png' "$F")" "$(printf 'proof_out/graded_%04d.png' "$F")"
+          ls -lh proof_out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "sub-proof-${{ matrix.frame }}"
+          path: proof_out/*
+          compression-level: 0
+          retention-days: 7
