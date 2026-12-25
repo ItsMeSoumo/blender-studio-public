@@ -125,39 +125,63 @@ def build_materials(tex_dir, ph_dir):
     for n in (ca, cr, cn):
         nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 2; ao.only_local = True; ao.inputs["Distance"].default_value = 0.24
-    _, ma, mb, mo = mix_rgba(nt, "MULTIPLY", 0.78)
-    nt.links.new(ca.outputs["Color"], ma); nt.links.new(ao.outputs["AO"], mb); nt.links.new(mo, b.inputs["Base Color"])
+    # Deepen aerospace carbon albedo slightly so 2x2 weave pops against yellow bands & warm ribs!
+    cf_hsv = nt.nodes.new("ShaderNodeHueSaturation"); cf_hsv.inputs["Value"].default_value = 0.68; cf_hsv.inputs["Saturation"].default_value = 0.90
+    nt.links.new(ca.outputs["Color"], cf_hsv.inputs["Color"])
+    _, ma, mb, mo = mix_rgba(nt, "MULTIPLY", 0.84)
+    nt.links.new(cf_hsv.outputs["Color"], ma); nt.links.new(ao.outputs["AO"], mb); nt.links.new(mo, b.inputs["Base Color"])
     # Rougher matte fracture zone toward waist |Z| -> 0!
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
     abz = nt.nodes.new("ShaderNodeMath"); abz.operation = "ABSOLUTE"; nt.links.new(sep.outputs["Z"], abz.inputs[0])
-    fr = nt.nodes.new("ShaderNodeMapRange"); fr.clamp = True; fr.inputs["From Min"].default_value = 0.4; fr.inputs["From Max"].default_value = 1.65; fr.inputs["To Min"].default_value = 0.68; fr.inputs["To Max"].default_value = 0.34
+    fr = nt.nodes.new("ShaderNodeMapRange"); fr.clamp = True; fr.inputs["From Min"].default_value = 0.4; fr.inputs["From Max"].default_value = 1.65; fr.inputs["To Min"].default_value = 0.72; fr.inputs["To Max"].default_value = 0.36
     nt.links.new(abz.outputs["Value"], fr.inputs["Value"])
-    mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = 0.42; mr.inputs["To Max"].default_value = 0.66
+    mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = 0.40; mr.inputs["To Max"].default_value = 0.64
     nt.links.new(cr.outputs["Color"], mr.inputs["Value"])
     mxr = nt.nodes.new("ShaderNodeMath"); mxr.operation = "MAXIMUM"
     nt.links.new(mr.outputs["Result"], mxr.inputs[0]); nt.links.new(fr.outputs["Result"], mxr.inputs[1])
     nt.links.new(mxr.outputs["Value"], b.inputs["Roughness"])
-    nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 2.6
+    nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 2.9
     nt.links.new(cn.outputs["Color"], nm.inputs["Color"]); nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
     b.inputs["Metallic"].default_value = 0.14
-    b.inputs["Coat Weight"].default_value = 0.10
-    b.inputs["Coat Roughness"].default_value = 0.34
+    b.inputs["Coat Weight"].default_value = 0.12
+    b.inputs["Coat Roughness"].default_value = 0.32
     mats["carbon"] = m
 
     # 2. Matte Frayed Delaminated Carbon Fracture Edge
     m = bpy.data.materials.new("Mat_Carbon_Frayed")
     nt = ensure_nt(m); b = nt.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.11, 0.125, 0.14, 1.0)
-    b.inputs["Roughness"].default_value = 0.72
-    b.inputs["Metallic"].default_value = 0.10
+    b.inputs["Base Color"].default_value = (0.095, 0.105, 0.118, 1.0)
+    b.inputs["Roughness"].default_value = 0.76
+    b.inputs["Metallic"].default_value = 0.08
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 55.0; ns.inputs["Detail"].default_value = 5.0
+    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 60.0; ns.inputs["Detail"].default_value = 5.0
     nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
-    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value = 0.65; bmp.inputs["Distance"].default_value = 0.008
+    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value = 0.72; bmp.inputs["Distance"].default_value = 0.008
     nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], b.inputs["Normal"])
     mats["carbon_edge"] = m
 
-    # 3. Wet Brushed Grade-5 Titanium End-Domes & Collars (silver-neutral caustic glint, metallic=1.0!)
+    # 2b. Dark Scorched Industrial Interior Liner / Stringers / Pipes (kills empty cream-beige pipe!)
+    m = bpy.data.materials.new("Mat_Hull_Interior")
+    nt = ensure_nt(m); b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 14.0; ns.inputs["Detail"].default_value = 5.0
+    nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
+    rmp = nt.nodes.new("ShaderNodeValToRGB")
+    rmp.color_ramp.elements[0].position = 0.25; rmp.color_ramp.elements[0].color = (0.018, 0.022, 0.028, 1.0)
+    rmp.color_ramp.elements[1].position = 0.78; rmp.color_ramp.elements[1].color = (0.075, 0.082, 0.090, 1.0)
+    nt.links.new(ns.outputs["Fac"], rmp.inputs["Fac"]); nt.links.new(rmp.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.68; b.inputs["Metallic"].default_value = 0.35
+    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value = 0.35; bmp.inputs["Distance"].default_value = 0.012
+    nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], b.inputs["Normal"])
+    mats["hull_interior"] = m
+
+    # 2c. Hydraulic Copper/Dark Gunmetal Conduit Pipes inside crushed bay
+    m = bpy.data.materials.new("Mat_Pipe_Copper")
+    b = ensure_nt(m).nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.38, 0.24, 0.14, 1.0); b.inputs["Metallic"].default_value = 0.90; b.inputs["Roughness"].default_value = 0.34
+    mats["pipe_copper"] = m
+
+    # 3. Wet Brushed Grade-5 Titanium End-Domes & Collars (bright neutral silver-white caustic glint!)
     m = bpy.data.materials.new("Mat_Titanium")
     nt = ensure_nt(m); nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
@@ -171,32 +195,32 @@ def build_materials(tex_dir, ph_dir):
         n.projection = "BOX"; n.projection_blend = 0.25
         nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 2; ao.only_local = True; ao.inputs["Distance"].default_value = 0.22
-    # Slightly brighten/warm titanium albedo so domes shine silver-grey under cyan ambient!
-    hsv = nt.nodes.new("ShaderNodeHueSaturation"); hsv.inputs["Value"].default_value = 1.24; hsv.inputs["Saturation"].default_value = 0.35
+    # Neutral warm-silver brushed titanium (kills cyan-grey wood grain!)
+    hsv = nt.nodes.new("ShaderNodeHueSaturation"); hsv.inputs["Value"].default_value = 1.44; hsv.inputs["Saturation"].default_value = 0.12
     nt.links.new(ta.outputs["Color"], hsv.inputs["Color"])
-    _, ma, mb, mo = mix_rgba(nt, "MULTIPLY", 0.80)
+    _, ma, mb, mo = mix_rgba(nt, "MULTIPLY", 0.78)
     nt.links.new(hsv.outputs["Color"], ma); nt.links.new(ao.outputs["AO"], mb); nt.links.new(mo, b.inputs["Base Color"])
     if ph_mr:
         pr = nt.nodes.new("ShaderNodeTexImage"); pr.image = ph_mr; pr.projection = "BOX"; pr.projection_blend = 0.25
         nt.links.new(tc.outputs["Object"], pr.inputs["Vector"])
-        mf = nt.nodes.new("ShaderNodeMix"); mf.data_type = "FLOAT"; mf.inputs[0].default_value = 0.48
+        mf = nt.nodes.new("ShaderNodeMix"); mf.data_type = "FLOAT"; mf.inputs[0].default_value = 0.50
         nt.links.new(tr.outputs["Color"], mf.inputs[2]); nt.links.new(pr.outputs["Color"], mf.inputs[3])
-        mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = 0.17; mr.inputs["To Max"].default_value = 0.29
+        mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = 0.21; mr.inputs["To Max"].default_value = 0.34
         nt.links.new(mf.outputs[0], mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], b.inputs["Roughness"])
     else:
-        b.inputs["Roughness"].default_value = 0.22
-    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value = 0.10; bmp.inputs["Distance"].default_value = 0.003
+        b.inputs["Roughness"].default_value = 0.26
+    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value = 0.055; bmp.inputs["Distance"].default_value = 0.0025
     nt.links.new(tb.outputs["Color"], bmp.inputs["Height"])
     if ph_mn:
         pn = nt.nodes.new("ShaderNodeTexImage"); pn.image = ph_mn; pn.projection = "BOX"; pn.projection_blend = 0.25
         nt.links.new(tc.outputs["Object"], pn.inputs["Vector"])
-        nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.16
+        nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.13
         nt.links.new(pn.outputs["Color"], nm.inputs["Color"]); nt.links.new(nm.outputs["Normal"], bmp.inputs["Normal"])
     nt.links.new(bmp.outputs["Normal"], b.inputs["Normal"])
-    b.inputs["Metallic"].default_value = 1.0
-    b.inputs["Anisotropic"].default_value = 0.28
-    b.inputs["Coat Weight"].default_value = 0.72
-    b.inputs["Coat Roughness"].default_value = 0.07
+    b.inputs["Metallic"].default_value = 0.98
+    b.inputs["Anisotropic"].default_value = 0.22
+    b.inputs["Coat Weight"].default_value = 0.58
+    b.inputs["Coat Roughness"].default_value = 0.10
     mats["titanium"] = m
 
     # 4. Mangled Internal Steel/Titanium Ribs
@@ -220,15 +244,15 @@ def build_materials(tex_dir, ph_dir):
     b.inputs["Base Color"].default_value = (0.42, 0.44, 0.46, 1.0); b.inputs["Metallic"].default_value = 1.0; b.inputs["Roughness"].default_value = 0.20
     mats["bolt"] = m
 
-    # 6. True Aerospace Safety-Yellow Band (golden yellow under balanced neutral + cyan light!)
+    # 6. Rich Golden Safety-Yellow Band
     m = bpy.data.materials.new("Mat_Yellow_Band")
     nt = ensure_nt(m); b = nt.nodes["Principled BSDF"]
     tc = nt.nodes.new("ShaderNodeTexCoord")
     ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 28.0; ns.inputs["Detail"].default_value = 5.0
     nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
     rmp = nt.nodes.new("ShaderNodeValToRGB")
-    rmp.color_ramp.elements[0].position = 0.20; rmp.color_ramp.elements[0].color = (0.36, 0.24, 0.008, 1.0)
-    rmp.color_ramp.elements[1].position = 0.38; rmp.color_ramp.elements[1].color = (0.98, 0.72, 0.025, 1.0)
+    rmp.color_ramp.elements[0].position = 0.20; rmp.color_ramp.elements[0].color = (0.38, 0.22, 0.006, 1.0)
+    rmp.color_ramp.elements[1].position = 0.38; rmp.color_ramp.elements[1].color = (1.00, 0.68, 0.015, 1.0)
     nt.links.new(ns.outputs["Fac"], rmp.inputs["Fac"]); nt.links.new(rmp.outputs["Color"], b.inputs["Base Color"])
     b.inputs["Metallic"].default_value = 0.06; b.inputs["Roughness"].default_value = 0.28; b.inputs["Coat Weight"].default_value = 0.55; b.inputs["Coat Roughness"].default_value = 0.12
     mats["yellow"] = m
@@ -390,37 +414,68 @@ def build_materials(tex_dir, ph_dir):
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
     mats["ocean_surface"] = m
 
-    # 14. Sunlit Diagonal God-Ray Cones (upper-left plunge light!)
+    # 9b. Zero-Emission Aerated Turbulent Whitewater Seafoam Volume (catches warm golden core + sunlit cyan!)
+    m = bpy.data.materials.new("Mat_AeroFoam_Vol")
+    nt = ensure_nt(m); nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    pv = nt.nodes.new("ShaderNodeVolumePrincipled")
+    pv.inputs["Color"].default_value = (0.82, 0.94, 0.99, 1.0)
+    pv.inputs["Absorption Color"].default_value = (0.08, 0.34, 0.48, 1.0)
+    pv.inputs["Anisotropy"].default_value = 0.62
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp_d = nt.nodes.new("ShaderNodeMapping"); mp_d.inputs["Scale"].default_value = (1.0 / 1.38, 1.0 / 0.72, 1.0 / 0.72)
+    nt.links.new(tc.outputs["Object"], mp_d.inputs["Vector"])
+    ln = nt.nodes.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; nt.links.new(mp_d.outputs["Vector"], ln.inputs[0])
+    fall = nt.nodes.new("ShaderNodeMapRange"); fall.clamp = True; fall.inputs["From Min"].default_value = 0.12; fall.inputs["From Max"].default_value = 0.94; fall.inputs["To Min"].default_value = 1.0; fall.inputs["To Max"].default_value = 0.0
+    nt.links.new(ln.outputs["Value"], fall.inputs["Value"])
+    mp_n = nt.nodes.new("ShaderNodeMapping"); mp_n.inputs["Scale"].default_value = (0.85, 2.3, 2.6)
+    nt.links.new(tc.outputs["Object"], mp_n.inputs["Vector"])
+    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 2.4; ns.inputs["Detail"].default_value = 4.2; ns.inputs["Roughness"].default_value = 0.70; ns.inputs["Distortion"].default_value = 0.65
+    nt.links.new(mp_n.outputs["Vector"], ns.inputs["Vector"])
+    nr = nt.nodes.new("ShaderNodeMapRange"); nr.clamp = True; nr.inputs["From Min"].default_value = 0.48; nr.inputs["From Max"].default_value = 0.80
+    nt.links.new(ns.outputs["Fac"], nr.inputs["Value"])
+    dm = nt.nodes.new("ShaderNodeMath"); dm.operation = "MULTIPLY"
+    nt.links.new(fall.outputs["Result"], dm.inputs[0]); nt.links.new(nr.outputs["Result"], dm.inputs[1])
+    ds = nt.nodes.new("ShaderNodeMath"); ds.operation = "MULTIPLY"; ds.inputs[1].default_value = 0.72
+    nt.links.new(dm.outputs["Value"], ds.inputs[0]); nt.links.new(ds.outputs["Value"], pv.inputs["Density"])
+    nt.links.new(pv.outputs["Volume"], out.inputs["Volume"])
+    mats["aerofoam_vol"] = m
+
+    # 14. Sunlit Diagonal God-Ray Cones (bright crisp upper-left plunge light!)
     m = bpy.data.materials.new("Mat_GodRay_Cyan")
     nt = ensure_nt(m); nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.52, 0.94, 1.0, 1.0); em.inputs["Strength"].default_value = 1.85
+    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.58, 0.96, 1.0, 1.0); em.inputs["Strength"].default_value = 2.65
     tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
     mu = nt.nodes.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; mu.inputs[1].default_value = math.pi; nt.links.new(sep.outputs["X"], mu.inputs[0])
     su = nt.nodes.new("ShaderNodeMath"); su.operation = "SINE"; nt.links.new(mu.outputs["Value"], su.inputs[0])
-    pu = nt.nodes.new("ShaderNodeMath"); pu.operation = "POWER"; pu.inputs[1].default_value = 2.8; nt.links.new(su.outputs["Value"], pu.inputs[0])
+    pu = nt.nodes.new("ShaderNodeMath"); pu.operation = "POWER"; pu.inputs[1].default_value = 2.4; nt.links.new(su.outputs["Value"], pu.inputs[0])
     rv = nt.nodes.new("ShaderNodeMapRange"); rv.clamp = True; rv.inputs["From Min"].default_value = 0.0; rv.inputs["From Max"].default_value = 0.96
     nt.links.new(sep.outputs["Y"], rv.inputs["Value"])
     m1 = nt.nodes.new("ShaderNodeMath"); m1.operation = "MULTIPLY"; nt.links.new(pu.outputs["Value"], m1.inputs[0]); nt.links.new(rv.outputs["Result"], m1.inputs[1])
-    m2 = nt.nodes.new("ShaderNodeMath"); m2.operation = "MULTIPLY"; m2.inputs[1].default_value = 0.24; nt.links.new(m1.outputs["Value"], m2.inputs[0])
+    m2 = nt.nodes.new("ShaderNodeMath"); m2.operation = "MULTIPLY"; m2.inputs[1].default_value = 0.34; nt.links.new(m1.outputs["Value"], m2.inputs[0])
     mx = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(m2.outputs["Value"], mx.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2])
     nt.links.new(mx.outputs["Shader"], out.inputs["Surface"])
     mats["godray"] = m
 
-    # 15. Forward Golden Starburst Flare Plane (sharp pinpoint + 8-ray cross spike!)
+    # 15. Forward Golden Starburst Flare Plane (blazing white pinpoint + warm amber-gold 8-ray spikes!)
     m = bpy.data.materials.new("Mat_Core_Starburst")
     nt = ensure_nt(m); nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.88, 0.48, 1.0); em.inputs["Strength"].default_value = 34.0
+    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Strength"].default_value = 38.0
     tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Location"].default_value = (-0.5, -0.5, 0.0)
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
     ln = nt.nodes.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; nt.links.new(mp.outputs["Vector"], ln.inputs[0])
-    # Pinpoint core + radial falloff
-    rm = nt.nodes.new("ShaderNodeMapRange"); rm.clamp = True; rm.inputs["From Min"].default_value = 0.0; rm.inputs["From Max"].default_value = 0.45; rm.inputs["To Min"].default_value = 1.0; rm.inputs["To Max"].default_value = 0.0
+    rm = nt.nodes.new("ShaderNodeMapRange"); rm.clamp = True; rm.inputs["From Min"].default_value = 0.0; rm.inputs["From Max"].default_value = 0.46; rm.inputs["To Min"].default_value = 1.0; rm.inputs["To Max"].default_value = 0.0
     nt.links.new(ln.outputs["Value"], rm.inputs["Value"])
+    cramp = nt.nodes.new("ShaderNodeValToRGB")
+    cramp.color_ramp.elements[0].position = 0.05; cramp.color_ramp.elements[0].color = (1.0, 0.42, 0.04, 1.0)
+    cramp.color_ramp.elements[1].position = 0.88; cramp.color_ramp.elements[1].color = (1.0, 0.98, 0.88, 1.0)
+    cramp.color_ramp.elements.new(0.45).color = (1.0, 0.72, 0.20, 1.0)
+    nt.links.new(rm.outputs["Result"], cramp.inputs["Fac"]); nt.links.new(cramp.outputs["Color"], em.inputs["Color"])
     pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 6.5
     nt.links.new(rm.outputs["Result"], pw.inputs[0])
     # 8-ray starburst modulation from atan2(y,x)!
@@ -481,10 +536,10 @@ def make_rigid_band(name, z0, z1, r_base, seg_z, seg_t, mat, col, parent):
     return obj
 
 
-def make_torn_carbon_hull(name, mat_cf, mat_edge, col, parent):
-    """Rigid collars -> sharp creased 3/4-lobe buckling + wide violent jagged tear reaching close to yellow bands!"""
+def make_torn_carbon_hull(name, mat_cf, mat_edge, mat_int, col, parent):
+    """Rigid collars -> sharp creased 3/4-lobe buckling + jagged splintered non-stair-stepped tear lip + dark interior liner!"""
     bm = bmesh.new(); uv = bm.loops.layers.uv.new("UVMap")
-    seg_z, seg_t = 84, 176
+    seg_z, seg_t = 96, 192
     grid = []
     for iz in range(seg_z + 1):
         z = lerp(-HULL_HALF, HULL_HALF, iz / seg_z)
@@ -500,26 +555,108 @@ def make_torn_carbon_hull(name, mat_cf, mat_edge, col, parent):
             zc = (a[1] + c[1]) * 0.5; tc = (a[2] + c[2]) * 0.5
             ang_diff = abs(((tc - 1.5 * math.pi + math.pi) % (2 * math.pi)) - math.pi)
             jag = (
-                0.22 * math.sin(zc * 5.8 + tc * 4.5)
-                + 0.14 * math.cos(tc * 11.0 - zc * 9.0)
-                + 0.08 * math.sin(zc * 21.0 + tc * 19.0)
+                0.24 * math.sin(zc * 5.8 + tc * 4.5)
+                + 0.16 * math.cos(tc * 11.0 - zc * 9.0)
+                + 0.10 * math.sin(zc * 23.0 + tc * 21.0)
             )
-            # Organic jagged curving breach leaving crisp dark braided carbon shoulders flanking the open ribs!
-            zn = zc / 1.54
-            base_w = 0.86 * (max(0.0, 1.0 - min(1.0, zn * zn)) ** 0.42)
-            in_tear = (abs(zc) < 1.54) and (ang_diff < (base_w + jag * 0.34))
+            zn = zc / 1.56
+            base_w = 0.88 * (max(0.0, 1.0 - min(1.0, zn * zn)) ** 0.42)
+            in_tear = (abs(zc) < 1.56) and (ang_diff < (base_w + jag * 0.38))
             if not in_tear:
                 f = bm.faces.new((a[0], b[0], c[0], d[0]))
                 for lp, node in zip(f.loops, (a, b, c, d)):
                     lp[uv].uv = (node[2] / (2 * math.pi), (node[1] + HULL_HALF) / (2 * HULL_HALF))
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # Destroy grid stair-steps: displace every boundary fracture vertex diagonally into sharp splinter teeth!
+    rng_j = random.Random(4041)
+    for v in bm.verts:
+        if v.is_boundary and abs(v.co.z) < 1.72:
+            th = math.atan2(v.co.y, v.co.x)
+            r_cur = math.hypot(v.co.x, v.co.y)
+            dth = rng_j.uniform(-0.042, 0.042)
+            dz = rng_j.uniform(-0.055, 0.055)
+            dr = rng_j.uniform(-0.015, 0.045)
+            v.co.x = math.cos(th + dth) * (r_cur + dr)
+            v.co.y = math.sin(th + dth) * (r_cur + dr)
+            v.co.z += dz
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    mesh = bpy.data.meshes.new(name); bm.to_mesh(mesh); bm.free(); set_smooth(mesh, False)
+    mesh = bpy.data.meshes.new(name); bm.to_mesh(mesh); bm.free(); set_smooth(mesh, True)
     obj = bpy.data.objects.new(name, mesh)
     obj.data.materials.append(mat_cf); obj.data.materials.append(mat_edge)
+    es = obj.modifiers.new("EdgeSplit", "EDGE_SPLIT"); es.split_angle = math.radians(38.0)
     mod = obj.modifiers.new("Solid", "SOLIDIFY"); mod.thickness = 0.052; mod.offset = -1.0; mod.material_offset = 1
     link_obj(obj, col); obj.parent = parent
+
+    # Dark scorched inner liner shell behind the ribs (kills smooth cream-beige empty tube!)
+    bm_in = bmesh.new()
+    si_z, si_t = 36, 72
+    ig = []
+    for iz in range(si_z + 1):
+        z = lerp(-1.82, 1.82, iz / si_z)
+        row = []
+        for it in range(si_t + 1):
+            # Rear 200-deg arc facing camera (-Y -> rear is +Y, th in [0.05*pi, 0.95*pi] plus flanks!)
+            th = lerp(-0.18 * math.pi, 1.18 * math.pi, it / si_t)
+            rr = max(0.24, crush_radius(z, th, R_OUT) * 0.91)
+            row.append(bm_in.verts.new((math.cos(th) * rr, math.sin(th) * rr, z)))
+        ig.append(row)
+    for iz in range(si_z):
+        for it in range(si_t):
+            bm_in.faces.new((ig[iz][it], ig[iz + 1][it], ig[iz + 1][it + 1], ig[iz][it + 1]))
+    bmesh.ops.recalc_face_normals(bm_in, faces=bm_in.faces)
+    m_in = bpy.data.meshes.new("Hull_Inner_Liner"); bm_in.to_mesh(m_in); bm_in.free(); set_smooth(m_in, True)
+    o_in = bpy.data.objects.new("Hull_Inner_Liner", m_in); o_in.data.materials.append(mat_int)
+    link_obj(o_in, col); o_in.parent = parent
     return obj
+
+
+def build_internal_guts(col, parent, mat_int, mat_rib, mat_pipe):
+    """Dark longitudinal stringers, snaking copper/gunmetal conduits, & recessed bulkhead rings inside breached bay!"""
+    # 7 dark longitudinal I-beam stringers running behind ribs
+    for si, th in enumerate((0.18, 0.42, 0.65, 0.92, 1.55, 2.22, 2.75)):
+        bm = bmesh.new()
+        seg_z = 28
+        rings = []
+        for iz in range(seg_z + 1):
+            z = lerp(-1.72, 1.72, iz / seg_z)
+            rr = max(0.26, crush_radius(z, th, R_OUT) * 0.86)
+            cx, cy = math.cos(th) * rr, math.sin(th) * rr
+            rings.append([bm.verts.new((cx + math.cos(a) * 0.035, cy + math.sin(a) * 0.035, z)) for a in (0, 1.57, 3.14, 4.71)])
+        for iz in range(seg_z):
+            for k in range(4):
+                k1 = (k + 1) % 4
+                bm.faces.new((rings[iz][k], rings[iz][k1], rings[iz + 1][k1], rings[iz + 1][k]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new(f"Stringer_{si}"); bm.to_mesh(me); bm.free(); set_smooth(me, False)
+        ob = bpy.data.objects.new(f"Stringer_{si}", me); ob.data.materials.append(mat_int)
+        link_obj(ob, col); ob.parent = parent
+
+    # 6 buckled hydraulic copper/dark conduits (2 snapped jutting into breach!)
+    rng_p = random.Random(8181)
+    for pi in range(6):
+        th0 = rng_p.uniform(0.32, 2.78)
+        bm = bmesh.new(); rings = []
+        z_end = 1.62 if pi < 4 else rng_p.uniform(-0.18, 0.35)
+        for iz in range(22):
+            u = iz / 21.0
+            z = lerp(-1.62, z_end, u)
+            th = th0 + 0.09 * math.sin(u * 9.0 + pi)
+            rr = max(0.26, crush_radius(z, th, R_OUT) * 0.82 - (0.14 * (u ** 3) if pi >= 4 else 0.0))
+            cx, cy = math.cos(th) * rr, math.sin(th) * rr
+            rad = 0.022 if pi % 2 == 0 else 0.016
+            rings.append([bm.verts.new((cx + math.cos(k / 8 * 6.283) * rad, cy + math.sin(k / 8 * 6.283) * rad, z)) for k in range(8)])
+        for iz in range(21):
+            for k in range(8):
+                k1 = (k + 1) % 8
+                bm.faces.new((rings[iz][k], rings[iz][k1], rings[iz + 1][k1], rings[iz + 1][k]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new(f"Conduit_{pi}"); bm.to_mesh(me); bm.free(); set_smooth(me, True)
+        ob = bpy.data.objects.new(f"Conduit_{pi}", me); ob.data.materials.append(mat_pipe if pi % 2 == 0 else mat_rib)
+        link_obj(ob, col); ob.parent = parent
+
+    # 2 dark recessed internal bulkhead rings framing upper & lower chambers
+    for sgn in (-1.0, 1.0):
+        make_lathe_z(f"Bulkhead_{'Top' if sgn>0 else 'Bot'}", [(0.42, sgn * 1.54), (0.88, sgn * 1.54), (0.88, sgn * 1.66), (0.42, sgn * 1.66)], 48, mat_int, col, parent)
 
 
 def make_peeled_carbon_flap(name, seed, z0, th0, length, width, curl_r, mat_cf, mat_edge, col, parent):
@@ -654,19 +791,24 @@ def build_3d_water_crowns(col_fx, col_bub, mats):
 
     rng_f = random.Random(55101)
     for side in (-1.0, +1.0):
-        # 30 organic irregular flattened 3D splashing water sheets per side anchored OUTSIDE the golden core!
-        for i in range(30):
-            elev = rng_f.uniform(-0.52, 0.66)
-            fwd = rng_f.uniform(-0.46, 0.24)  # curves smoothly around breach edges!
+        # 32 organic irregular flattened 3D splashing water sheets per side anchored outside the core!
+        for i in range(32):
+            elev = rng_f.uniform(-0.56, 0.72) if side < 0 else rng_f.uniform(-0.48, 0.68)
+            fwd = rng_f.uniform(-0.52, 0.24)  # curves smoothly around breach edges!
             dv = Vector((side * 1.0, fwd, elev))
-            p0 = Vector((side * rng_f.uniform(0.56, 0.88), rng_f.uniform(-0.44, 0.20), rng_f.uniform(-0.34, 0.34)))
+            p0 = Vector((side * rng_f.uniform(0.52, 0.88), rng_f.uniform(-0.46, 0.20), rng_f.uniform(-0.36, 0.36)))
             make_liquid_finger(
                 f"LiquidJet3D_{'L' if side<0 else 'R'}_{i:02d}", 2000 + i * 37 + (0 if side < 0 else 900),
-                p0, dv, rng_f.uniform(1.15, 3.05), rng_f.uniform(0.11, 0.21), rng_f.uniform(0.025, 0.065),
-                rng_f.uniform(-0.32, 0.62), rng_f.uniform(-0.42, -0.05), mats["water_crown"],
+                p0, dv, rng_f.uniform(1.25, 3.35), rng_f.uniform(0.11, 0.22), rng_f.uniform(0.025, 0.068),
+                rng_f.uniform(-0.35, 0.68), rng_f.uniform(-0.48, -0.06), mats["water_crown"],
             )
+        # Non-overlapping zero-emission aerated whitewater seafoam plume catching golden core + cyan sun!
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 1.85, 0.08, 0.14))
+        af = bpy.context.active_object; af.name = f"AeroFoamVol_{'L' if side<0 else 'R'}"
+        af.scale = (2.8, 1.5, 1.5); bpy.ops.object.transform_apply(scale=True)
+        af.data.materials.append(mats["aerofoam_vol"]); af.visible_shadow = False; link_obj(af, col_fx)
 
-    # Dense fine frothy breaking-crest spray mist (0.004-0.019m micro-droplets, 3,900+ clustered naturally!)
+    # Dense ultra-fine frothy breaking-crest spray mist (0.003-0.014m, kills snowball roundness!)
     bm_t = bmesh.new(); bmesh.ops.create_icosphere(bm_t, subdivisions=1, radius=1.0)
     tpl_v = [v.co.copy() for v in bm_t.verts]
     tpl_f = [[v.index for v in f.verts] for f in bm_t.faces]
@@ -677,10 +819,10 @@ def build_3d_water_crowns(col_fx, col_bub, mats):
     rng_l = random.Random(77123)
     rng_l.shuffle(crown_anchors)
     idx = 0
-    for anchor, u in crown_anchors[:1300]:
-        for _ in range(3):
-            ox, oy, oz = rng_l.gauss(0.0, 0.12), rng_l.gauss(-0.04, 0.09), rng_l.gauss(0.0, 0.12)
-            rad = lerp(0.004, 0.019, rng_l.random() ** 2.3)
+    for anchor, u in crown_anchors[:1500]:
+        for _ in range(4):
+            ox, oy, oz = rng_l.gauss(0.0, 0.14), rng_l.gauss(-0.05, 0.10), rng_l.gauss(0.0, 0.14)
+            rad = lerp(0.003, 0.014, rng_l.random() ** 2.4)
             off = idx * n_tv
             for co in tpl_v:
                 foam_verts.append((anchor.x + ox + co.x * rad, anchor.y + oy + co.y * rad, anchor.z + oz + co.z * rad))
@@ -692,15 +834,15 @@ def build_3d_water_crowns(col_fx, col_bub, mats):
     fm_obj = bpy.data.objects.new("SprayMist_Clusters_3D", fm_mesh); fm_obj.data.materials.append(mats["foam_lump"])
     fm_obj.visible_shadow = False; link_obj(fm_obj, col_fx)
 
-    # Fine multi-scale refractive air bubbles hugging splash + rising upper-right dome wake!
+    # Fine multi-scale refractive air bubbles hugging splash + denser rising upper-right dome wake!
     bub_v, bub_f = [], []; b_idx = 0; rng_b = random.Random(42424); specs = []
     for i in range(1800):
         side = -1.0 if i % 2 == 0 else 1.0
         u = rng_b.random() ** 0.72
-        specs.append((side * lerp(0.28, 3.4, u), rng_b.gauss(-0.28 * (1.0 - 0.5 * u), 0.36 + 0.42 * u), rng_b.gauss(0.16 * u, 0.22 + 0.72 * u), lerp(0.005, 0.028, rng_b.random() ** 2.5)))
-    for i in range(480):
+        specs.append((side * lerp(0.28, 3.6, u), rng_b.gauss(-0.28 * (1.0 - 0.5 * u), 0.36 + 0.42 * u), rng_b.gauss(0.18 * u, 0.24 + 0.78 * u), lerp(0.004, 0.024, rng_b.random() ** 2.5)))
+    for i in range(900):
         v = rng_b.random()
-        specs.append((rng_b.gauss(0.95 + 0.55 * v, 0.28 + 0.48 * v), rng_b.gauss(0.55, 0.35 + 0.35 * v), lerp(2.10, 4.45, v), lerp(0.008, 0.046, rng_b.random() ** 2.2)))
+        specs.append((rng_b.gauss(0.88 + 0.62 * v, 0.26 + 0.52 * v), rng_b.gauss(0.55, 0.35 + 0.38 * v), lerp(2.05, 4.55, v), lerp(0.006, 0.056, rng_b.random() ** 2.3)))
     for i in range(28):
         specs.append((rng_b.uniform(-2.6, 2.6), rng_b.uniform(-0.8, 2.4), rng_b.uniform(-2.2, 2.8), lerp(0.010, 0.032, rng_b.random() ** 1.9)))
     for bx, by, bz, br in specs:
@@ -853,8 +995,8 @@ def setup_compositor_52(scene):
                 except Exception:
                     pass
 
-    cfg(g_fog, "FOG_GLOW", 3.80, 6, 0.26)
-    cfg(g_str, "STREAKS", 8.00, 6, 0.45, streaks=6, fade=0.86)
+    cfg(g_fog, "FOG_GLOW", 4.20, 6, 0.26)
+    cfg(g_str, "STREAKS", 8.50, 6, 0.48, streaks=6, fade=0.86)
     links.new(rl.outputs["Image"], g_fog.inputs["Image"])
     links.new(g_fog.outputs["Image"], g_str.inputs["Image"])
     links.new(g_str.outputs["Image"], out.inputs[0])
@@ -906,12 +1048,12 @@ def build_and_render(mode, tex_dir, ph_dir, out_path, samples, res_x, res_y, met
 
     make_ocean_surface_mesh("Ocean_Surface_Ceiling", mats["ocean_surface"], col_env)
     for gi, (gx, gy, gz, gw, gh, ry) in enumerate((
-        (-2.6, 3.6, 2.2, 2.2, 14.5, 0.46),
-        (-1.4, 4.1, 2.5, 2.6, 15.0, 0.38),
-        (-0.2, 4.5, 2.3, 2.4, 14.8, 0.30),
-        (1.0, 4.8, 2.1, 2.2, 14.2, 0.24),
-        (-3.6, 4.8, 1.8, 3.0, 15.5, 0.52),
-        (2.4, 5.4, 1.9, 2.8, 15.0, 0.14),
+        (-2.4, 2.6, 2.4, 2.2, 14.5, 0.46),
+        (-1.2, 3.0, 2.6, 2.5, 15.0, 0.38),
+        (0.0, 3.4, 2.4, 2.3, 14.8, 0.30),
+        (1.2, 3.8, 2.2, 2.1, 14.2, 0.24),
+        (-3.4, 3.6, 2.0, 2.8, 15.5, 0.52),
+        (2.4, 4.4, 2.0, 2.6, 15.0, 0.14),
     )):
         gr = make_uv_plane(f"GodRay_{gi}", gw, gh, mats["godray"], col_env)
         gr.location = (gx, gy, gz); gr.rotation_euler = (0.0, ry, 0.0)
@@ -922,7 +1064,8 @@ def build_and_render(mode, tex_dir, ph_dir, out_path, samples, res_x, res_y, met
     link_obj(sub_root, col_sub)
 
     hull_objs = []
-    hull_objs.append(make_torn_carbon_hull("Hull_Carbon_Torn", mats["carbon"], mats["carbon_edge"], col_sub, sub_root))
+    hull_objs.append(make_torn_carbon_hull("Hull_Carbon_Torn", mats["carbon"], mats["carbon_edge"], mats["hull_interior"], col_sub, sub_root))
+    build_internal_guts(col_sub, sub_root, mats["hull_interior"], mats["rib_steel"], mats["pipe_copper"])
     for tag, z0, z1 in (("Top", 1.72, 1.84), ("Bot", -1.84, -1.72)):
         hull_objs.append(make_rigid_band(f"Yellow_Band_{tag}", z0, z1, R_OUT + 0.014, 4, 128, mats["yellow"], col_sub, sub_root))
 
@@ -940,18 +1083,18 @@ def build_and_render(mode, tex_dir, ph_dir, out_path, samples, res_x, res_y, met
     for ri, (rz, gap, tx, ty, dz) in enumerate(rib_specs):
         hull_objs.append(make_snapped_rib(f"Steel_Rib_{ri}", rz, gap, tx, ty, dz, mats["rib_steel"], col_sub, sub_root))
 
-    # 30 frayed multi-ply torn carbon flaps curled outward/inward tightly hugging the jagged breach!
+    # 56 frayed multi-ply torn carbon flaps curled outward/inward tightly hugging the ENTIRE jagged breach!
     rng_f = random.Random(62026)
-    for fi in range(30):
-        z_lip = rng_f.choice([rng_f.uniform(-1.54, -0.25), rng_f.uniform(0.25, 1.54)])
-        zn = z_lip / 1.60
-        ang_lim = 1.04 * (max(0.0, 1.0 - min(1.0, zn * zn)) ** 0.36)
+    for fi in range(56):
+        z_lip = rng_f.uniform(-1.54, 1.54)
+        zn = z_lip / 1.56
+        ang_lim = 0.88 * (max(0.0, 1.0 - min(1.0, zn * zn)) ** 0.42)
         side_s = rng_f.choice((-1.0, 1.0))
-        th_lip = 1.5 * math.pi + side_s * rng_f.uniform(0.76 * ang_lim, 1.04 * ang_lim)
-        curl = rng_f.choice((-0.14, 0.22, 0.16, 0.28))
+        th_lip = 1.5 * math.pi + side_s * rng_f.uniform(0.74 * ang_lim, 1.06 * ang_lim)
+        curl = rng_f.choice((-0.14, 0.22, 0.14, 0.28))
         hull_objs.append(make_peeled_carbon_flap(
             f"Carbon_Flap_{fi:02d}", 9000 + fi * 17, z_lip, th_lip,
-            rng_f.uniform(0.22, 0.48), rng_f.uniform(0.11, 0.24), curl,
+            rng_f.uniform(0.18, 0.44), rng_f.uniform(0.09, 0.22), curl,
             mats["carbon"], mats["carbon_edge"], col_sub, sub_root,
         ))
 
@@ -1005,18 +1148,18 @@ def build_and_render(mode, tex_dir, ph_dir, out_path, samples, res_x, res_y, met
     cv.data.materials.append(mats["core_vol"]); cv.visible_shadow = False; link_obj(cv, col_fx)
     st = make_uv_plane("Core_Star_Hero", 1.25, 1.25, mats["core_star"], col_fx)
     st.location = (0.0, -0.58, 0.0)
-    # 130 tiny incandescent golden adiabatic spark droplets radiating out of the pinch!
+    # 220 tiny incandescent golden adiabatic spark droplets radiating out of the pinch!
     bm_sp = bmesh.new()
     bmesh.ops.create_icosphere(bm_sp, subdivisions=1, radius=1.0)
     sv0 = [v.co.copy() for v in bm_sp.verts]; sf0 = [[v.index for v in f.verts] for f in bm_sp.faces]; bm_sp.free()
     spv, spf = [], []
-    for i in range(130):
+    for i in range(220):
         ang = rng_s.uniform(0.0, 2.0 * math.pi)
-        dist = lerp(0.08, 1.05, rng_s.random() ** 1.35)
-        px = math.cos(ang) * dist * rng_s.uniform(0.5, 1.25)
-        py = -0.35 + rng_s.uniform(-0.35, 0.25)
-        pz = math.sin(ang) * dist * rng_s.uniform(0.45, 1.35)
-        sr = lerp(0.005, 0.018, rng_s.random() ** 2.0)
+        dist = lerp(0.06, 1.25, rng_s.random() ** 1.35)
+        px = math.cos(ang) * dist * rng_s.uniform(0.45, 1.15)
+        py = -0.36 + rng_s.uniform(-0.32, 0.24)
+        pz = math.sin(ang) * dist * rng_s.uniform(0.55, 1.45)
+        sr = lerp(0.004, 0.015, rng_s.random() ** 2.2)
         off = i * len(sv0)
         for co in sv0:
             spv.append((px + co.x * sr, py + co.y * sr, pz + co.z * sr))
@@ -1041,29 +1184,29 @@ def build_and_render(mode, tex_dir, ph_dir, out_path, samples, res_x, res_y, met
     add_area("Fill_Viewport_Bow", (-2.2, -5.4, -3.8), (-1.1, 0.0, -2.5), 340.0, (0.55, 0.88, 1.0), 3.0, 2.4, 78.0)
 
     c_ld = bpy.data.lights.new("Caustic_Gobo_Spot", "SPOT")
-    c_ld.energy = 7200.0; c_ld.color = (0.82, 0.98, 1.0); c_ld.spot_size = math.radians(58.0); c_ld.spot_blend = 0.65; c_ld.shadow_soft_size = 0.06
+    c_ld.energy = 11800.0; c_ld.color = (0.88, 0.99, 1.0); c_ld.spot_size = math.radians(58.0); c_ld.spot_blend = 0.62; c_ld.shadow_soft_size = 0.05
     cnt = ensure_nt(c_ld); cnt.nodes.clear()
-    co = cnt.nodes.new("ShaderNodeOutputLight"); cem = cnt.nodes.new("ShaderNodeEmission"); cem.inputs["Color"].default_value = (0.82, 0.99, 1.0, 1.0)
-    ctc = cnt.nodes.new("ShaderNodeTexCoord"); cvor = cnt.nodes.new("ShaderNodeTexVoronoi"); cvor.feature = "DISTANCE_TO_EDGE"; cvor.inputs["Scale"].default_value = 9.0
+    co = cnt.nodes.new("ShaderNodeOutputLight"); cem = cnt.nodes.new("ShaderNodeEmission"); cem.inputs["Color"].default_value = (0.88, 0.99, 1.0, 1.0)
+    ctc = cnt.nodes.new("ShaderNodeTexCoord"); cvor = cnt.nodes.new("ShaderNodeTexVoronoi"); cvor.feature = "DISTANCE_TO_EDGE"; cvor.inputs["Scale"].default_value = 8.0
     cnt.links.new(ctc.outputs["Normal"], cvor.inputs["Vector"])
-    crmp = cnt.nodes.new("ShaderNodeValToRGB"); crmp.color_ramp.elements[0].position = 0.02; crmp.color_ramp.elements[0].color = (2.4, 2.4, 2.4, 1.0); crmp.color_ramp.elements[1].position = 0.16; crmp.color_ramp.elements[1].color = (0.35, 0.35, 0.35, 1.0)
+    crmp = cnt.nodes.new("ShaderNodeValToRGB"); crmp.color_ramp.elements[0].position = 0.02; crmp.color_ramp.elements[0].color = (2.6, 2.6, 2.6, 1.0); crmp.color_ramp.elements[1].position = 0.16; crmp.color_ramp.elements[1].color = (0.35, 0.35, 0.35, 1.0)
     cnt.links.new(cvor.outputs["Distance"], crmp.inputs["Fac"]); cnt.links.new(crmp.outputs["Color"], cem.inputs["Strength"]); cnt.links.new(cem.outputs["Emission"], co.inputs["Surface"])
     c_lo = bpy.data.objects.new("Caustic_Gobo_Spot", c_ld); c_lo.location = (0.6, -1.8, 7.6)
     c_lo.rotation_euler = (Vector((0.2, 0.0, 0.9)) - c_lo.location).to_track_quat("-Z", "Y").to_euler()
     link_obj(c_lo, col_l)
 
     for idx, (loc_p, en, col_p, rad_p) in enumerate((
-        ((0.0, -0.24, 0.0), 580.0, (1.0, 0.86, 0.50), 0.12),
-        ((0.0, -0.62, 0.0), 340.0, (1.0, 0.58, 0.16), 0.22),
-        ((0.0, 0.25, 0.0), 320.0, (1.0, 0.64, 0.20), 0.24),
+        ((0.0, -0.24, 0.0), 820.0, (1.0, 0.84, 0.44), 0.12),
+        ((0.0, -0.62, 0.0), 620.0, (1.0, 0.56, 0.14), 0.22),
+        ((0.0, 0.25, 0.0), 340.0, (1.0, 0.62, 0.18), 0.24),
     )):
         pl = bpy.data.lights.new(f"Core_Point_{idx}", "POINT"); pl.energy = en; pl.color = col_p; pl.shadow_soft_size = rad_p
         po = bpy.data.objects.new(f"Core_Point_{idx}", pl); po.location = loc_p; link_obj(po, col_l)
 
-    # 6. CAMERA (80-83% vertical fill, bow viewport rim visible bottom-left!)
+    # 6. CAMERA (80-83% vertical fill, bow viewport rim visible bottom-left, softer ocean depth bokeh!)
     cam_d = bpy.data.cameras.new("MainCam")
     cam_d.sensor_fit = "VERTICAL"; cam_d.sensor_height = 36.0; cam_d.clip_start = 0.05; cam_d.clip_end = 100.0
-    cam_d.dof.use_dof = True; cam_d.dof.focus_distance = 7.3; cam_d.dof.aperture_fstop = 3.2
+    cam_d.dof.use_dof = True; cam_d.dof.focus_distance = 7.1; cam_d.dof.aperture_fstop = 2.8
     cam_o = bpy.data.objects.new("MainCam", cam_d)
     cam_o.location = (0.18, -6.72, -0.36)
     cam_o.rotation_euler = (Vector((0.0, 0.0, 0.04)) - cam_o.location).to_track_quat("-Z", "Y").to_euler()
