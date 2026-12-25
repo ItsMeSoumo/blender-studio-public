@@ -116,7 +116,7 @@ def build_materials(tex_dir, ph_dir):
     cn = nt.nodes.new("ShaderNodeTexImage"); cn.image = load_img(os.path.join(tex_dir, "cf_normal.png"), "Non-Color")
     for n in (ca, cr, cn):
         nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 6; ao.inputs["Distance"].default_value = 0.22
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 2; ao.only_local = True; ao.inputs["Distance"].default_value = 0.22
     _, ma, mb, mo = mix_rgba(nt, "MULTIPLY", 0.72)
     nt.links.new(ca.outputs["Color"], ma); nt.links.new(ao.outputs["AO"], mb); nt.links.new(mo, b.inputs["Base Color"])
     rm = nt.nodes.new("ShaderNodeMapRange"); rm.inputs["To Min"].default_value = 0.22; rm.inputs["To Max"].default_value = 0.44
@@ -151,7 +151,7 @@ def build_materials(tex_dir, ph_dir):
     for n in (ta, tr, tb):
         n.projection = "BOX"; n.projection_blend = 0.25
         nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 6; ao.inputs["Distance"].default_value = 0.20
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 2; ao.only_local = True; ao.inputs["Distance"].default_value = 0.20
     _, ma, mb, mo = mix_rgba(nt, "MULTIPLY", 0.85)
     nt.links.new(ta.outputs["Color"], ma); nt.links.new(ao.outputs["AO"], mb); nt.links.new(mo, b.inputs["Base Color"])
     if ph_mr:
@@ -181,7 +181,7 @@ def build_materials(tex_dir, ph_dir):
     m = bpy.data.materials.new("Mat_Steel_Rib")
     m.use_nodes = True
     nt = m.node_tree; b = nt.nodes["Principled BSDF"]
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 6; ao.inputs["Distance"].default_value = 0.18
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 2; ao.only_local = True; ao.inputs["Distance"].default_value = 0.18
     _, ma, mb, mo = mix_rgba(nt, "MULTIPLY", 0.78)
     ma.default_value = (0.76, 0.78, 0.80, 1.0)
     nt.links.new(ao.outputs["AO"], mb); nt.links.new(mo, b.inputs["Base Color"])
@@ -224,22 +224,19 @@ def build_materials(tex_dir, ph_dir):
     b.inputs["Transmission Weight"].default_value = 0.72; b.inputs["Coat Weight"].default_value = 0.90
     mats["viewport"] = m
 
-    # 8. TRUE UNDERWATER AIR BUBBLE SHADER (IOR = 1.0 / 1.333 = 0.75 -> TIR chrome-silver diamond rims!)
+    # 8. FAST UNDERWATER AIR BUBBLE SHADER (TIR silver-diamond Fresnel rim + crisp glossy glint + clear center — ZERO Glass volume-split stall!)
     m = bpy.data.materials.new("Mat_Air_Bubble")
     m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
-    gl = nt.nodes.new("ShaderNodeBsdfGlass")
-    gl.inputs["Color"].default_value = (0.92, 0.99, 1.0, 1.0)
-    gl.inputs["Roughness"].default_value = 0.025
-    gl.inputs["IOR"].default_value = 0.7502  # Air inside seawater! Real Total Internal Reflection silver rims!
-    tr = nt.nodes.new("ShaderNodeBsdfTransparent"); tr.inputs["Color"].default_value = (0.96, 1.0, 1.0, 1.0)
-    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.85, 0.97, 1.0, 1.0); em.inputs["Strength"].default_value = 0.55
-    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.42
-    pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 2.1
-    nt.links.new(lw.outputs["Fresnel"], pw.inputs[0])
-    # Clear center, bright diamond specular rim!
-    mx1 = nt.nodes.new("ShaderNodeMixShader"); mx1.inputs["Fac"].default_value = 0.52
-    nt.links.new(tr.outputs["BSDF"], mx1.inputs[1]); nt.links.new(gl.outputs["BSDF"], mx1.inputs[2])
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent"); tr.inputs["Color"].default_value = (0.97, 1.0, 1.0, 1.0)
+    gl_spec = nt.nodes.new("ShaderNodeBsdfGlossy"); gl_spec.inputs["Color"].default_value = (0.92, 0.99, 1.0, 1.0); gl_spec.inputs["Roughness"].default_value = 0.04
+    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.90, 0.98, 1.0, 1.0); em.inputs["Strength"].default_value = 1.65
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.48
+    pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 2.6
+    nt.links.new(lw.outputs["Facing"], pw.inputs[0])
+    # Mix clear center -> chrome-white specular + luminous diamond TIR rim!
+    mx1 = nt.nodes.new("ShaderNodeMixShader"); mx1.inputs["Fac"].default_value = 0.24
+    nt.links.new(tr.outputs["BSDF"], mx1.inputs[1]); nt.links.new(gl_spec.outputs["BSDF"], mx1.inputs[2])
     mx2 = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(pw.outputs["Value"], mx2.inputs["Fac"])
     nt.links.new(mx1.outputs["Shader"], mx2.inputs[1]); nt.links.new(em.outputs["Emission"], mx2.inputs[2])
@@ -252,12 +249,16 @@ def build_materials(tex_dir, ph_dir):
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     gl = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    gl.inputs["Base Color"].default_value = (0.58, 0.90, 0.98, 1.0)
-    gl.inputs["Transmission Weight"].default_value = 0.88
-    gl.inputs["Roughness"].default_value = 0.08
-    gl.inputs["IOR"].default_value = 1.333
-    gl.inputs["Coat Weight"].default_value = 0.85
-    gl.inputs["Coat Roughness"].default_value = 0.04
+    gl.inputs["Base Color"].default_value = (0.48, 0.88, 0.98, 1.0)
+    gl.inputs["Roughness"].default_value = 0.06
+    gl.inputs["Specular IOR Level"].default_value = 0.95
+    gl.inputs["Coat Weight"].default_value = 0.95
+    gl.inputs["Coat Roughness"].default_value = 0.03
+    gl_tr = nt.nodes.new("ShaderNodeBsdfTransparent"); gl_tr.inputs["Color"].default_value = (0.72, 0.94, 0.99, 1.0)
+    gl_lw = nt.nodes.new("ShaderNodeLayerWeight"); gl_lw.inputs["Blend"].default_value = 0.35
+    gl_mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(gl_lw.outputs["Facing"], gl_mix.inputs["Fac"])
+    nt.links.new(gl_tr.outputs["BSDF"], gl_mix.inputs[1]); nt.links.new(gl.outputs["BSDF"], gl_mix.inputs[2])
     fm = nt.nodes.new("ShaderNodeBsdfPrincipled")
     fm.inputs["Base Color"].default_value = (0.94, 0.98, 1.0, 1.0)
     fm.inputs["Roughness"].default_value = 0.42
@@ -273,9 +274,9 @@ def build_materials(tex_dir, ph_dir):
     # Stretch noise radially along UV X (jet direction!) for crisp supersonic liquid striations!
     mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.6, 11.5, 1.0)
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
-    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 3.8; ns.inputs["Detail"].default_value = 5.5; ns.inputs["Roughness"].default_value = 0.65; ns.inputs["Distortion"].default_value = 0.75
+    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 3.8; ns.inputs["Detail"].default_value = 4.0; ns.inputs["Roughness"].default_value = 0.65; ns.inputs["Distortion"].default_value = 0.55
     nt.links.new(mp.outputs["Vector"], ns.inputs["Vector"])
-    vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 18.0; vor.feature = "DISTANCE_TO_EDGE"
+    vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.voronoi_dimensions = "2D"; vor.inputs["Scale"].default_value = 18.0; vor.feature = "DISTANCE_TO_EDGE"
     nt.links.new(mp.outputs["Vector"], vor.inputs["Vector"])
 
     # Foam mask: crisp bubbly filaments + frothy leading/outer crest!
@@ -308,7 +309,7 @@ def build_materials(tex_dir, ph_dir):
 
     mx_lf = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(fm_rm.outputs["Result"], mx_lf.inputs["Fac"])
-    nt.links.new(gl.outputs["BSDF"], mx_lf.inputs[1]); nt.links.new(fm_mix.outputs["Shader"], mx_lf.inputs[2])
+    nt.links.new(gl_mix.outputs["Shader"], mx_lf.inputs[1]); nt.links.new(fm_mix.outputs["Shader"], mx_lf.inputs[2])
     mx_tr = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(alp_pw.outputs["Value"], mx_tr.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mx_tr.inputs[1]); nt.links.new(mx_lf.outputs["Shader"], mx_tr.inputs[2])
@@ -333,7 +334,7 @@ def build_materials(tex_dir, ph_dir):
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
     mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (2.0, 7.5, 1.0)
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
-    ns1 = nt.nodes.new("ShaderNodeTexNoise"); ns1.inputs["Scale"].default_value = 3.2; ns1.inputs["Detail"].default_value = 6.0; ns1.inputs["Roughness"].default_value = 0.70; ns1.inputs["Distortion"].default_value = 0.90
+    ns1 = nt.nodes.new("ShaderNodeTexNoise"); ns1.inputs["Scale"].default_value = 3.2; ns1.inputs["Detail"].default_value = 4.0; ns1.inputs["Roughness"].default_value = 0.68; ns1.inputs["Distortion"].default_value = 0.55
     nt.links.new(mp.outputs["Vector"], ns1.inputs["Vector"])
     # Crisp torn spray alpha cutout!
     ns_rm = nt.nodes.new("ShaderNodeMapRange"); ns_rm.clamp = True; ns_rm.inputs["From Min"].default_value = 0.43; ns_rm.inputs["From Max"].default_value = 0.76
@@ -365,16 +366,16 @@ def build_materials(tex_dir, ph_dir):
     pv.inputs["Absorption Color"].default_value = (0.12, 0.42, 0.56, 1.0)
     pv.inputs["Anisotropy"].default_value = 0.56
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    # Normalized distance inside unit sphere scaled horizontally for twin splash fan!
-    mp_d = nt.nodes.new("ShaderNodeMapping"); mp_d.inputs["Scale"].default_value = (1.0 / 2.2, 1.0 / 1.1, 1.0 / 1.35)
+    # Normalized distance inside scaled cube (2.4, 1.5, 2.2) -> smooth falloff hits 0 before cube walls!
+    mp_d = nt.nodes.new("ShaderNodeMapping"); mp_d.inputs["Scale"].default_value = (1.0 / 1.18, 1.0 / 0.72, 1.0 / 1.08)
     nt.links.new(tc.outputs["Object"], mp_d.inputs["Vector"])
     ln = nt.nodes.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; nt.links.new(mp_d.outputs["Vector"], ln.inputs[0])
-    fall = nt.nodes.new("ShaderNodeMapRange"); fall.clamp = True; fall.inputs["From Min"].default_value = 0.08; fall.inputs["From Max"].default_value = 0.92; fall.inputs["To Min"].default_value = 1.0; fall.inputs["To Max"].default_value = 0.0
+    fall = nt.nodes.new("ShaderNodeMapRange"); fall.clamp = True; fall.inputs["From Min"].default_value = 0.12; fall.inputs["From Max"].default_value = 0.96; fall.inputs["To Min"].default_value = 1.0; fall.inputs["To Max"].default_value = 0.0
     nt.links.new(ln.outputs["Value"], fall.inputs["Value"])
     # Velocity-stretched high-detail turbulent FBM noise!
     mp_n = nt.nodes.new("ShaderNodeMapping"); mp_n.inputs["Scale"].default_value = (0.95, 2.2, 2.1)
     nt.links.new(tc.outputs["Object"], mp_n.inputs["Vector"])
-    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 1.85; ns.inputs["Detail"].default_value = 4.5; ns.inputs["Roughness"].default_value = 0.68; ns.inputs["Distortion"].default_value = 0.85
+    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 1.85; ns.inputs["Detail"].default_value = 3.2; ns.inputs["Roughness"].default_value = 0.65; ns.inputs["Distortion"].default_value = 0.45
     nt.links.new(mp_n.outputs["Vector"], ns.inputs["Vector"])
     nr = nt.nodes.new("ShaderNodeMapRange"); nr.clamp = True; nr.inputs["From Min"].default_value = 0.46; nr.inputs["From Max"].default_value = 0.80
     nt.links.new(ns.outputs["Fac"], nr.inputs["Value"])
@@ -395,7 +396,7 @@ def build_materials(tex_dir, ph_dir):
     pv.inputs["Color"].default_value = (1.0, 0.92, 0.74, 1.0)
     tc = nt.nodes.new("ShaderNodeTexCoord")
     ln = nt.nodes.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; nt.links.new(tc.outputs["Object"], ln.inputs[0])
-    rm = nt.nodes.new("ShaderNodeMapRange"); rm.clamp = True; rm.inputs["From Min"].default_value = 0.0; rm.inputs["From Max"].default_value = 0.90; rm.inputs["To Min"].default_value = 1.0; rm.inputs["To Max"].default_value = 0.0
+    rm = nt.nodes.new("ShaderNodeMapRange"); rm.clamp = True; rm.inputs["From Min"].default_value = 0.0; rm.inputs["From Max"].default_value = 0.68; rm.inputs["To Min"].default_value = 1.0; rm.inputs["To Max"].default_value = 0.0
     nt.links.new(ln.outputs["Value"], rm.inputs["Value"])
     pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 4.6
     nt.links.new(rm.outputs["Result"], pw.inputs[0])
@@ -661,7 +662,7 @@ def make_splash_ribbon(name, seed, length, w_inner, w_outer, bend_z, twist, mat,
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(name); bm.to_mesh(mesh); bm.free(); set_smooth(mesh, True)
     obj = bpy.data.objects.new(name, mesh); obj.data.materials.append(mat)
-    obj.visible_shadow = False  # Keep sunlit caustic clarity inside spray sheets!
+    obj.visible_shadow = False; obj.visible_volume_scatter = False  # Keep sunlit caustic clarity & fast rays!
     return link_obj(obj, col)
 
 
@@ -913,11 +914,11 @@ def build_and_render(tex_dir, ph_dir, out_dir, samples=96, res_x=1080, res_y=192
             base_ang = 0.0 if side > 0 else math.pi
             fp.rotation_euler = (rng_w.uniform(-0.55, 0.55), rng_w.uniform(-0.46, 0.46), base_ang + rng_w.uniform(-0.38, 0.38))
 
-        # C) Delicate sculpted volumetric spray-mist core inside each wing (high-freq FBM carveouts, NOT cotton!)
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 1.48, 0.25, 0.28))
+        # C) Delicate sculpted volumetric spray-mist core inside each wing (non-overlapping, shadow-free, fast!)
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 1.92, 0.25, 0.28))
         mc = bpy.context.active_object; mc.name = f"SprayMistVol_{'L' if side<0 else 'R'}"
-        mc.scale = (2.8, 1.8, 2.5); bpy.ops.object.transform_apply(scale=True)
-        mc.data.materials.append(mats["foam_mist_vol"]); link_obj(mc, col_fx)
+        mc.scale = (2.4, 1.5, 2.2); bpy.ops.object.transform_apply(scale=True)
+        mc.data.materials.append(mats["foam_mist_vol"]); mc.visible_shadow = False; link_obj(mc, col_fx)
 
     # ---- 4. 3,020+ SMOOTH SPHERICAL DIAMOND-RIM UNDERWATER AIR BUBBLES (O(N) fast build, subdiv=2, IOR=0.75!) ----
     bm_t = bmesh.new()
@@ -954,7 +955,7 @@ def build_and_render(tex_dir, ph_dir, out_dir, samples=96, res_x=1080, res_y=192
     bm_mesh.update()
     set_smooth(bm_mesh, True)
     bm_obj = bpy.data.objects.new("MicroBubbles_Cloud", bm_mesh); bm_obj.data.materials.append(mats["air_bubble"])
-    bm_obj.visible_shadow = False; link_obj(bm_obj, col_bub)
+    bm_obj.visible_shadow = False; bm_obj.visible_volume_scatter = False; link_obj(bm_obj, col_bub)
 
     # 90 spinning jagged loose carbon shrapnel fragments exploding outward from waist!
     for i in range(90):
@@ -969,7 +970,7 @@ def build_and_render(tex_dir, ph_dir, out_dir, samples=96, res_x=1080, res_y=192
         sh.rotation_euler = (rng_w.uniform(0, 6.28), rng_w.uniform(0, 6.28), rng_w.uniform(0, 6.28))
 
     # ---- 5. TRAPPED WHITE-GOLD ADIABATIC FLASH CORE (Soft Vol Pinch + Radial Starburst + Warm Lights!) ----
-    bpy.ops.mesh.primitive_cube_add(size=1.85, location=(0.0, -0.05, 0.0))
+    bpy.ops.mesh.primitive_cube_add(size=1.40, location=(0.0, -0.05, 0.0))
     cv = bpy.context.active_object; cv.name = "Adiabatic_Core_Vol"
     cv.data.materials.append(mats["core_vol"]); cv.visible_shadow = False; link_obj(cv, col_fx)
     for si in range(3):
@@ -1054,21 +1055,33 @@ def build_and_render(tex_dir, ph_dir, out_dir, samples=96, res_x=1080, res_y=192
         scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
     except Exception:
         pass
-    scene.cycles.max_bounces = 6
+    scene.cycles.max_bounces = 5
     scene.cycles.diffuse_bounces = 2
     scene.cycles.glossy_bounces = 3
-    scene.cycles.transmission_bounces = 4
-    scene.cycles.transparent_max_bounces = 10
+    scene.cycles.transmission_bounces = 3
+    scene.cycles.transparent_max_bounces = 8
     scene.cycles.volume_bounces = 0
-    scene.cycles.volume_step_rate = 4.2
-    scene.cycles.volume_max_steps = 24
+    scene.cycles.volume_step_rate = 5.0
+    scene.cycles.volume_max_steps = 16
     scene.cycles.sample_clamp_direct = 24.0
     scene.cycles.sample_clamp_indirect = 8.0
 
+    # Stage 2 fast layout draft first (~15-25s) to prove geometry/framing/speed before full 1080x1920!
+    scene.render.use_persistent_data = True
+    draft_png = os.path.join(out_dir, "v3_draft_432x768.png")
+    scene.render.resolution_x = 432; scene.render.resolution_y = 768
+    scene.cycles.samples = 16; scene.cycles.adaptive_threshold = 0.05; scene.cycles.adaptive_min_samples = 4
+    scene.render.filepath = draft_png
+    scene.render.image_settings.file_format = "PNG"; scene.render.image_settings.color_mode = "RGB"
+    t_d = time.time()
+    bpy.ops.render.render(write_still=True)
+    print(f"V3_DRAFT_DONE wall={time.time()-t_d:.1f}s bytes={os.path.getsize(draft_png)}", flush=True)
+
+    # Full 1080x1920 POC render
     out_png = os.path.join(out_dir, "v3_shot6_poc_1080x1920.png")
+    scene.render.resolution_x = res_x; scene.render.resolution_y = res_y
+    scene.cycles.samples = samples; scene.cycles.adaptive_threshold = 0.032; scene.cycles.adaptive_min_samples = 12
     scene.render.filepath = out_png
-    scene.render.image_settings.file_format = "PNG"
-    scene.render.image_settings.color_mode = "RGB"
     t0 = time.time()
     bpy.ops.render.render(write_still=True)
     dt = time.time() - t0
