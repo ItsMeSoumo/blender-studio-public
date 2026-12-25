@@ -1,0 +1,34 @@
+name: Verify 4 vCPU Runner & Blender 5.2.6
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BLENDER: "5.2.6"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Print runner specs
+        run: |
+          echo "=== CPU ==="
+          nproc
+          echo "=== MEMORY ==="
+          free -h
+          echo "=== DISK ==="
+          df -h /
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+      - name: Verify Blender binary
+        run: ./blender/blender --version

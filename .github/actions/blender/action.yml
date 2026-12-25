@@ -1,0 +1,11 @@
+name: Install Blender
+description: Portable Blender with checksum check
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        sudo apt-get update && sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6
+        U=https://download.blender.org/release/Blender${BLENDER%.*}; F=blender-$BLENDER-linux-x64.tar.xz
+        curl -fsSLO $U/$F; curl -fsSL $U/blender-$BLENDER.sha256 | grep " $F\| \*$F" | sha256sum -c -
+        mkdir -p blender && tar -xf $F -C blender --strip-components=1 && rm $F

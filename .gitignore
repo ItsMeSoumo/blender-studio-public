@@ -1,0 +1,13 @@
+/blender/
+__pycache__/
+*.py[cod]
+*.blend1
+.DS_Store
+node_modules/
+dist/
+out/
+frames/
+build_out/
+layout_out/
+proof_out/
+*.zip
