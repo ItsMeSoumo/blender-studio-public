@@ -23,33 +23,55 @@ from mathutils import Vector
 
 
 def parse_vdb_info(info_path):
-    """Parse `vdb_print -l` output into {grid_name: {'type': str, 'min': float, 'max': float, 'avg': float}}."""
+    """Parse `vdb_print -l` (multi-line OpenVDB 8.x blocks) and `-m` fallback into grid stats."""
     stats = {}
     if not info_path or not os.path.exists(info_path):
         return stats
     txt = open(info_path, encoding="utf-8", errors="replace").read()
-    # Format varies across openvdb versions; extract per-line grid name + min/max if present
     cur = None
     for line in txt.splitlines():
         s = line.strip()
+        if s.startswith("--- vdb_print -m"):
+            cur = None
+            continue
+        # OpenVDB 8.x `vdb_print -l` block header: "Name: density"
+        m_hdr = re.match(r'^Name:\s*([A-Za-z_][A-Za-z0-9_.\-]*)$', s)
+        if m_hdr:
+            cur = m_hdr.group(1)
+            stats.setdefault(cur, {"type": None, "min": None, "max": None, "avg": None, "raw": s})
+            continue
+        # Fallback `vdb_print -m` compact line: "density float (...)"
         m_name = re.match(r'^([A-Za-z_][A-Za-z0-9_.\-]*)\s+(float|double|vec3[sfd]|int\d*|bool|half)\b', s)
         if m_name:
             cur = m_name.group(1)
-            stats[cur] = {"type": m_name.group(2), "min": None, "max": None, "avg": None, "raw": s}
-        if cur:
-            m_mm = re.search(r'min\s*[:=]\s*([\-0-9.eE+]+).*?max\s*[:=]\s*([\-0-9.eE+]+)', s, re.I)
-            if m_mm:
-                stats[cur]["min"] = float(m_mm.group(1))
-                stats[cur]["max"] = float(m_mm.group(2))
-            m_avg = re.search(r'(?:avg|mean)\s*[:=]\s*([\-0-9.eE+]+)', s, re.I)
-            if m_avg:
-                stats[cur]["avg"] = float(m_avg.group(1))
-            # Handle `min/avg/max: a / b / c`
-            m_tri = re.search(r'([\-0-9.eE+]+)\s*/\s*([\-0-9.eE+]+)\s*/\s*([\-0-9.eE+]+)', s)
-            if m_tri and stats[cur]["max"] is None and ("stat" in s.lower() or "value" in s.lower() or cur in s):
-                stats[cur]["min"] = float(m_tri.group(1))
-                stats[cur]["avg"] = float(m_tri.group(2))
-                stats[cur]["max"] = float(m_tri.group(3))
+            ent = stats.setdefault(cur, {"type": m_name.group(2), "min": None, "max": None, "avg": None, "raw": s})
+            if not ent["type"]:
+                ent["type"] = m_name.group(2)
+            continue
+        if not cur:
+            continue
+        ent = stats[cur]
+        m_type = re.match(r'^Type:\s*Tree_([A-Za-z0-9]+)_', s)
+        if m_type and not ent["type"]:
+            ent["type"] = m_type.group(1)
+        m_min = re.match(r'^Min(?:\s+value)?\s*[:=]\s*([\-0-9.eE+]+)', s, re.I)
+        if m_min:
+            ent["min"] = float(m_min.group(1))
+        m_max = re.match(r'^Max(?:\s+value)?\s*[:=]\s*([\-0-9.eE+]+)', s, re.I)
+        if m_max:
+            ent["max"] = float(m_max.group(1))
+        m_avg = re.search(r'(?:avg|mean)(?:\s+value)?\s*[:=]\s*([\-0-9.eE+]+)', s, re.I)
+        if m_avg:
+            ent["avg"] = float(m_avg.group(1))
+        m_mm = re.search(r'min\s*[:=]\s*([\-0-9.eE+]+).*?max\s*[:=]\s*([\-0-9.eE+]+)', s, re.I)
+        if m_mm:
+            ent["min"] = float(m_mm.group(1))
+            ent["max"] = float(m_mm.group(2))
+        m_tri = re.search(r'([\-0-9.eE+]+)\s*/\s*([\-0-9.eE+]+)\s*/\s*([\-0-9.eE+]+)', s)
+        if m_tri and ent["max"] is None and ("stat" in s.lower() or "value" in s.lower() or cur in s):
+            ent["min"] = float(m_tri.group(1))
+            ent["avg"] = float(m_tri.group(2))
+            ent["max"] = float(m_tri.group(3))
     return stats
 
 
@@ -132,7 +154,7 @@ def build_vdb_material(density_grid, flame_grid, temp_grid, d_ref, f_ref, t_ref)
     ad.attribute_name = density_grid
     mr_d = nt.nodes.new("ShaderNodeMapRange")
     mr_d.clamp = True
-    mr_d.inputs["From Min"].default_value = max(0.005, d_ref * 0.015)
+    mr_d.inputs["From Min"].default_value = max(0.005, d_ref * 0.025)
     mr_d.inputs["From Max"].default_value = max(0.25, d_ref)
     mr_d.inputs["To Min"].default_value = 0.0
     mr_d.inputs["To Max"].default_value = 1.0
@@ -146,7 +168,7 @@ def build_vdb_material(density_grid, flame_grid, temp_grid, d_ref, f_ref, t_ref)
 
     mul_d = nt.nodes.new("ShaderNodeMath")
     mul_d.operation = "MULTIPLY"
-    mul_d.inputs[1].default_value = 3.6
+    mul_d.inputs[1].default_value = 3.0
     nt.links.new(pw_d.outputs["Value"], mul_d.inputs[0])
     nt.links.new(mul_d.outputs["Value"], pv.inputs["Density"])
 
@@ -158,7 +180,7 @@ def build_vdb_material(density_grid, flame_grid, temp_grid, d_ref, f_ref, t_ref)
         af.attribute_name = em_grid
         mr_f = nt.nodes.new("ShaderNodeMapRange")
         mr_f.clamp = True
-        mr_f.inputs["From Min"].default_value = max(0.01, em_ref * 0.06)
+        mr_f.inputs["From Min"].default_value = max(0.04, em_ref * 0.08)
         mr_f.inputs["From Max"].default_value = max(0.25, em_ref)
         mr_f.inputs["To Min"].default_value = 0.0
         mr_f.inputs["To Max"].default_value = 1.0
@@ -172,7 +194,7 @@ def build_vdb_material(density_grid, flame_grid, temp_grid, d_ref, f_ref, t_ref)
 
         mul_f = nt.nodes.new("ShaderNodeMath")
         mul_f.operation = "MULTIPLY"
-        mul_f.inputs[1].default_value = 32.0
+        mul_f.inputs[1].default_value = 26.0
         nt.links.new(pw_f.outputs["Value"], mul_f.inputs[0])
         nt.links.new(mul_f.outputs["Value"], pv.inputs["Emission Strength"])
 
@@ -222,6 +244,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--samples", type=int, default=64)
     ap.add_argument("--percent", type=int, default=100)
+    ap.add_argument("--step-rate", type=float, default=2.0)
+    ap.add_argument("--max-steps", type=int, default=64)
+    ap.add_argument("--volume-bounces", type=int, default=1)
     a = ap.parse_args(argv)
 
     os.makedirs(a.out, exist_ok=True)
@@ -301,8 +326,8 @@ def main():
         if gname == density_grid:
             avg = st.get("avg") or 0.0
             if avg > 0.0:
-                return max(0.35, min(mx * 0.55, avg * 3.8))
-            return max(0.5, min(mx * 0.45, 6.0))
+                return max(0.35, min(mx * 0.85, avg * 3.8))
+            return max(0.5, min(mx * 0.85, 6.0))
         else:
             return max(0.5, min(mx * 0.68, 12.0))
 
@@ -476,7 +501,7 @@ def main():
 
     scene.cycles.samples = a.samples
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.025
+    scene.cycles.adaptive_threshold = 0.030
     scene.cycles.adaptive_min_samples = min(16, a.samples)
     scene.cycles.use_denoising = True
     scene.cycles.denoiser = "OPENIMAGEDENOISE"
@@ -484,17 +509,17 @@ def main():
         scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
     except Exception:
         pass
-    scene.cycles.max_bounces = 6
-    scene.cycles.diffuse_bounces = 3
+    scene.cycles.max_bounces = 5
+    scene.cycles.diffuse_bounces = 2
     scene.cycles.glossy_bounces = 3
-    scene.cycles.transmission_bounces = 4
+    scene.cycles.transmission_bounces = 3
     scene.cycles.transparent_max_bounces = 8
-    scene.cycles.volume_bounces = 2
-    scene.cycles.volume_step_rate = 1.0
-    scene.cycles.volume_preview_step_rate = 1.0
-    scene.cycles.volume_max_steps = 128
+    scene.cycles.volume_bounces = a.volume_bounces
+    scene.cycles.volume_step_rate = a.step_rate
+    scene.cycles.volume_preview_step_rate = a.step_rate
+    scene.cycles.volume_max_steps = a.max_steps
     scene.cycles.sample_clamp_direct = 16.0
-    scene.cycles.sample_clamp_indirect = 6.0
+    scene.cycles.sample_clamp_indirect = 5.0
     scene.render.use_persistent_data = True
     scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = 0.45
@@ -508,7 +533,13 @@ def main():
 
     raw_path = os.path.join(a.out, "poc_0570_raw.png")
     scene.render.filepath = raw_path
-    print(f"POC_RENDER_START res={1080*a.percent//100}x{1920*a.percent//100} spp={a.samples} vdb={os.path.basename(a.vdb)}", flush=True)
+    print(
+        f"POC_RENDER_START res={1080*a.percent//100}x{1920*a.percent//100} spp={a.samples} "
+        f"step_rate={a.step_rate} max_steps={a.max_steps} vol_bounces={a.volume_bounces} "
+        f"adaptive={scene.cycles.adaptive_threshold} d_ref={d_ref:.3f} f_ref={f_ref:.3f} "
+        f"vdb={os.path.basename(a.vdb)}",
+        flush=True,
+    )
     t0 = time.time()
     bpy.ops.render.render(write_still=True)
     dt = time.time() - t0

@@ -11,6 +11,18 @@ on:
         description: "Percent into GroundExplosionVDB sequence to extract (25-45)"
         type: string
         default: "30"
+      volume_step_rate:
+        description: "Cycles volume_step_rate (default 2.0)"
+        type: string
+        default: "2.0"
+      volume_max_steps:
+        description: "Cycles volume_max_steps (default 64)"
+        type: string
+        default: "64"
+      volume_bounces:
+        description: "Cycles volume_bounces (default 1)"
+        type: string
+        default: "1"
 
 permissions:
   contents: read
@@ -146,7 +158,10 @@ jobs:
           set -euo pipefail
           ./blender/blender -b --factory-startup --python-exit-code 1 -P sub_implosion_40ms/src/poc_vdb_570.py -- \
             --blend build_out/scene.blend --vdb /tmp/vdb_keep/peak.vdb --vdb-info poc_out/vdb_info.txt \
-            --out poc_out --samples "${{ github.event.inputs.samples || '64' }}" --percent 100 2>&1 | tee poc_out/poc.log
+            --out poc_out --samples "${{ github.event.inputs.samples || '64' }}" --percent 100 \
+            --step-rate "${{ github.event.inputs.volume_step_rate || '2.0' }}" \
+            --max-steps "${{ github.event.inputs.volume_max_steps || '64' }}" \
+            --volume-bounces "${{ github.event.inputs.volume_bounces || '1' }}" 2>&1 | tee poc_out/poc.log
           # Clean restrained cinema grade preserving dark charcoal smoke curls & deep teal abyss!
           ffmpeg -v error -y -i poc_out/poc_0570_raw.png -filter_complex \
             "[0:v]format=gbrp12le,split[a][b];[b]colorlevels=rimin=0.72:gimin=0.68:bimin=0.62,gblur=sigma=24[bl];[a][bl]blend=all_mode=screen:all_opacity=0.18,curves=all='0/0.004 0.16/0.165 0.50/0.515 0.84/0.865 1/0.996',colorbalance=rs=-0.012:gs=0.002:bs=0.018:rh=0.022:gh=0.010:bh=-0.012,vignette=PI/11,noise=alls=2:allf=t,format=rgb24[v]" \
