@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       samples:
-        description: "Cycles CPU samples (default 96)"
+        description: "Cycles CPU samples (default 64)"
         type: string
-        default: "96"
+        default: "64"
 
 permissions:
   contents: read
@@ -56,7 +56,7 @@ jobs:
           python3 sub_implosion_40ms_v3_blender/src/textures_gen.py v3_out/gen_textures sub_implosion_40ms_v2/assets/Montserrat-ExtraBold.ttf
           ./blender/blender -b --factory-startup --python-exit-code 1 -P sub_implosion_40ms_v3_blender/src/shot6_poc.py -- \
             --tex v3_out/gen_textures --assets /tmp/v3_assets --out v3_out \
-            --samples "${{ github.event.inputs.samples || '96' }}" --res-x 1080 --res-y 1920 2>&1 | tee v3_out/poc.log
+            --samples "${{ github.event.inputs.samples || '64' }}" --res-x 1080 --res-y 1920 2>&1 | tee v3_out/poc.log
           ls -lh v3_out/v3_shot6_poc_1080x1920.png v3_out/poc_meta.json
 
       - uses: actions/upload-artifact@v4

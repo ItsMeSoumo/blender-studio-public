@@ -261,17 +261,19 @@ def build_materials(tex_dir, ph_dir):
     fm = nt.nodes.new("ShaderNodeBsdfPrincipled")
     fm.inputs["Base Color"].default_value = (0.94, 0.98, 1.0, 1.0)
     fm.inputs["Roughness"].default_value = 0.42
-    fm.inputs["Subsurface Weight"].default_value = 0.65
-    fm.inputs["Subsurface Scale"].default_value = 0.08
     fm.inputs["Emission Color"].default_value = (0.68, 0.91, 0.97, 1.0)
-    fm.inputs["Emission Strength"].default_value = 0.28
+    fm.inputs["Emission Strength"].default_value = 0.36
+    fm_trl = nt.nodes.new("ShaderNodeBsdfTranslucent")
+    fm_trl.inputs["Color"].default_value = (0.82, 0.96, 1.0, 1.0)
+    fm_mix = nt.nodes.new("ShaderNodeMixShader"); fm_mix.inputs["Fac"].default_value = 0.42
+    nt.links.new(fm.outputs["BSDF"], fm_mix.inputs[1]); nt.links.new(fm_trl.outputs["BSDF"], fm_mix.inputs[2])
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
     # Stretch noise radially along UV X (jet direction!) for crisp supersonic liquid striations!
     mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.6, 11.5, 1.0)
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
-    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 3.8; ns.inputs["Detail"].default_value = 10.0; ns.inputs["Roughness"].default_value = 0.68; ns.inputs["Distortion"].default_value = 0.85
+    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 3.8; ns.inputs["Detail"].default_value = 5.5; ns.inputs["Roughness"].default_value = 0.65; ns.inputs["Distortion"].default_value = 0.75
     nt.links.new(mp.outputs["Vector"], ns.inputs["Vector"])
     vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 18.0; vor.feature = "DISTANCE_TO_EDGE"
     nt.links.new(mp.outputs["Vector"], vor.inputs["Vector"])
@@ -306,7 +308,7 @@ def build_materials(tex_dir, ph_dir):
 
     mx_lf = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(fm_rm.outputs["Result"], mx_lf.inputs["Fac"])
-    nt.links.new(gl.outputs["BSDF"], mx_lf.inputs[1]); nt.links.new(fm.outputs["BSDF"], mx_lf.inputs[2])
+    nt.links.new(gl.outputs["BSDF"], mx_lf.inputs[1]); nt.links.new(fm_mix.outputs["Shader"], mx_lf.inputs[2])
     mx_tr = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(alp_pw.outputs["Value"], mx_tr.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mx_tr.inputs[1]); nt.links.new(mx_lf.outputs["Shader"], mx_tr.inputs[2])
@@ -321,15 +323,17 @@ def build_materials(tex_dir, ph_dir):
     fm = nt.nodes.new("ShaderNodeBsdfPrincipled")
     fm.inputs["Base Color"].default_value = (0.86, 0.96, 0.99, 1.0)
     fm.inputs["Roughness"].default_value = 0.55
-    fm.inputs["Subsurface Weight"].default_value = 0.75
-    fm.inputs["Subsurface Scale"].default_value = 0.14
     fm.inputs["Emission Color"].default_value = (0.58, 0.88, 0.96, 1.0)
-    fm.inputs["Emission Strength"].default_value = 0.22
+    fm.inputs["Emission Strength"].default_value = 0.30
+    fm_trl = nt.nodes.new("ShaderNodeBsdfTranslucent")
+    fm_trl.inputs["Color"].default_value = (0.76, 0.94, 1.0, 1.0)
+    fm_mix = nt.nodes.new("ShaderNodeMixShader"); fm_mix.inputs["Fac"].default_value = 0.45
+    nt.links.new(fm.outputs["BSDF"], fm_mix.inputs[1]); nt.links.new(fm_trl.outputs["BSDF"], fm_mix.inputs[2])
     tc = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
     mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (2.0, 7.5, 1.0)
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
-    ns1 = nt.nodes.new("ShaderNodeTexNoise"); ns1.inputs["Scale"].default_value = 3.2; ns1.inputs["Detail"].default_value = 12.0; ns1.inputs["Roughness"].default_value = 0.74; ns1.inputs["Distortion"].default_value = 1.1
+    ns1 = nt.nodes.new("ShaderNodeTexNoise"); ns1.inputs["Scale"].default_value = 3.2; ns1.inputs["Detail"].default_value = 6.0; ns1.inputs["Roughness"].default_value = 0.70; ns1.inputs["Distortion"].default_value = 0.90
     nt.links.new(mp.outputs["Vector"], ns1.inputs["Vector"])
     # Crisp torn spray alpha cutout!
     ns_rm = nt.nodes.new("ShaderNodeMapRange"); ns_rm.clamp = True; ns_rm.inputs["From Min"].default_value = 0.43; ns_rm.inputs["From Max"].default_value = 0.76
@@ -348,7 +352,7 @@ def build_materials(tex_dir, ph_dir):
     nt.links.new(af.outputs["Value"], af_s.inputs[0])
     mx = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(af_s.outputs["Value"], mx.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(fm.outputs["BSDF"], mx.inputs[2])
+    nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(fm_mix.outputs["Shader"], mx.inputs[2])
     nt.links.new(mx.outputs["Shader"], out.inputs["Surface"])
     mats["foam_spray"] = m
 
@@ -370,7 +374,7 @@ def build_materials(tex_dir, ph_dir):
     # Velocity-stretched high-detail turbulent FBM noise!
     mp_n = nt.nodes.new("ShaderNodeMapping"); mp_n.inputs["Scale"].default_value = (0.95, 2.2, 2.1)
     nt.links.new(tc.outputs["Object"], mp_n.inputs["Vector"])
-    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 1.85; ns.inputs["Detail"].default_value = 9.0; ns.inputs["Roughness"].default_value = 0.72; ns.inputs["Distortion"].default_value = 0.95
+    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 1.85; ns.inputs["Detail"].default_value = 4.5; ns.inputs["Roughness"].default_value = 0.68; ns.inputs["Distortion"].default_value = 0.85
     nt.links.new(mp_n.outputs["Vector"], ns.inputs["Vector"])
     nr = nt.nodes.new("ShaderNodeMapRange"); nr.clamp = True; nr.inputs["From Min"].default_value = 0.46; nr.inputs["From Max"].default_value = 0.80
     nt.links.new(ns.outputs["Fac"], nr.inputs["Value"])
@@ -1044,20 +1048,20 @@ def build_and_render(tex_dir, ph_dir, out_dir, samples=96, res_x=1080, res_y=192
     setup_compositor_52(scene)
     scene.render.engine = "CYCLES"; scene.cycles.device = "CPU"; scene.render.threads_mode = "AUTO"
     scene.cycles.samples = samples
-    scene.cycles.use_adaptive_sampling = True; scene.cycles.adaptive_threshold = 0.022; scene.cycles.adaptive_min_samples = 24
+    scene.cycles.use_adaptive_sampling = True; scene.cycles.adaptive_threshold = 0.028; scene.cycles.adaptive_min_samples = 16
     scene.cycles.use_denoising = True; scene.cycles.denoiser = "OPENIMAGEDENOISE"
     try:
         scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
     except Exception:
         pass
-    scene.cycles.max_bounces = 8
-    scene.cycles.diffuse_bounces = 3
-    scene.cycles.glossy_bounces = 4
-    scene.cycles.transmission_bounces = 8
-    scene.cycles.transparent_max_bounces = 18  # Crucial for stacked liquid/foam ribbons + air bubbles!
+    scene.cycles.max_bounces = 6
+    scene.cycles.diffuse_bounces = 2
+    scene.cycles.glossy_bounces = 3
+    scene.cycles.transmission_bounces = 4
+    scene.cycles.transparent_max_bounces = 10
     scene.cycles.volume_bounces = 0
-    scene.cycles.volume_step_rate = 2.8
-    scene.cycles.volume_max_steps = 48
+    scene.cycles.volume_step_rate = 4.2
+    scene.cycles.volume_max_steps = 24
     scene.cycles.sample_clamp_direct = 24.0
     scene.cycles.sample_clamp_indirect = 8.0
 
