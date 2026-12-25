@@ -10,7 +10,11 @@ on:
       promote:
         description: "Which option to render at 1080x1920: option_a | option_b | draft_only"
         type: string
-        default: "draft_only"
+        default: "option_a"
+      run_manta:
+        description: "Run Mantaflow Option B draft (skip=false after 5.2.6 Calloc bug)"
+        type: string
+        default: "false"
 
 permissions:
   contents: read
@@ -66,15 +70,19 @@ jobs:
             --out poc_r3_out/draft_option_a.png --meta poc_r3_out/meta_draft_a.json \
             --samples 16 --res-x 432 --res-y 768 2>&1 | tee poc_r3_out/draft_a.log
 
-          echo "=== DRAFT OPTION B (Mantaflow FLIP res=96, capped 240s) ==="
-          if timeout 240 env PYTHONUNBUFFERED=1 ./blender/blender -b --factory-startup --python-exit-code 1 \
-            -P sub_implosion_40ms_v3_blender/poc_r3/shot6_poc_r3.py -- \
-            --mode option_b --tex poc_r3_out/gen_textures --assets /tmp/v3_assets \
-            --out poc_r3_out/draft_option_b.png --meta poc_r3_out/meta_draft_b.json \
-            --samples 16 --res-x 432 --res-y 768 2>&1 | tee poc_r3_out/draft_b.log; then
-            echo "OPTION_B_OK"
+          if [ "${{ github.event.inputs.run_manta || 'false' }}" = "true" ]; then
+            echo "=== DRAFT OPTION B (Mantaflow FLIP res=88, capped 240s) ==="
+            if timeout 240 env PYTHONUNBUFFERED=1 ./blender/blender -b --factory-startup --python-exit-code 1 \
+              -P sub_implosion_40ms_v3_blender/poc_r3/shot6_poc_r3.py -- \
+              --mode option_b --tex poc_r3_out/gen_textures --assets /tmp/v3_assets \
+              --out poc_r3_out/draft_option_b.png --meta poc_r3_out/meta_draft_b.json \
+              --samples 16 --res-x 432 --res-y 768 2>&1 | tee poc_r3_out/draft_b.log; then
+              echo "OPTION_B_OK"
+            else
+              echo "OPTION_B_SKIPPED_OR_TIMEOUT" | tee -a poc_r3_out/draft_b.log
+            fi
           else
-            echo "OPTION_B_SKIPPED_OR_TIMEOUT" | tee -a poc_r3_out/draft_b.log
+            echo "OPTION_B_SKIPPED (previously hit Blender 5.2.6 Calloc integer overflow in secondary particles)"
           fi
 
           PROMOTE="${{ github.event.inputs.promote || 'option_a' }}"
