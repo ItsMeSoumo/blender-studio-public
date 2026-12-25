@@ -959,7 +959,7 @@ def build_materials(tex_dir, ph_dir):
     mats["godray_1"] = make_godray_mat("Mat_GodRay_1", 0.48, 3.7)
     mats["godray_2"] = make_godray_mat("Mat_GodRay_2", 0.38, 7.1)
 
-    # 24. Ultra-Soft Foreground Bokeh Plankton/Dust Motes (Facing^2.4 feathered!)
+    # 24. Ultra-Soft Foreground Bokeh Plankton/Dust Motes (Facing^2.8 delicate dust — NO polka dots!)
     m = bpy.data.materials.new("Mat_Bokeh_Mote")
     m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear()
@@ -967,13 +967,13 @@ def build_materials(tex_dir, ph_dir):
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs["Color"].default_value = (0.20, 0.62, 0.78, 1.0)
-    em.inputs["Strength"].default_value = 0.52
+    em.inputs["Strength"].default_value = 0.34
     lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.45
     inv = nt.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0
     nt.links.new(lw.outputs["Facing"], inv.inputs[1])
-    pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 2.4
+    pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 2.8
     nt.links.new(inv.outputs["Value"], pw.inputs[0])
-    sc = nt.nodes.new("ShaderNodeMath"); sc.operation = "MULTIPLY"; sc.inputs[1].default_value = 0.095
+    sc = nt.nodes.new("ShaderNodeMath"); sc.operation = "MULTIPLY"; sc.inputs[1].default_value = 0.036
     nt.links.new(pw.outputs["Value"], sc.inputs[0])
     mix = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(sc.outputs["Value"], mix.inputs["Fac"])
@@ -1667,6 +1667,14 @@ def add_vdb_material(name, mode, density_grid, flame_grid, d_ref, f_ref, z_bound
     nt.links.new(pv.outputs["Volume"], out.inputs["Volume"])
     pv.inputs["Blackbody Intensity"].default_value = 0.0
 
+    # Per-material animated envelope multipliers (1.0 == exact Run #6 hero look; 0.0 == completely hidden/cooled!)
+    v_dens = nt.nodes.new("ShaderNodeValue")
+    v_dens.name = "Anim_Density_Mult"
+    v_dens.outputs[0].default_value = 1.0
+    v_em = nt.nodes.new("ShaderNodeValue")
+    v_em.name = "Anim_Emission_Mult"
+    v_em.outputs[0].default_value = 1.0
+
     # Organic bottom-Z fade removes the clipped ground-plane cut line across ALL EmberGen VDBs!
     tc = nt.nodes.new("ShaderNodeTexCoord")
     geo = nt.nodes.new("ShaderNodeNewGeometry")
@@ -1860,7 +1868,64 @@ def add_vdb_material(name, mode, density_grid, flame_grid, d_ref, f_ref, z_bound
         els.new(0.88).color = (1.0, 0.68, 0.38, 1.0)
         nt.links.new(prox.outputs["Result"], ramp.inputs["Fac"])
         nt.links.new(ramp.outputs["Color"], pv.inputs["Emission Color"])
+
+    # Wrap Principled Volume Density & Emission Strength with animated Value envelopes (1.0 = exact R6 look!)
+    d_in = pv.inputs["Density"]
+    if d_in.is_linked:
+        d_src = d_in.links[0].from_socket
+        nt.links.remove(d_in.links[0])
+        dm_node = nt.nodes.new("ShaderNodeMath"); dm_node.operation = "MULTIPLY"
+        nt.links.new(d_src, dm_node.inputs[0])
+        nt.links.new(v_dens.outputs[0], dm_node.inputs[1])
+        nt.links.new(dm_node.outputs["Value"], d_in)
+    e_in = pv.inputs["Emission Strength"]
+    if e_in.is_linked:
+        e_src = e_in.links[0].from_socket
+        nt.links.remove(e_in.links[0])
+        em_d_node = nt.nodes.new("ShaderNodeMath"); em_d_node.operation = "MULTIPLY"
+        nt.links.new(e_src, em_d_node.inputs[0])
+        nt.links.new(v_dens.outputs[0], em_d_node.inputs[1])
+        em_e_node = nt.nodes.new("ShaderNodeMath"); em_e_node.operation = "MULTIPLY"
+        nt.links.new(em_d_node.outputs["Value"], em_e_node.inputs[0])
+        nt.links.new(v_em.outputs[0], em_e_node.inputs[1])
+        nt.links.new(em_e_node.outputs["Value"], e_in)
     return m
+
+
+def animate_vdb_envelope(vo, mat, ctx, kf_list):
+    """Animate smooth pivot-locked expansion, swirl/buoyancy drift & density/emission envelope.
+
+    Each tuple: (frame, scale_fac, (drx_deg, dry_deg, drz_deg), (dx, dy, dz), dens_mult, em_mult).
+    At hero frame (scale_fac=1.0, drot=(0,0,0), drift=(0,0,0), dm=1.0, em=1.0) matches R6 bit-for-bit.
+    """
+    base_sx, base_sy, base_sz = ctx["base_scale"]
+    base_rx, base_ry, base_rz = ctx["base_rot"]
+    base_local = ctx["base_local"]
+    pivot_w = ctx["pivot_w"]
+    nt = mat.node_tree
+    v_dens = nt.nodes["Anim_Density_Mult"].outputs[0]
+    v_em = nt.nodes["Anim_Emission_Mult"].outputs[0]
+    for fi, s_fac, d_rot_deg, drift, dm, em in kf_list:
+        vo.scale = (base_sx * s_fac, base_sy * s_fac, base_sz * s_fac)
+        vo.rotation_euler = (
+            base_rx + math.radians(d_rot_deg[0]),
+            base_ry + math.radians(d_rot_deg[1]),
+            base_rz + math.radians(d_rot_deg[2]),
+        )
+        bpy.context.view_layer.update()
+        off_w = vo.matrix_world.to_3x3() @ base_local
+        vo.location = pivot_w + Vector(drift) - off_w
+        vo.keyframe_insert("location", frame=fi)
+        vo.keyframe_insert("rotation_euler", frame=fi)
+        vo.keyframe_insert("scale", frame=fi)
+        v_dens.default_value = float(dm)
+        v_dens.keyframe_insert("default_value", frame=fi)
+        v_em.default_value = float(em)
+        v_em.keyframe_insert("default_value", frame=fi)
+    set_interp(vo, "location", "LINEAR")
+    set_interp(vo, "rotation_euler", "LINEAR")
+    set_interp(vo, "scale", "LINEAR")
+    set_interp(nt, "default_value", "LINEAR")
 
 
 def load_vdb_object(name, vdb_path, mat_mode, dg, fg, d_ref, f_ref, col, target_w, rot_deg, stretch_x=1.0, z_anchor=0.0, loc_off=(0.0, 0.0, 0.0), scale_z_fac=1.0, base_tuck=0.14, d_scale=1.0):
@@ -1893,11 +1958,14 @@ def load_vdb_object(name, vdb_path, mat_mode, dg, fg, d_ref, f_ref, col, target_
     mat = add_vdb_material(f"Mat_{name}", mat_mode, dg, fg, d_ref, f_ref, z_bounds=z_bounds, d_scale=d_scale)
     vo.data.materials.clear()
     vo.data.materials.append(mat)
-    vo.rotation_euler = (rx, ry, rz)
-    vo.scale = (sc * stretch_x, sc, sc * scale_z_fac)
+    base_rot = (rx, ry, rz)
+    base_scale = (sc * stretch_x, sc, sc * scale_z_fac)
+    pivot_w = Vector((loc_off[0], loc_off[1], z_anchor + loc_off[2]))
+    vo.rotation_euler = base_rot
+    vo.scale = base_scale
     bpy.context.view_layer.update()
     off_w = vo.matrix_world.to_3x3() @ base_local
-    vo.location = Vector((loc_off[0], loc_off[1], z_anchor + loc_off[2])) - off_w
+    vo.location = pivot_w - off_w
     bpy.context.view_layer.update()
     wbb = [vo.matrix_world @ Vector(c) for c in vo.bound_box]
     print(
@@ -1906,7 +1974,8 @@ def load_vdb_object(name, vdb_path, mat_mode, dg, fg, d_ref, f_ref, col, target_
         f"world_z=[{min(p.z for p in wbb):.2f},{max(p.z for p in wbb):.2f}]",
         flush=True,
     )
-    return vo
+    anim_ctx = {"base_scale": base_scale, "base_rot": base_rot, "base_local": base_local, "pivot_w": pivot_w}
+    return vo, mat, anim_ctx
 
 
 def vdb_calib_for(vdb_path):
@@ -2616,7 +2685,7 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
         dr.rotation_mode = "QUATERNION"
         dr.rotation_quaternion = Vector((0.0, 0.0, 1.0)).rotation_difference(dvec)
         link_obj(dr, col_fx)
-        key_hide(dr, [(435, 562)])
+        key_hide(dr, [(435, 564)])
 
     # 100 high-velocity motion-blurred radial water-spray streaks along breach edge (f=0456 — NOT Tic-Tacs!)
     bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.0042, radius2=0.0007, depth=0.068, location=(0, 0, -50))
@@ -2751,25 +2820,77 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
         dg_m, fg_m, dr_m, fr_m = vdb_calib_for(v_mid)
         dg_l, fg_l, dr_l, fr_l = vdb_calib_for(v_late)
 
-        # f=0456 Water Slam / Implosion: vdb_early (upper) + vdb_mid (135 deg, 1.28x X, lower) — ZERO fire, sculptural contrast!
-        sp_u = load_vdb_object("VDB_Spray_Upper", v_early, "spray", dg_e, None, dr_e, 1.0, col_fx, 4.4, (-6.0, 4.0, 12.0), stretch_x=1.18, z_anchor=-0.05, base_tuck=0.14)
-        sp_l = load_vdb_object("VDB_Spray_Lower", v_mid, "spray", dg_m, None, dr_m, 1.0, col_fx, 4.2, (186.0, -8.0, 135.0), stretch_x=1.28, z_anchor=0.10, loc_off=(0.10, 0.08, 0.0), scale_z_fac=0.82, base_tuck=0.14)
-        key_hide(sp_u, [(435, 562)])
-        key_hide(sp_l, [(435, 562)])
+        # f=0456 Water Slam / Implosion: vdb_early (upper) + vdb_mid (135 deg, 1.28x X, lower) — animated expansion/drift/fade!
+        sp_u, sp_u_mat, sp_u_ctx = load_vdb_object("VDB_Spray_Upper", v_early, "spray", dg_e, None, dr_e, 1.0, col_fx, 4.4, (-6.0, 4.0, 12.0), stretch_x=1.18, z_anchor=-0.05, base_tuck=0.14)
+        sp_l, sp_l_mat, sp_l_ctx = load_vdb_object("VDB_Spray_Lower", v_mid, "spray", dg_m, None, dr_m, 1.0, col_fx, 4.2, (186.0, -8.0, 135.0), stretch_x=1.28, z_anchor=0.10, loc_off=(0.10, 0.08, 0.0), scale_z_fac=0.82, base_tuck=0.14)
+        animate_vdb_envelope(sp_u, sp_u_mat, sp_u_ctx, [
+            (435, 0.28, (-4.0, -3.0, -8.0), (0.00, 0.00, -0.05), 0.00, 0.00),
+            (442, 0.62, (-2.0, -1.5, -4.0), (0.00, 0.00, -0.02), 0.68, 0.78),
+            (456, 1.00, (0.0, 0.0, 0.0), (0.00, 0.00, 0.00), 1.00, 1.00),
+            (492, 1.12, (2.0, 2.0, 7.0), (-0.08, 0.04, 0.14), 0.92, 0.90),
+            (532, 1.20, (4.0, 3.0, 14.0), (-0.14, 0.08, 0.28), 0.78, 0.72),
+            (554, 1.24, (5.0, 4.0, 19.0), (-0.18, 0.10, 0.36), 0.65, 0.55),
+            (564, 1.26, (6.0, 5.0, 22.0), (-0.20, 0.12, 0.42), 0.00, 0.00),
+        ])
+        animate_vdb_envelope(sp_l, sp_l_mat, sp_l_ctx, [
+            (435, 0.28, (4.0, 3.0, 9.0), (0.00, 0.00, 0.05), 0.00, 0.00),
+            (442, 0.62, (2.0, 1.5, 4.5), (0.00, 0.00, 0.02), 0.68, 0.78),
+            (456, 1.00, (0.0, 0.0, 0.0), (0.00, 0.00, 0.00), 1.00, 1.00),
+            (492, 1.12, (-2.0, -2.0, -8.0), (0.09, 0.05, -0.10), 0.92, 0.90),
+            (532, 1.20, (-4.0, -3.0, -15.0), (0.15, 0.08, -0.18), 0.78, 0.72),
+            (554, 1.24, (-5.0, -4.0, -20.0), (0.19, 0.11, -0.22), 0.65, 0.55),
+            (564, 1.26, (-6.0, -5.0, -24.0), (0.22, 0.12, -0.26), 0.00, 0.00),
+        ])
+        key_hide(sp_u, [(435, 564)])
+        key_hide(sp_l, [(435, 564)])
 
-        # f=0570 Adiabatic Flash: vdb_peak (upper fire) + vdb_mid (140 deg, 1.28x X, lower w/ ~25% amber scatter)!
-        fl_u = load_vdb_object("VDB_Flash_Upper", v_peak, "flash", dg_p, fg_p, dr_p, fr_p, col_fx, 4.5, (-8.0, 5.0, 18.0), stretch_x=1.10, z_anchor=-0.12, base_tuck=0.12)
-        fl_l = load_vdb_object("VDB_Flash_Lower", v_mid, "flash_lower", dg_m, fg_m, dr_m, fr_m, col_fx, 4.1, (190.0, -8.0, 140.0), stretch_x=1.28, z_anchor=0.18, loc_off=(0.14, 0.10, 0.0), scale_z_fac=0.76, base_tuck=0.14)
-        key_hide(fl_u, [(558, 598)])
-        key_hide(fl_l, [(558, 598)])
+        # f=0570 Adiabatic Flash: vdb_peak (upper fire) + vdb_mid (140 deg, 1.28x X, lower) — animated ignition/cooling!
+        fl_u, fl_u_mat, fl_u_ctx = load_vdb_object("VDB_Flash_Upper", v_peak, "flash", dg_p, fg_p, dr_p, fr_p, col_fx, 4.5, (-8.0, 5.0, 18.0), stretch_x=1.10, z_anchor=-0.12, base_tuck=0.12)
+        fl_l, fl_l_mat, fl_l_ctx = load_vdb_object("VDB_Flash_Lower", v_mid, "flash_lower", dg_m, fg_m, dr_m, fr_m, col_fx, 4.1, (190.0, -8.0, 140.0), stretch_x=1.28, z_anchor=0.18, loc_off=(0.14, 0.10, 0.0), scale_z_fac=0.76, base_tuck=0.14)
+        animate_vdb_envelope(fl_u, fl_u_mat, fl_u_ctx, [
+            (556, 0.32, (0.0, 0.0, -10.0), (0.00, 0.00, 0.00), 0.00, 0.00),
+            (562, 0.66, (0.0, 0.0, -5.0), (0.00, 0.00, 0.00), 0.62, 0.48),
+            (564, 0.78, (0.0, 0.0, -3.5), (0.00, 0.00, 0.00), 0.78, 0.72),
+            (570, 1.00, (0.0, 0.0, 0.0), (0.00, 0.00, 0.00), 1.00, 1.00),
+            (578, 1.14, (2.0, -2.0, 6.0), (-0.06, 0.04, 0.12), 0.95, 0.52),
+            (586, 1.25, (4.0, -3.0, 12.0), (-0.12, 0.08, 0.24), 0.78, 0.15),
+            (590, 1.30, (5.0, -4.0, 15.0), (-0.15, 0.10, 0.30), 0.60, 0.00),
+            (598, 1.38, (6.0, -5.0, 20.0), (-0.20, 0.14, 0.42), 0.00, 0.00),
+        ])
+        animate_vdb_envelope(fl_l, fl_l_mat, fl_l_ctx, [
+            (556, 0.32, (0.0, 0.0, 10.0), (0.00, 0.00, 0.00), 0.00, 0.00),
+            (562, 0.66, (0.0, 0.0, 5.0), (0.00, 0.00, 0.00), 0.62, 0.48),
+            (564, 0.78, (0.0, 0.0, 3.5), (0.00, 0.00, 0.00), 0.78, 0.72),
+            (570, 1.00, (0.0, 0.0, 0.0), (0.00, 0.00, 0.00), 1.00, 1.00),
+            (578, 1.14, (-2.0, 2.0, -7.0), (0.06, 0.04, -0.06), 0.95, 0.52),
+            (586, 1.25, (-4.0, 3.0, -13.0), (0.12, 0.08, -0.10), 0.78, 0.15),
+            (590, 1.30, (-5.0, 4.0, -16.0), (0.15, 0.10, -0.12), 0.60, 0.00),
+            (598, 1.38, (-6.0, 5.0, -21.0), (0.20, 0.14, -0.16), 0.00, 0.00),
+        ])
+        key_hide(fl_u, [(556, 598)])
+        key_hide(fl_l, [(556, 598)])
 
-        # f=0624 Cavitation Rebound: seamless Z-fade + wider lobes + mid-bridge (breaks vertical hourglass pinch!)
-        cv_u = load_vdb_object("VDB_Cav_Upper", v_late, "cav", dg_l, fg_l, dr_l, fr_l, col_cav, 5.6, (-10.0, 6.0, 22.0), stretch_x=1.46, z_anchor=0.20, scale_z_fac=0.84, base_tuck=0.20)
-        cv_l = load_vdb_object("VDB_Cav_Lower", v_late, "cav", dg_l, fg_l, dr_l, fr_l, col_cav, 5.1, (192.0, -10.0, 128.0), stretch_x=1.58, z_anchor=-0.26, loc_off=(-0.18, 0.12, 0.0), scale_z_fac=0.72, base_tuck=0.20)
-        cv_m = load_vdb_object("VDB_Cav_Mid", v_late, "cav", dg_l, fg_l, dr_l, fr_l, col_cav, 5.4, (12.0, -8.0, 82.0), stretch_x=1.68, z_anchor=-0.04, loc_off=(0.06, 0.14, 0.0), scale_z_fac=0.50, base_tuck=0.24, d_scale=0.65)
-        key_hide(cv_u, [(599, 690)])
-        key_hide(cv_l, [(599, 690)])
-        key_hide(cv_m, [(599, 690)])
+        # f=0624 Cavitation Rebound: seamless Z-fade + wider lobes + mid-bridge — animated expansion/rise/fade!
+        cv_u, cv_u_mat, cv_u_ctx = load_vdb_object("VDB_Cav_Upper", v_late, "cav", dg_l, fg_l, dr_l, fr_l, col_cav, 5.6, (-10.0, 6.0, 22.0), stretch_x=1.46, z_anchor=0.20, scale_z_fac=0.84, base_tuck=0.20)
+        cv_l, cv_l_mat, cv_l_ctx = load_vdb_object("VDB_Cav_Lower", v_late, "cav", dg_l, fg_l, dr_l, fr_l, col_cav, 5.1, (192.0, -10.0, 128.0), stretch_x=1.58, z_anchor=-0.26, loc_off=(-0.18, 0.12, 0.0), scale_z_fac=0.72, base_tuck=0.20)
+        cv_m, cv_m_mat, cv_m_ctx = load_vdb_object("VDB_Cav_Mid", v_late, "cav", dg_l, fg_l, dr_l, fr_l, col_cav, 5.4, (12.0, -8.0, 82.0), stretch_x=1.68, z_anchor=-0.04, loc_off=(0.06, 0.14, 0.0), scale_z_fac=0.50, base_tuck=0.24, d_scale=0.65)
+        for cv_o, cv_mat, cv_ctx, rz_s, dx_s, dz_s in (
+            (cv_u, cv_u_mat, cv_u_ctx, 1.0, -1.0, 1.0),
+            (cv_l, cv_l_mat, cv_l_ctx, -1.1, 1.0, 0.50),
+            (cv_m, cv_m_mat, cv_m_ctx, 1.35, 0.4, 0.78),
+        ):
+            animate_vdb_envelope(cv_o, cv_mat, cv_ctx, [
+                (592, 0.42, (0.0, 0.0, -10.0 * rz_s), (0.00, 0.00, -0.04), 0.00, 0.00),
+                (604, 0.74, (0.0, 0.0, -5.0 * rz_s), (0.00, 0.00, -0.02), 0.68, 0.72),
+                (624, 1.00, (0.0, 0.0, 0.0), (0.00, 0.00, 0.00), 1.00, 1.00),
+                (652, 1.16, (3.0, -2.0, 10.0 * rz_s), (0.10 * dx_s, 0.08, 0.24 * dz_s), 0.76, 0.68),
+                (674, 1.28, (5.0, -4.0, 18.0 * rz_s), (0.18 * dx_s, 0.14, 0.44 * dz_s), 0.36, 0.28),
+                (688, 1.35, (6.0, -5.0, 22.0 * rz_s), (0.22 * dx_s, 0.18, 0.56 * dz_s), 0.00, 0.00),
+                (690, 1.36, (6.5, -5.5, 23.0 * rz_s), (0.24 * dx_s, 0.20, 0.60 * dz_s), 0.00, 0.00),
+            ])
+        key_hide(cv_u, [(592, 690)])
+        key_hide(cv_l, [(592, 690)])
+        key_hide(cv_m, [(592, 690)])
     else:
         print("WARN: --vdb-dir omitted; volumetric VFX beats will render empty!", flush=True)
 
@@ -2828,7 +2949,7 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
     ray_o.rotation_euler = (Vector((-0.2, 0.0, -0.4)) - ray_o.location).to_track_quat("-Z", "Y").to_euler()
     link_obj(ray_o, col_l)
 
-    for fi in (0, 36, 135, 252, 378, 434, 435, 456, 528, 558, 563, 566, 570, 574, 588, 602, 624, 719):
+    for fi in (0, 36, 135, 252, 378, 434, 435, 456, 528, 554, 558, 563, 564, 566, 570, 574, 588, 602, 624, 719):
         dim = 1.0 - float(frames[fi]["flash_darken"]) * 0.90
         mac_dim = 0.65 if fi == 252 else 1.0
         bkl_dim = 0.30 if fi == 456 else 1.0
@@ -2846,7 +2967,12 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
             key_d.energy = 1050.0 * dim * mac_dim
             rim_d.energy = 2550.0 * dim
             fill_d.energy = 140.0 * dim * mac_dim
-        ray_ld.energy = 2100.0 if 435 <= fi <= 562 else 0.0
+        if 435 <= fi <= 554:
+            ray_ld.energy = 2100.0
+        elif fi == 558:
+            ray_ld.energy = 1050.0
+        else:
+            ray_ld.energy = 0.0
         fc_ld.energy = 420.0 if 566 <= fi <= 574 else 0.0
         int_c_d.energy = 62.0 * dim * bkl_dim if 204 <= fi <= 598 else 0.0
         int_w_d.energy = 20.0 * dim * bkl_dim if 204 <= fi <= 598 else 0.0
@@ -2908,26 +3034,44 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
         cam_d.dof.keyframe_insert("focus_distance", frame=fi); cam_d.dof.keyframe_insert("aperture_fstop", frame=fi)
     set_interp(cam_o, "location", "LINEAR"); set_interp(cam_o, "rotation_euler", "LINEAR")
 
-    # ---- 10 ULTRA-SOFT CAMERA-RELATIVE FOREGROUND DOF BOKEH MOTES (ZERO hard pinpricks!) ----
-    # Placed in outer vertical thirds at dist 1.4-2.1m vs focus 7-10m (real f/4.2 optical bokeh!).
+    # ---- 10 ULTRA-SOFT CAMERA-RELATIVE FOREGROUND DOF BOKEH MOTES (varied sizes + periodic drift!) ----
+    # Delicate low-opacity dust (NO polka dots!) with sin/cos loop-periodic drift across f=0..719.
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, location=(0, 0, -50))
     bk_p = bpy.context.active_object
     bk_mesh = bk_p.data; bk_mesh.materials.append(mats["bokeh_mote"]); set_smooth(bk_mesh, True)
     bpy.data.objects.remove(bk_p, do_unlink=True)
     bokeh_specs = [
-        (-0.14, 0.36, 1.55, 0.068), (0.16, 0.44, 1.80, 0.088), (-0.02, 0.50, 2.05, 0.110),
-        (0.11, 0.29, 1.45, 0.052), (-0.18, 0.26, 1.70, 0.062),
-        (0.13, -0.35, 1.60, 0.072), (-0.15, -0.43, 1.85, 0.095), (0.04, -0.49, 2.00, 0.105),
-        (-0.10, -0.29, 1.48, 0.056), (0.18, -0.27, 1.75, 0.066),
+        (-0.17, 0.38, 1.52, 0.024, 0.038, 0.026, 0.0, 1),
+        (0.19, 0.46, 1.84, 0.068, -0.032, 0.042, 0.8, 1),
+        (-0.04, 0.51, 2.08, 0.088, 0.048, -0.022, 1.7, 1),
+        (0.10, 0.27, 1.44, 0.034, -0.028, 0.030, 2.6, -1),
+        (-0.21, 0.31, 1.73, 0.052, 0.035, 0.018, 3.5, 1),
+        (0.15, -0.34, 1.58, 0.076, -0.040, 0.034, 4.3, -1),
+        (-0.13, -0.45, 1.91, 0.041, 0.030, -0.028, 5.1, 1),
+        (0.06, -0.48, 2.02, 0.082, -0.034, 0.024, 0.4, -1),
+        (-0.09, -0.26, 1.46, 0.022, 0.024, 0.020, 1.9, 1),
+        (0.22, -0.29, 1.77, 0.060, -0.036, -0.024, 2.9, -1),
     ]
-    for bi, (ux, vy, dist_b, sc_b) in enumerate(bokeh_specs):
+    bokeh_objs = []
+    bokeh_kfs = sorted(set(list(range(0, 720, 12)) + [0, 180, 360, 540, 719]))
+    for bi, (ux, vy, dist_b, sc_b, ax_d, ay_d, ph_b, dir_s) in enumerate(bokeh_specs):
         bm_o = bpy.data.objects.new(f"Bokeh_Mote_{bi:02d}", bk_mesh)
         bm_o.scale = (sc_b, sc_b, sc_b)
-        bm_o.location = (ux * dist_b, vy * dist_b, -dist_b)
+        bx0, by0, bz0 = ux * dist_b, vy * dist_b, -dist_b
+        for fi in bokeh_kfs:
+            ang = dir_s * (2.0 * math.pi * fi / 720.0) + ph_b
+            bm_o.location = (
+                bx0 + math.sin(ang) * ax_d,
+                by0 + (math.cos(ang) - math.cos(ph_b)) * ay_d + math.sin(ang * 2.0) * ay_d * 0.25,
+                bz0 + math.cos(ang) * 0.05,
+            )
+            bm_o.keyframe_insert("location", frame=fi)
+        set_interp(bm_o, "location", "LINEAR")
         set_fx_only_vis(bm_o)
         link_obj(bm_o, col_env)
         bm_o.parent = cam_o
         key_hide(bm_o, [(0, 231), (292, 719)])
+        bokeh_objs.append(bm_o)
 
     # ---- STAGE 1 PREFLIGHT MATH ASSERTS (true shroud -3.48 .. bow +3.12 extremes!) ----
     print("=== STAGE 1 PREFLIGHT MATH ===")
@@ -2963,6 +3107,43 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
     print(f"LOOP_PARITY |cam(0)-cam(719)| = {loop_delta:.4f}m BOLTS={bolt_count}")
     assert loop_delta < 0.03, f"Loop mismatch: {loop_delta:.4f}m"
     assert bolt_count == 48
+
+    # Verify bokeh mote drift & loop parity
+    scene.frame_set(0); bpy.context.view_layer.update(); b0 = bokeh_objs[0].location.copy()
+    scene.frame_set(180); bpy.context.view_layer.update(); b180 = bokeh_objs[0].location.copy()
+    scene.frame_set(719); bpy.context.view_layer.update(); b719 = bokeh_objs[0].location.copy()
+    b_drift = (b180 - b0).length
+    b_loop = (b719 - b0).length
+    print(f"BOKEH_CHECK drift(0->180)={b_drift:.4f}m loop(0->719)={b_loop:.5f}m")
+    assert b_drift > 0.03, f"Bokeh mote did not drift: {b_drift:.4f}m"
+    assert b_loop < 0.005, f"Bokeh mote loop mismatch: {b_loop:.5f}m"
+
+    # Verify VDB animated envelopes hit exact 1.00 on hero frames and 0.00 at endpoints/cool-down!
+    if vdb_dir and os.path.isdir(vdb_dir):
+        vdb_checks = [
+            ("VDB_Spray_Upper", [(435, 0.0, 0.0), (456, 1.0, 1.0), (564, 0.0, 0.0)]),
+            ("VDB_Spray_Lower", [(435, 0.0, 0.0), (456, 1.0, 1.0), (564, 0.0, 0.0)]),
+            ("VDB_Flash_Upper", [(556, 0.0, 0.0), (570, 1.0, 1.0), (590, 0.60, 0.0), (598, 0.0, 0.0)]),
+            ("VDB_Flash_Lower", [(556, 0.0, 0.0), (570, 1.0, 1.0), (590, 0.60, 0.0), (598, 0.0, 0.0)]),
+            ("VDB_Cav_Upper", [(592, 0.0, 0.0), (624, 1.0, 1.0), (688, 0.0, 0.0), (690, 0.0, 0.0)]),
+            ("VDB_Cav_Lower", [(592, 0.0, 0.0), (624, 1.0, 1.0), (688, 0.0, 0.0), (690, 0.0, 0.0)]),
+            ("VDB_Cav_Mid", [(592, 0.0, 0.0), (624, 1.0, 1.0), (688, 0.0, 0.0), (690, 0.0, 0.0)]),
+        ]
+        for vname, pts in vdb_checks:
+            vo = bpy.data.objects[vname]
+            nt_v = vo.data.materials[0].node_tree
+            for fi, want_d, want_e in pts:
+                scene.frame_set(fi); bpy.context.view_layer.update()
+                got_d = nt_v.nodes["Anim_Density_Mult"].outputs[0].default_value
+                got_e = nt_v.nodes["Anim_Emission_Mult"].outputs[0].default_value
+                assert abs(got_d - want_d) < 1e-3 and abs(got_e - want_e) < 1e-3, (
+                    f"VDB envelope fail {vname} f={fi}: got ({got_d:.3f},{got_e:.3f}) want ({want_d:.3f},{want_e:.3f})"
+                )
+        print("VDB_ENVELOPE_CHECK OK (7/7 VDBs animated smoothly; hero=1.00, ends=0.00, flash_cool@590=0.00)")
+        report["vdb_animated"] = True
+
+    report["bokeh_drift_m"] = round(b_drift, 4)
+    report["bokeh_loop_m"] = round(b_loop, 5)
     report["loop_delta_m"] = round(loop_delta, 4)
     with open(os.path.join(out_dir, "preflight.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)

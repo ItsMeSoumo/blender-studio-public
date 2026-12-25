@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "proof (Stage 3: 7 frames 1080x1920 @ 48spp w/ OpenVDB) or draft (Stage 2)"
+        description: "full (Stage 4: 720f 40-part + video), proof (Stage 3: 7f), or draft (sanity check)"
         type: choice
-        options: ["proof", "draft"]
-        default: "proof"
+        options: ["full", "proof", "draft"]
+        default: "full"
       samples:
         description: "Cycles CPU samples (default 48)"
         type: string
@@ -184,12 +184,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: sub-scene
-      - name: Stage 2 Fast Draft (40% @ 10 spp across 9 beats)
+      - name: Stage 2/Pre-Full Sanity Draft (40% @ 12 spp across animated VDB transitions & loop)
         run: |
           set -euo pipefail
           mkdir -p draft_out
           ./blender/blender -b scene.blend --python-exit-code 1 -P sub_implosion_40ms/src/render.py -- \
-            --out draft_out --frames "0,36,135,252,378,456,570,624,719" --samples 10 --percent 40 --no-mblur 2>&1 | tee draft_out/draft.log
+            --out draft_out --frames "0,440,456,558,562,570,594,624,675,719" \
+            --samples 12 --percent 40 --step-rate 2.5 --max-steps 64 \
+            --volume-bounces "${{ github.event.inputs.volume_bounces || '1' }}" --no-mblur 2>&1 | tee draft_out/draft.log
           sudo apt-get update && sudo apt-get install -y python3-pil
           python3 sub_implosion_40ms/src/grade.py sheet draft_out/draft_sheet.jpg draft_out/frame_*.png
           ls -lh draft_out
@@ -250,5 +252,92 @@ jobs:
         with:
           name: "sub-proof-${{ matrix.frame }}"
           path: proof_out/*
+          compression-level: 0
+          retention-days: 7
+
+  full:
+    if: github.event.inputs.mode == 'full'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+      - uses: actions/cache@v4
+        id: vdbcache
+        with:
+          path: /tmp/vdb_keep
+          key: embergen-ground-explosion-4stage-v1
+      - name: Verify cached OpenVDBs present
+        run: |
+          set -euo pipefail
+          ls -lh /tmp/vdb_keep/vdb_*.vdb
+      - uses: actions/download-artifact@v4
+        with:
+          name: sub-scene
+      - name: Stage 4 Full Round-Robin Part ${{ matrix.part }}/40 (step=40, 1080x1920 @ ${{ github.event.inputs.samples || '48' }} spp)
+        run: |
+          set -euo pipefail
+          mkdir -p frames_part
+          ./blender/blender -b scene.blend --python-exit-code 1 -P sub_implosion_40ms/src/render.py -- \
+            --out frames_part --start ${{ matrix.part }} --end 719 --step 40 \
+            --samples "${{ github.event.inputs.samples || '48' }}" \
+            --percent "${{ github.event.inputs.percent || '100' }}" \
+            --adaptive 0.030 --step-rate 2.5 --max-steps 64 \
+            --volume-bounces "${{ github.event.inputs.volume_bounces || '1' }}" \
+            --color-depth 8 2>&1 | tee "frames_part/log_part_${{ matrix.part }}.txt"
+          ls -lh frames_part
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "sub-full-part-${{ matrix.part }}"
+          path: frames_part/*
+          compression-level: 0
+          retention-days: 3
+
+  video:
+    if: github.event.inputs.mode == 'full'
+    needs: full
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg & Pillow
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg python3-pil
+      - name: Download all 40 round-robin render parts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sub-full-part-*
+          merge-multiple: true
+          path: raw_frames
+      - name: Verify 720/720 frames & assemble clean + captioned bt709 masters
+        run: |
+          set -euo pipefail
+          ls raw_frames/frame_*.png | wc -l
+          mkdir -p video_out
+          python3 sub_implosion_40ms/src/grade.py assemble \
+            raw_frames video_out \
+            sub_implosion_40ms/assets/Montserrat-ExtraBold.ttf \
+            sub_implosion_40ms/assets/captions.json
+          ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,profile,level,pix_fmt,width,height,r_frame_rate,nb_frames,color_space,color_primaries,color_transfer,color_range -of default=nw=1 video_out/sub_implosion_clean_bt709.mp4 | tee video_out/ffprobe_clean.txt
+          ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,profile,level,pix_fmt,width,height,r_frame_rate,nb_frames,color_space,color_primaries,color_transfer,color_range -of default=nw=1 video_out/sub_implosion_captioned_bt709.mp4 | tee video_out/ffprobe_captioned.txt
+          ls -lh video_out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sub-final-masters
+          path: video_out/*
           compression-level: 0
           retention-days: 7

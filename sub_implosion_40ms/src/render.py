@@ -88,6 +88,8 @@ def main():
         scene.frame_set(f)
         bpy.context.view_layer.update()
         is_vdb = has_visible_volume(scene)
+        # Prevent Blender 5.2.6 persistent_data from caching stale VOLUME bounds/transforms or Value keyframes!
+        scene.render.use_persistent_data = (not is_vdb)
         if is_vdb:
             scene.cycles.volume_bounces = args.volume_bounces
             scene.cycles.volume_step_rate = args.step_rate
@@ -100,10 +102,22 @@ def main():
             scene.cycles.volume_max_steps = 16
         scene.render.filepath = out_png
         print(
-            f"FRAME_CFG f={f:04d} is_vdb={is_vdb} vol_bounces={scene.cycles.volume_bounces} "
-            f"step_rate={scene.cycles.volume_step_rate} max_steps={scene.cycles.volume_max_steps}",
+            f"FRAME_CFG f={f:04d} is_vdb={is_vdb} persist={scene.render.use_persistent_data} "
+            f"vol_bounces={scene.cycles.volume_bounces} step_rate={scene.cycles.volume_step_rate} "
+            f"max_steps={scene.cycles.volume_max_steps}",
             flush=True,
         )
+        if is_vdb:
+            for vo in sorted((o for o in scene.objects if o.type == "VOLUME" and not o.hide_render), key=lambda x: x.name):
+                nt_v = vo.data.materials[0].node_tree if vo.data.materials else None
+                dm_v = nt_v.nodes["Anim_Density_Mult"].outputs[0].default_value if (nt_v and "Anim_Density_Mult" in nt_v.nodes) else -1.0
+                em_v = nt_v.nodes["Anim_Emission_Mult"].outputs[0].default_value if (nt_v and "Anim_Emission_Mult" in nt_v.nodes) else -1.0
+                print(
+                    f"  VDB_STATE f={f:04d} {vo.name} sc=({vo.scale.x:.4f},{vo.scale.y:.4f},{vo.scale.z:.4f}) "
+                    f"loc=({vo.location.x:.2f},{vo.location.y:.2f},{vo.location.z:.2f}) "
+                    f"dm={dm_v:.3f} em={em_v:.3f}",
+                    flush=True,
+                )
         t0 = time.time()
         bpy.ops.render.render(write_still=True)
         dt = time.time() - t0
