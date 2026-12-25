@@ -220,17 +220,17 @@ def build_materials(tex_dir, ph_dir):
     b.inputs["Base Color"].default_value = (0.42, 0.44, 0.46, 1.0); b.inputs["Metallic"].default_value = 1.0; b.inputs["Roughness"].default_value = 0.20
     mats["bolt"] = m
 
-    # 6. Warm Amber-Orange Safety-Yellow Band (renders rich yellow under AgX + cyan ambient!)
+    # 6. True Aerospace Safety-Yellow Band (golden yellow under balanced neutral + cyan light!)
     m = bpy.data.materials.new("Mat_Yellow_Band")
     nt = ensure_nt(m); b = nt.nodes["Principled BSDF"]
     tc = nt.nodes.new("ShaderNodeTexCoord")
     ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 28.0; ns.inputs["Detail"].default_value = 5.0
     nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
     rmp = nt.nodes.new("ShaderNodeValToRGB")
-    rmp.color_ramp.elements[0].position = 0.22; rmp.color_ramp.elements[0].color = (0.44, 0.12, 0.006, 1.0)
-    rmp.color_ramp.elements[1].position = 0.40; rmp.color_ramp.elements[1].color = (1.00, 0.34, 0.018, 1.0)
+    rmp.color_ramp.elements[0].position = 0.20; rmp.color_ramp.elements[0].color = (0.36, 0.24, 0.008, 1.0)
+    rmp.color_ramp.elements[1].position = 0.38; rmp.color_ramp.elements[1].color = (0.98, 0.72, 0.025, 1.0)
     nt.links.new(ns.outputs["Fac"], rmp.inputs["Fac"]); nt.links.new(rmp.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Metallic"].default_value = 0.06; b.inputs["Roughness"].default_value = 0.26; b.inputs["Coat Weight"].default_value = 0.58; b.inputs["Coat Roughness"].default_value = 0.10
+    b.inputs["Metallic"].default_value = 0.06; b.inputs["Roughness"].default_value = 0.28; b.inputs["Coat Weight"].default_value = 0.55; b.inputs["Coat Roughness"].default_value = 0.12
     mats["yellow"] = m
 
     # 7. Bow Acrylic Viewport (crisp cool-aqua Fresnel rim highlight!)
@@ -242,51 +242,49 @@ def build_materials(tex_dir, ph_dir):
     b.inputs["Emission Color"].default_value = (0.18, 0.62, 0.82, 1.0); b.inputs["Emission Strength"].default_value = 0.35
     mats["viewport"] = m
 
-    # 8. REAL 3D REFRACTIVE TURQUOISE-WHITE WATER CROWN SHADER (IOR 1.333 + backlit lacy seafoam crest!)
+    # 8. REAL 3D DEEP-AQUA REFRACTIVE WATER SHADER (IOR 1.333, noise-warped organic seafoam — ZERO spiderweb tile!)
     m = bpy.data.materials.new("Mat_Water_Crown_3D")
     nt = ensure_nt(m); nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     water = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    water.inputs["Base Color"].default_value = (0.42, 0.84, 0.96, 1.0)
-    water.inputs["Roughness"].default_value = 0.06
+    water.inputs["Base Color"].default_value = (0.08, 0.42, 0.56, 1.0)
+    water.inputs["Roughness"].default_value = 0.045
     water.inputs["IOR"].default_value = 1.333
-    water.inputs["Transmission Weight"].default_value = 0.72
+    water.inputs["Transmission Weight"].default_value = 0.86
     water.inputs["Specular IOR Level"].default_value = 0.95
     water.inputs["Coat Weight"].default_value = 1.0
-    water.inputs["Coat Roughness"].default_value = 0.03
+    water.inputs["Coat Roughness"].default_value = 0.025
 
     foam = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    foam.inputs["Base Color"].default_value = (0.86, 0.96, 1.0, 1.0)
-    foam.inputs["Roughness"].default_value = 0.46
-    foam.inputs["Specular IOR Level"].default_value = 0.65
-    foam.inputs["Coat Weight"].default_value = 0.38
-    foam.inputs["Coat Roughness"].default_value = 0.16
+    foam.inputs["Base Color"].default_value = (0.76, 0.90, 0.96, 1.0)
+    foam.inputs["Roughness"].default_value = 0.52
+    foam.inputs["Specular IOR Level"].default_value = 0.55
+    foam.inputs["Coat Weight"].default_value = 0.25
+    foam.inputs["Coat Roughness"].default_value = 0.22
     foam_trl = nt.nodes.new("ShaderNodeBsdfTranslucent")
-    foam_trl.inputs["Color"].default_value = (0.72, 0.92, 1.0, 1.0)
-    foam_mix = nt.nodes.new("ShaderNodeMixShader"); foam_mix.inputs["Fac"].default_value = 0.36
+    foam_trl.inputs["Color"].default_value = (0.48, 0.78, 0.90, 1.0)
+    foam_mix = nt.nodes.new("ShaderNodeMixShader"); foam_mix.inputs["Fac"].default_value = 0.34
     nt.links.new(foam.outputs["BSDF"], foam_mix.inputs[1]); nt.links.new(foam_trl.outputs["BSDF"], foam_mix.inputs[2])
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    geo = nt.nodes.new("ShaderNodeNewGeometry")
-    # Noise + Voronoi bubble lace + Pointiness ridge crests -> foam naturally breaks along sharp liquid rims!
-    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 5.5; ns.inputs["Detail"].default_value = 4.5; ns.inputs["Roughness"].default_value = 0.70; ns.inputs["Distortion"].default_value = 0.65
-    nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
-    vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.feature = "DISTANCE_TO_EDGE"; vor.inputs["Scale"].default_value = 12.0
-    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
-    vi = nt.nodes.new("ShaderNodeMapRange"); vi.clamp = True; vi.inputs["From Min"].default_value = 0.0; vi.inputs["From Max"].default_value = 0.24; vi.inputs["To Min"].default_value = 1.0; vi.inputs["To Max"].default_value = 0.0
-    nt.links.new(vor.outputs["Distance"], vi.inputs["Value"])
-    pt = nt.nodes.new("ShaderNodeMapRange"); pt.clamp = True; pt.inputs["From Min"].default_value = 0.49; pt.inputs["From Max"].default_value = 0.60
-    nt.links.new(geo.outputs["Pointiness"], pt.inputs["Value"])
+    # Domain-warp Object coordinates with multi-octave turbulence so seafoam looks organic, NOT Voronoi polygon web!
+    nw = nt.nodes.new("ShaderNodeTexNoise"); nw.inputs["Scale"].default_value = 2.6; nw.inputs["Detail"].default_value = 5.0; nw.inputs["Roughness"].default_value = 0.68
+    nt.links.new(tc.outputs["Object"], nw.inputs["Vector"])
+    mix_p = nt.nodes.new("ShaderNodeMix"); mix_p.data_type = "VECTOR"; mix_p.inputs[0].default_value = 0.42
+    nt.links.new(tc.outputs["Object"], mix_p.inputs[4]); nt.links.new(nw.outputs["Color"], mix_p.inputs[5])
+    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 6.8; ns.inputs["Detail"].default_value = 6.0; ns.inputs["Roughness"].default_value = 0.74; ns.inputs["Distortion"].default_value = 1.15
+    nt.links.new(mix_p.outputs[1], ns.inputs["Vector"])
+    ns_fine = nt.nodes.new("ShaderNodeTexNoise"); ns_fine.inputs["Scale"].default_value = 18.0; ns_fine.inputs["Detail"].default_value = 4.0; ns_fine.inputs["Roughness"].default_value = 0.72
+    nt.links.new(mix_p.outputs[1], ns_fine.inputs["Vector"])
+    # Crisp frothy white crests ONLY in turbulent ridges (~28-35% foam, ~65-72% clear turquoise liquid!)
     a1 = nt.nodes.new("ShaderNodeMath"); a1.operation = "MULTIPLY_ADD"; a1.inputs[1].default_value = 0.65
-    nt.links.new(ns.outputs["Fac"], a1.inputs[0]); nt.links.new(pt.outputs["Result"], a1.inputs[2])
-    a2 = nt.nodes.new("ShaderNodeMath"); a2.operation = "MULTIPLY_ADD"; a2.inputs[1].default_value = 0.45
-    nt.links.new(vi.outputs["Result"], a2.inputs[0]); nt.links.new(a1.outputs["Value"], a2.inputs[2])
-    fmask = nt.nodes.new("ShaderNodeMapRange"); fmask.clamp = True; fmask.inputs["From Min"].default_value = 0.56; fmask.inputs["From Max"].default_value = 0.88
-    nt.links.new(a2.outputs["Value"], fmask.inputs["Value"])
+    nt.links.new(ns.outputs["Fac"], a1.inputs[0]); nt.links.new(ns_fine.outputs["Fac"], a1.inputs[2])
+    fmask = nt.nodes.new("ShaderNodeMapRange"); fmask.clamp = True; fmask.inputs["From Min"].default_value = 0.96; fmask.inputs["From Max"].default_value = 1.24
+    nt.links.new(a1.outputs["Value"], fmask.inputs["Value"])
 
-    # Rippled wet liquid surface normal!
-    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value = 0.42; bmp.inputs["Distance"].default_value = 0.025
+    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value = 0.52; bmp.inputs["Distance"].default_value = 0.03
     nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], water.inputs["Normal"])
+    nt.links.new(bmp.outputs["Normal"], foam.inputs["Normal"])
 
     mx = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(fmask.outputs["Result"], mx.inputs["Fac"])
@@ -506,10 +504,10 @@ def make_torn_carbon_hull(name, mat_cf, mat_edge, col, parent):
                 + 0.14 * math.cos(tc * 11.0 - zc * 9.0)
                 + 0.08 * math.sin(zc * 21.0 + tc * 19.0)
             )
-            # Wide dramatic breach reaching |z|=1.60 (right up near yellow bands at 1.72!)
-            zn = zc / 1.60
-            base_w = 1.04 * (max(0.0, 1.0 - min(1.0, zn * zn)) ** 0.36)
-            in_tear = (abs(zc) < 1.60) and (ang_diff < (base_w + jag * 0.38))
+            # Organic jagged curving breach leaving crisp dark braided carbon shoulders flanking the open ribs!
+            zn = zc / 1.54
+            base_w = 0.86 * (max(0.0, 1.0 - min(1.0, zn * zn)) ** 0.42)
+            in_tear = (abs(zc) < 1.54) and (ang_diff < (base_w + jag * 0.34))
             if not in_tear:
                 f = bm.faces.new((a[0], b[0], c[0], d[0]))
                 for lp, node in zip(f.loops, (a, b, c, d)):
@@ -612,131 +610,98 @@ def make_hex_bolt_mesh(name, radius=0.030, height=0.034, mat=None):
 # OPTION A+: THICK 3D CURLING WATER-CROWN SHELLS + CLUSTERED FOAM LUMPS
 # ---------------------------------------------------------------------------
 def build_3d_water_crowns(col_fx, col_bub, mats):
-    """REAL 3D thick curling splash walls wrapping FORWARD around the pinched waist (zero flat UV cards!)."""
-    rng = random.Random(55101)
+    """Organic irregular 3D water-splash fingers & fine droplet mist (ZERO butterfly triangle wings, ZERO cotton balls!)."""
     crown_anchors = []
 
-    def make_crown_shell(name, side, seed, arc_span, r_start, r_end, z_spread, fwd_wrap, curl_up, mat):
+    def make_liquid_finger(name, seed, p_start, dir_vec, length, r_base, r_tip, arch_z, curl_y, mat):
         r_loc = random.Random(seed)
         bm = bmesh.new()
-        nu, nv = 34, 44
+        nu, nv = 20, 10
+        d = dir_vec.normalized()
+        up = Vector((0.0, 0.0, 1.0))
+        side_v = d.cross(up)
+        if side_v.length < 0.01:
+            side_v = Vector((0.0, 1.0, 0.0))
+        side_v.normalize()
+        up_v = side_v.cross(d).normalized()
         ph = r_loc.uniform(0.0, 6.28)
-        top_grid, bot_grid = [], []
+        rings = []
         for iu in range(nu + 1):
             u = iu / nu
-            # Explosive radial curve blasting outward AND sweeping FORWARD (-Y) over breach rims!
-            rr = lerp(r_start, r_end, u ** 0.78)
-            row_t, row_b = [], []
-            for iv in range(nv + 1):
-                v = iv / nv
-                # Wrap angular fan around left/right side, sweeping prominently into FRONT (-Y)!
-                ang = lerp(-arc_span * 0.45, arc_span * 0.62, v)
-                if side < 0:
-                    th = math.pi + ang  # left -> wraps toward 3*pi/2 (-Y front!)
-                else:
-                    th = -ang           # right -> wraps toward -pi/2 (-Y front!)
-                # Jagged splashing water finger extensions at outer rim!
-                finger = (
-                    0.38 * math.sin(v * 14.0 + ph)
-                    + 0.24 * math.cos(v * 27.0 - ph * 1.4)
-                    + 0.14 * math.sin(v * 43.0 + u * 5.0)
-                )
-                r_f = rr + finger * (u ** 1.25) * 0.92
-                # Thick undulating 3D wave body tapering to curled foamy lip
-                thick = lerp(0.24, 0.045, u ** 0.72) * (0.75 + 0.35 * abs(math.sin(v * 11.0 + u * 4.5)))
-                # Explosive vertical arch + upward curl at outer crest
-                z_base = lerp(0.0, z_spread, (v - 0.5) * 2.0) * (0.35 + 1.15 * u)
-                z_curl = curl_up * (u ** 1.8) + 0.22 * math.sin(u * 9.0 + v * 12.0 + ph) * u
-                # Pull lip FORWARD around hull edges!
-                y_fwd = -fwd_wrap * math.sin(u * math.pi * 0.78) * (0.35 + 0.65 * max(0.0, math.sin(v * math.pi)))
-                cx = math.cos(th) * r_f
-                cy = math.sin(th) * r_f + y_fwd
-                cz = z_base + z_curl
-                # Normal-like offset for true 3D thickness!
-                ny = math.cos(v * math.pi) * 0.2
-                p_t = Vector((cx, cy - thick * 0.5, cz + thick * 0.5 + ny * 0.05))
-                p_b = Vector((cx, cy + thick * 0.5, cz - thick * 0.5))
-                row_t.append(bm.verts.new(p_t))
-                row_b.append(bm.verts.new(p_b))
-                if u > 0.38 and r_loc.random() < 0.42:
-                    crown_anchors.append((p_t.copy(), u, side))
-            top_grid.append(row_t)
-            bot_grid.append(row_b)
-
+            # Irregular flaring ribbon-tube that swells, breaks, and tapers to jagged tip (zero straight edges!)
+            flare = math.sin(u * math.pi) ** 0.55
+            rad_w = lerp(r_base, r_tip, u ** 0.72) * (0.45 + 0.95 * flare) * (0.8 + 0.35 * math.sin(u * 13.0 + ph))
+            rad_h = rad_w * lerp(0.55, 0.25, u)
+            center = p_start + d * (u * length) + up_v * (arch_z * (u ** 1.4) + 0.14 * math.sin(u * 9.0 + ph) * u) + Vector((0.0, curl_y * math.sin(u * math.pi * 0.85), 0.0))
+            ring = []
+            for iv in range(nv):
+                th = (iv / nv) * 2.0 * math.pi
+                rib = 1.0 + 0.36 * math.sin(th * 3.0 + u * 8.0 + ph) + 0.22 * math.cos(th * 5.0 - u * 11.0)
+                pt = center + side_v * (math.cos(th) * rad_w * rib) + up_v * (math.sin(th) * rad_h * rib)
+                ring.append(bm.verts.new(pt))
+                if u > 0.28 and r_loc.random() < 0.26:
+                    crown_anchors.append((pt.copy(), u))
+            rings.append(ring)
         for iu in range(nu):
             for iv in range(nv):
-                bm.faces.new((top_grid[iu][iv], top_grid[iu + 1][iv], top_grid[iu + 1][iv + 1], top_grid[iu][iv + 1]))
-                bm.faces.new((bot_grid[iu][iv], bot_grid[iu][iv + 1], bot_grid[iu + 1][iv + 1], bot_grid[iu + 1][iv]))
-        # Stitch outer rim, inner root & side edges for closed solid refractive water!
-        for iv in range(nv):
-            bm.faces.new((top_grid[nu][iv], bot_grid[nu][iv], bot_grid[nu][iv + 1], top_grid[nu][iv + 1]))
-            bm.faces.new((top_grid[0][iv], top_grid[0][iv + 1], bot_grid[0][iv + 1], bot_grid[0][iv]))
-        for iu in range(nu):
-            bm.faces.new((top_grid[iu][0], bot_grid[iu][0], bot_grid[iu + 1][0], top_grid[iu + 1][0]))
-            bm.faces.new((top_grid[iu][nv], top_grid[iu + 1][nv], bot_grid[iu + 1][nv], bot_grid[iu][nv]))
+                iv1 = (iv + 1) % nv
+                bm.faces.new((rings[iu][iv], rings[iu + 1][iv], rings[iu + 1][iv1], rings[iu][iv1]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         mesh = bpy.data.meshes.new(name); bm.to_mesh(mesh); bm.free(); set_smooth(mesh, True)
         obj = bpy.data.objects.new(name, mesh); obj.data.materials.append(mat)
-        obj.visible_shadow = True  # Casts subtle realistic contact shadow on crushed hull!
+        obj.visible_shadow = False
         return link_obj(obj, col_fx)
 
-    # 2 main explosive side-wrapping crowns + 2 upper secondary curling lips + 2 forward waist-wrap splashes!
+    rng_f = random.Random(55101)
     for side in (-1.0, +1.0):
-        tag = "L" if side < 0 else "R"
-        make_crown_shell(f"WaterCrown_Main_{tag}", side, 101 if side < 0 else 202, 1.38, 0.36, 3.65, 1.48, 0.65, 0.52, mats["water_crown"])
-        make_crown_shell(f"WaterCrown_Upper_{tag}", side, 303 if side < 0 else 404, 1.05, 0.42, 2.85, 1.15, 0.72, 1.25, mats["water_crown"])
-        make_crown_shell(f"WaterCrown_WrapF_{tag}", side, 505 if side < 0 else 606, 0.85, 0.30, 1.95, 0.88, 1.10, -0.35, mats["water_crown"])
+        # 26 organic irregular radiating 3D liquid splash fingers per side (wide gaps of dark blue ocean between them!)
+        for i in range(26):
+            elev = rng_f.uniform(-0.42, 0.56)
+            fwd = rng_f.uniform(-0.52, 0.22)  # curves slightly forward wrapping breach waist!
+            dv = Vector((side * 1.0, fwd, elev))
+            p0 = Vector((side * rng_f.uniform(0.28, 0.65), rng_f.uniform(-0.42, 0.15), rng_f.uniform(-0.32, 0.32)))
+            make_liquid_finger(
+                f"LiquidJet3D_{'L' if side<0 else 'R'}_{i:02d}", 2000 + i * 37 + (0 if side < 0 else 900),
+                p0, dv, rng_f.uniform(1.15, 3.10), rng_f.uniform(0.08, 0.16), rng_f.uniform(0.015, 0.045),
+                rng_f.uniform(-0.28, 0.55), rng_f.uniform(-0.45, -0.05), mats["water_crown"],
+            )
 
-    # Dense clustered 3D breaking-crest frothy seafoam lumps hugging crown lips & wrapping waist!
-    bm_t = bmesh.new(); bmesh.ops.create_icosphere(bm_t, subdivisions=2, radius=1.0)
+    # Fine clustered 3D breaking spray droplets (0.006-0.028m, ZERO big packing-peanut cotton balls!)
+    bm_t = bmesh.new(); bmesh.ops.create_icosphere(bm_t, subdivisions=1, radius=1.0)
     tpl_v = [v.co.copy() for v in bm_t.verts]
     tpl_f = [[v.index for v in f.verts] for f in bm_t.faces]
     bm_t.free()
+    n_tv = len(tpl_v)
 
     foam_verts, foam_faces = [], []
-    n_tv = len(tpl_v)
     rng_l = random.Random(77123)
     rng_l.shuffle(crown_anchors)
-    picked = crown_anchors[:720]
     idx = 0
-    for anchor, u, side in picked:
-        # 2-3 tightly clustered breaking lumps per lip anchor -> frothy cauliflower seafoam crests!
-        for k in range(2 if u < 0.72 else 3):
-            ox = rng_l.gauss(0.0, 0.14 * (0.6 + u))
-            oy = rng_l.gauss(-0.08, 0.12)
-            oz = rng_l.gauss(0.0, 0.14 * (0.6 + u))
-            rad = lerp(0.022, 0.095, rng_l.random() ** 1.8) * (0.65 + 0.55 * u)
-            sx, sy, sz = rng_l.uniform(0.8, 1.45), rng_l.uniform(0.75, 1.25), rng_l.uniform(0.65, 1.25)
+    for anchor, u in crown_anchors[:620]:
+        for _ in range(3):
+            ox, oy, oz = rng_l.gauss(0.0, 0.10), rng_l.gauss(-0.04, 0.08), rng_l.gauss(0.0, 0.10)
+            rad = lerp(0.006, 0.028, rng_l.random() ** 2.2)
             off = idx * n_tv
             for co in tpl_v:
-                foam_verts.append((anchor.x + ox + co.x * rad * sx, anchor.y + oy + co.y * rad * sy, anchor.z + oz + co.z * rad * sz))
+                foam_verts.append((anchor.x + ox + co.x * rad, anchor.y + oy + co.y * rad, anchor.z + oz + co.z * rad))
             for fi in tpl_f:
                 foam_faces.append((off + fi[0], off + fi[1], off + fi[2]))
             idx += 1
-    fm_mesh = bpy.data.meshes.new("FoamCrest_Clusters_3D")
+    fm_mesh = bpy.data.meshes.new("SprayMist_Clusters_3D")
     fm_mesh.from_pydata(foam_verts, [], foam_faces); fm_mesh.update(); set_smooth(fm_mesh, True)
-    fm_obj = bpy.data.objects.new("FoamCrest_Clusters_3D", fm_mesh); fm_obj.data.materials.append(mats["foam_lump"])
+    fm_obj = bpy.data.objects.new("SprayMist_Clusters_3D", fm_mesh); fm_obj.data.materials.append(mats["foam_lump"])
     fm_obj.visible_shadow = False; link_obj(fm_obj, col_fx)
 
-    # Fine multi-scale refractive water droplets & micro-bubbles (hugging splash + top-dome rising wake!)
-    bub_v, bub_f = [], []
-    b_idx = 0
-    rng_b = random.Random(42424)
-    specs = []
-    # 2,100 splash droplets tightly hugging crown fingers!
-    for i in range(2100):
+    # Fine multi-scale refractive air bubbles hugging splash + rising upper-right dome wake!
+    bub_v, bub_f = [], []; b_idx = 0; rng_b = random.Random(42424); specs = []
+    for i in range(1800):
         side = -1.0 if i % 2 == 0 else 1.0
         u = rng_b.random() ** 0.72
-        xx = side * lerp(0.32, 3.85, u)
-        yy = rng_b.gauss(-0.32 * (1.0 - 0.5 * u), 0.42 + 0.48 * u)
-        zz = rng_b.gauss(0.22 * u, 0.25 + 0.85 * u)
-        specs.append((xx, yy, zz, lerp(0.006, 0.036, rng_b.random() ** 2.5)))
-    # 520 rising wake bubbles trailing off upper-right titanium dome (matches ref_f000 plunge!)
-    for i in range(520):
+        specs.append((side * lerp(0.28, 3.4, u), rng_b.gauss(-0.28 * (1.0 - 0.5 * u), 0.36 + 0.42 * u), rng_b.gauss(0.16 * u, 0.22 + 0.72 * u), lerp(0.005, 0.028, rng_b.random() ** 2.5)))
+    for i in range(480):
         v = rng_b.random()
-        specs.append((rng_b.gauss(0.95 + 0.55 * v, 0.28 + 0.48 * v), rng_b.gauss(0.55, 0.35 + 0.35 * v), lerp(2.10, 4.45, v), lerp(0.009, 0.052, rng_b.random() ** 2.2)))
-    # 26 faint midground ocean bubbles
-    for i in range(26):
+        specs.append((rng_b.gauss(0.95 + 0.55 * v, 0.28 + 0.48 * v), rng_b.gauss(0.55, 0.35 + 0.35 * v), lerp(2.10, 4.45, v), lerp(0.008, 0.046, rng_b.random() ** 2.2)))
+    for i in range(28):
         specs.append((rng_b.uniform(-2.6, 2.6), rng_b.uniform(-0.8, 2.4), rng_b.uniform(-2.2, 2.8), lerp(0.010, 0.032, rng_b.random() ** 1.9)))
     for bx, by, bz, br in specs:
         off = b_idx * n_tv
@@ -759,9 +724,9 @@ def build_mantaflow_flip(col_fx, hull_objs, mats, cache_dir):
     scene = bpy.context.scene
     scene.frame_start = 1; scene.frame_end = 12; scene.frame_set(1)
 
-    # Colliding rigid effectors from hull
+    # Collide only against main hull/domes (keeps Mantaflow voxelization super fast!)
     for ho in hull_objs:
-        if ho.type != "MESH":
+        if ho.type != "MESH" or not (ho.name.startswith("Hull_Carbon") or ho.name.startswith("Dome_")):
             continue
         md = ho.modifiers.new("FluidEff", "FLUID")
         md.fluid_type = "EFFECTOR"
@@ -776,12 +741,12 @@ def build_mantaflow_flip(col_fx, hull_objs, mats, cache_dir):
     dm = dom.modifiers.new("Fluid", "FLUID"); dm.fluid_type = "DOMAIN"
     ds = dm.domain_settings
     ds.domain_type = "LIQUID"
-    ds.resolution_max = 96
-    ds.time_scale = 1.65
+    ds.resolution_max = 88
+    ds.time_scale = 1.85
     ds.use_mesh = True
     ds.mesh_scale = 2
-    ds.mesh_smoothen_pos = 1.0
-    ds.mesh_smoothen_neg = 1.0
+    ds.mesh_smoothen_pos = 1
+    ds.mesh_smoothen_neg = 1
     ds.use_spray_particles = True
     ds.use_foam_particles = True
     ds.use_bubble_particles = True
@@ -792,14 +757,14 @@ def build_mantaflow_flip(col_fx, hull_objs, mats, cache_dir):
 
     # Twin high-velocity colliding radial liquid inflow jets slamming outward from pinched waist!
     for side in (-1.0, +1.0):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.52, location=(side * 0.48, -0.15, 0.0))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.58, location=(side * 0.56, -0.18, 0.0))
         inf = bpy.context.active_object; inf.name = f"FLIP_Inflow_{'L' if side<0 else 'R'}"
         link_obj(inf, col_fx)
         im = inf.modifiers.new("Fluid", "FLUID"); im.fluid_type = "FLOW"
         fs = im.flow_settings
         fs.flow_type = "LIQUID"; fs.flow_behavior = "INFLOW"
         fs.use_initial_velocity = True
-        fs.velocity_coord = (side * 16.0, -5.5, 3.2)
+        fs.velocity_coord = (side * 18.0, -6.5, 3.6)
         inf.hide_render = True
 
     # Bake frames 1..12!
@@ -808,7 +773,7 @@ def build_mantaflow_flip(col_fx, hull_objs, mats, cache_dir):
     dom.select_set(True)
     bpy.ops.fluid.bake_all()
     scene.frame_set(12)
-    print(f"MANTA_BAKE_OK wall={time.time()-t0:.1f}s res=96 frame=12", flush=True)
+    print(f"MANTA_BAKE_OK wall={time.time()-t0:.1f}s res=88 frame=12 verts={len(dom.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh().vertices)}", flush=True)
 
 
 # ---------------------------------------------------------------------------
@@ -888,8 +853,8 @@ def setup_compositor_52(scene):
                 except Exception:
                     pass
 
-    cfg(g_fog, "FOG_GLOW", 2.40, 6, 0.34)
-    cfg(g_str, "STREAKS", 3.40, 6, 0.60, streaks=6, fade=0.88)
+    cfg(g_fog, "FOG_GLOW", 3.50, 6, 0.28)
+    cfg(g_str, "STREAKS", 5.50, 6, 0.55, streaks=6, fade=0.86)
     links.new(rl.outputs["Image"], g_fog.inputs["Image"])
     links.new(g_fog.outputs["Image"], g_str.inputs["Image"])
     links.new(g_str.outputs["Image"], out.inputs[0])
@@ -914,7 +879,7 @@ def build_and_render(mode, tex_dir, ph_dir, out_path, samples, res_x, res_y, met
         scene.view_settings.look = "AgX - Punchy"
     except Exception:
         scene.view_settings.look = "None"
-    scene.view_settings.exposure = 0.08
+    scene.view_settings.exposure = -0.32
 
     col_sub = get_col("Submersible")
     col_fx = get_col("WaterSplash")
@@ -924,18 +889,18 @@ def build_and_render(mode, tex_dir, ph_dir, out_path, samples, res_x, res_y, met
 
     mats = build_materials(tex_dir, ph_dir)
 
-    # 1. LIFTED CERULEAN-CYAN OCEAN WORLD (Fix VOID<25 -> < 6%, bot_rgb ~ [28,62,82], LUMA ~ 98-112!)
+    # 1. BALANCED CERULEAN-CYAN OCEAN WORLD (VOID<25 ~ 1-5%, bot_rgb ~ [28,62,82], LUMA ~ 96-112!)
     world = bpy.data.worlds.new("CeruleanOceanR3")
     scene.world = world; wnt = ensure_nt(world); wnt.nodes.clear()
     wout = wnt.nodes.new("ShaderNodeOutputWorld")
-    bg = wnt.nodes.new("ShaderNodeBackground"); bg.inputs["Strength"].default_value = 0.96
+    bg = wnt.nodes.new("ShaderNodeBackground"); bg.inputs["Strength"].default_value = 0.85
     tc = wnt.nodes.new("ShaderNodeTexCoord"); sep = wnt.nodes.new("ShaderNodeSeparateXYZ"); wnt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
     mr = wnt.nodes.new("ShaderNodeMapRange"); mr.clamp = True; mr.inputs["From Min"].default_value = -0.58; mr.inputs["From Max"].default_value = 0.56
     wnt.links.new(sep.outputs["Z"], mr.inputs["Value"])
     ramp = wnt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.00; ramp.color_ramp.elements[0].color = (0.014, 0.086, 0.162, 1.0)
-    ramp.color_ramp.elements.new(0.45).color = (0.032, 0.195, 0.305, 1.0)
-    ramp.color_ramp.elements[2].position = 0.90; ramp.color_ramp.elements[2].color = (0.095, 0.495, 0.625, 1.0)
+    ramp.color_ramp.elements[0].position = 0.00; ramp.color_ramp.elements[0].color = (0.009, 0.056, 0.118, 1.0)
+    ramp.color_ramp.elements.new(0.45).color = (0.022, 0.145, 0.245, 1.0)
+    ramp.color_ramp.elements[2].position = 0.90; ramp.color_ramp.elements[2].color = (0.075, 0.425, 0.545, 1.0)
     wnt.links.new(mr.outputs["Result"], ramp.inputs["Fac"])
     wnt.links.new(ramp.outputs["Color"], bg.inputs["Color"]); wnt.links.new(bg.outputs["Background"], wout.inputs["Surface"])
 
@@ -1069,11 +1034,11 @@ def build_and_render(mode, tex_dir, ph_dir, out_path, samples, res_x, res_y, met
         lo.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
         link_obj(lo, col_l); return lo
 
-    add_area("Key_Sun_Top", (1.6, -3.8, 8.6), (0.0, 0.0, 0.1), 2800.0, (0.98, 0.98, 0.96), 5.8, 3.2, 62.0)
-    add_area("Fill_Neutral_Front", (-0.8, -6.2, 0.8), (0.0, 0.0, 0.0), 820.0, (1.0, 0.96, 0.90), 5.0, 4.5, 95.0)
-    add_area("Rim_Turquoise_Back", (-4.8, 5.2, 4.2), (0.0, 0.0, 0.2), 2900.0, (0.60, 0.95, 1.0), 8.0, 2.4, 58.0)
-    add_area("Fill_Cerulean_Low", (3.8, -5.6, -5.2), (0.0, 0.0, -0.8), 1450.0, (0.28, 0.74, 0.96), 7.8, 5.2, 130.0)
-    add_area("Fill_Viewport_Bow", (-2.2, -5.4, -3.8), (-1.1, 0.0, -2.5), 520.0, (0.55, 0.88, 1.0), 3.0, 2.4, 78.0)
+    add_area("Key_Sun_Top", (1.6, -3.8, 8.6), (0.0, 0.0, 0.1), 2400.0, (0.98, 0.98, 0.96), 5.8, 3.2, 62.0)
+    add_area("Fill_Neutral_Front", (-0.8, -6.2, 0.8), (0.0, 0.0, 0.0), 220.0, (1.0, 0.96, 0.90), 5.0, 4.5, 95.0)
+    add_area("Rim_Turquoise_Back", (-4.8, 5.2, 4.2), (0.0, 0.0, 0.2), 2600.0, (0.60, 0.95, 1.0), 8.0, 2.4, 58.0)
+    add_area("Fill_Cerulean_Low", (3.8, -5.6, -5.2), (0.0, 0.0, -0.8), 720.0, (0.28, 0.74, 0.96), 7.8, 5.2, 130.0)
+    add_area("Fill_Viewport_Bow", (-2.2, -5.4, -3.8), (-1.1, 0.0, -2.5), 340.0, (0.55, 0.88, 1.0), 3.0, 2.4, 78.0)
 
     c_ld = bpy.data.lights.new("Caustic_Gobo_Spot", "SPOT")
     c_ld.energy = 7200.0; c_ld.color = (0.82, 0.98, 1.0); c_ld.spot_size = math.radians(58.0); c_ld.spot_blend = 0.65; c_ld.shadow_soft_size = 0.06
@@ -1100,7 +1065,7 @@ def build_and_render(mode, tex_dir, ph_dir, out_path, samples, res_x, res_y, met
     cam_d.sensor_fit = "VERTICAL"; cam_d.sensor_height = 36.0; cam_d.clip_start = 0.05; cam_d.clip_end = 100.0
     cam_d.dof.use_dof = True; cam_d.dof.focus_distance = 7.3; cam_d.dof.aperture_fstop = 3.2
     cam_o = bpy.data.objects.new("MainCam", cam_d)
-    cam_o.location = (0.20, -7.25, -0.40)
+    cam_o.location = (0.18, -6.72, -0.36)
     cam_o.rotation_euler = (Vector((0.0, 0.0, 0.04)) - cam_o.location).to_track_quat("-Z", "Y").to_euler()
     cam_d.lens = 36.0; link_obj(cam_o, get_col("Camera")); scene.camera = cam_o
 
