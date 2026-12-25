@@ -1,0 +1,175 @@
+{
+  "font": "Montserrat-ExtraBold.ttf",
+  "font_size": 58,
+  "y_px": 1596,
+  "y_pct": 83.1,
+  "max_width_px": 793,
+  "max_width_pct": 73.4,
+  "shadow_color": "black@0.72",
+  "shadow_x": 0,
+  "shadow_y": 4,
+  "source": "silencedetect (-35dB, d=0.12) on vo_48k_v2_trim.wav + beats.json",
+  "chunks": [
+    {
+      "start": 0.0,
+      "end": 1.169,
+      "text": "Drop a research sub",
+      "width_px": 621,
+      "width_pct": 57.5
+    },
+    {
+      "start": 1.169,
+      "end": 2.192,
+      "text": "to 3,800 meters,",
+      "width_px": 504,
+      "width_pct": 46.7
+    },
+    {
+      "start": 2.465,
+      "end": 3.149,
+      "text": "and the ocean",
+      "width_px": 440,
+      "width_pct": 40.7
+    },
+    {
+      "start": 3.149,
+      "end": 3.958,
+      "text": "crushes it from",
+      "width_px": 470,
+      "width_pct": 43.5
+    },
+    {
+      "start": 3.958,
+      "end": 4.766,
+      "text": "every side with",
+      "width_px": 472,
+      "width_pct": 43.7
+    },
+    {
+      "start": 4.766,
+      "end": 5.45,
+      "text": "5,500 pounds",
+      "width_px": 414,
+      "width_pct": 38.3
+    },
+    {
+      "start": 5.45,
+      "end": 6.321,
+      "text": "per square inch.",
+      "width_px": 497,
+      "width_pct": 46.0
+    },
+    {
+      "start": 6.764,
+      "end": 7.938,
+      "text": "One microscopic crack",
+      "width_px": 710,
+      "width_pct": 65.7
+    },
+    {
+      "start": 7.938,
+      "end": 9.297,
+      "text": "breaks the titanium seal.",
+      "width_px": 768,
+      "width_pct": 71.1
+    },
+    {
+      "start": 9.728,
+      "end": 10.539,
+      "text": "What happens next",
+      "width_px": 609,
+      "width_pct": 56.4
+    },
+    {
+      "start": 10.539,
+      "end": 11.025,
+      "text": "takes just",
+      "width_px": 304,
+      "width_pct": 28.1
+    },
+    {
+      "start": 11.025,
+      "end": 11.836,
+      "text": "40 milliseconds—",
+      "width_px": 544,
+      "width_pct": 50.4
+    },
+    {
+      "start": 12.218,
+      "end": 12.736,
+      "text": "faster than",
+      "width_px": 340,
+      "width_pct": 31.5
+    },
+    {
+      "start": 12.736,
+      "end": 13.358,
+      "text": "you can blink.",
+      "width_px": 432,
+      "width_pct": 40.0
+    },
+    {
+      "start": 13.795,
+      "end": 14.556,
+      "text": "Inward pressure",
+      "width_px": 504,
+      "width_pct": 46.7
+    },
+    {
+      "start": 14.556,
+      "end": 15.479,
+      "text": "caves the hull flat,",
+      "width_px": 566,
+      "width_pct": 52.4
+    },
+    {
+      "start": 15.791,
+      "end": 16.821,
+      "text": "slamming water together",
+      "width_px": 793,
+      "width_pct": 73.4
+    },
+    {
+      "start": 16.972,
+      "end": 17.781,
+      "text": "and superheating",
+      "width_px": 546,
+      "width_pct": 50.6
+    },
+    {
+      "start": 17.781,
+      "end": 18.482,
+      "text": "the trapped air",
+      "width_px": 462,
+      "width_pct": 42.8
+    },
+    {
+      "start": 18.482,
+      "end": 19.507,
+      "text": "into a blinding flash.",
+      "width_px": 631,
+      "width_pct": 58.4
+    },
+    {
+      "start": 19.966,
+      "end": 20.815,
+      "text": "Before your brain",
+      "width_px": 543,
+      "width_pct": 50.3
+    },
+    {
+      "start": 20.815,
+      "end": 21.947,
+      "text": "even registers a crack,",
+      "width_px": 699,
+      "width_pct": 64.7
+    },
+    {
+      "start": 22.187,
+      "end": 23.18,
+      "text": "it's already over.",
+      "width_px": 507,
+      "width_pct": 46.9
+    }
+  ]
+}
