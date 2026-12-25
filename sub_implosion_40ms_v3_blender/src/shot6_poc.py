@@ -768,7 +768,12 @@ def setup_compositor_52(scene):
     links.new(rl.outputs["Image"], g_fog.inputs["Image"])
     links.new(g_fog.outputs["Image"], g_str.inputs["Image"])
     links.new(g_str.outputs["Image"], out.inputs[0])
-    print(f"COMP_52_OK nodes={[n.bl_idname for n in nodes]} glare_inputs={[s.name for s in g_fog.inputs]}", flush=True)
+    # Force CPU compositor on headless Linux runner (avoids libEGL.so.1 abort!)
+    if hasattr(scene.render, "compositor_device"):
+        scene.render.compositor_device = "CPU"
+    if hasattr(scene.render, "compositor_precision"):
+        scene.render.compositor_precision = "FULL"
+    print(f"COMP_52_OK device={getattr(scene.render, 'compositor_device', '?')} fog_type={g_fog.inputs['Type'].default_value if 'Type' in g_fog.inputs else '?'} str_type={g_str.inputs['Type'].default_value if 'Type' in g_str.inputs else '?'} size_def={g_fog.inputs['Size'].default_value if 'Size' in g_fog.inputs else '?'}", flush=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1018,8 +1023,8 @@ def build_and_render(tex_dir, ph_dir, out_dir, samples=96, res_x=1080, res_y=192
     cam_d.clip_start = 0.05; cam_d.clip_end = 100.0
     cam_d.dof.use_dof = True; cam_d.dof.focus_distance = 7.4; cam_d.dof.aperture_fstop = 4.5
     cam_o = bpy.data.objects.new("MainCam", cam_d)
-    cam_o.location = (0.25, -7.45, -0.35)
-    cam_o.rotation_euler = (Vector((0.0, 0.0, 0.08)) - cam_o.location).to_track_quat("-Z", "Y").to_euler()
+    cam_o.location = (0.24, -6.95, -0.32)
+    cam_o.rotation_euler = (Vector((0.0, 0.0, 0.06)) - cam_o.location).to_track_quat("-Z", "Y").to_euler()
     cam_d.lens = 36.0
     link_obj(cam_o, get_col("Camera")); scene.camera = cam_o
 
