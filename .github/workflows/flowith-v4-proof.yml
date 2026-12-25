@@ -1,0 +1,207 @@
+name: flowith_v4_proof (7x 1080x1920 Cycles + Mantaflow FLIP)
+
+on:
+  push:
+    branches:
+      - flowith-v4-pure-blender
+    paths:
+      - "sub_implosion_40ms_flowith/**"
+      - ".github/workflows/flowith-v4-proof.yml"
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: "Cycles samples per proof frame"
+        type: string
+        default: "48"
+      water_res:
+        description: "Mantaflow FLIP resolution"
+        type: string
+        default: "96"
+
+permissions:
+  contents: read
+
+env:
+  BLENDER: "5.2.6"
+
+jobs:
+  build_blends:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+
+      - name: Fetch Barlow Condensed Bold font & compile scripts
+        run: |
+          set -euo pipefail
+          mkdir -p sub_implosion_40ms_flowith/fonts
+          curl -fsSL "https://github.com/google/fonts/raw/main/ofl/barlowcondensed/BarlowCondensed-Bold.ttf" \
+            -o sub_implosion_40ms_flowith/fonts/BarlowCondensed-Bold.ttf || \
+            cp sub_implosion_40ms_v2/assets/Montserrat-ExtraBold.ttf sub_implosion_40ms_flowith/fonts/BarlowCondensed-Bold.ttf || true
+          ls -lh sub_implosion_40ms_flowith/fonts/ || true
+          python3 -m py_compile sub_implosion_40ms_flowith/*.py
+
+      - name: Build Sets A..E in parallel
+        run: |
+          set -euo pipefail
+          mkdir -p blends
+          for S in A B C D E; do
+            PYTHONUNBUFFERED=1 ./blender/blender -b --factory-startup --python-exit-code 1 \
+              -P sub_implosion_40ms_flowith/build_scene.py -- "$S" "blends/Set_${S}.blend" \
+              > "blends/build_${S}.log" 2>&1 &
+          done
+          wait
+          for S in A B C D E; do
+            echo "=== Set ${S} ==="
+            tail -n 5 "blends/build_${S}.log"
+            test -s "blends/Set_${S}.blend"
+          done
+          ls -lh blends/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flowith-v4-blends
+          path: |
+            blends/Set_*.blend
+            blends/build_*.log
+            sub_implosion_40ms_flowith/fonts/*
+          compression-level: 0
+          retention-days: 3
+
+  bake_water:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+
+      - name: Bake Mantaflow FLIP water walls (no secondary particles)
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/water_cache water_npz
+          RES="${{ github.event.inputs.water_res || '96' }}"
+          echo "=== BAKE res=${RES} ==="
+          if timeout 480 env PYTHONUNBUFFERED=1 ./blender/blender -b --factory-startup --python-exit-code 1 \
+            -P sub_implosion_40ms_flowith/sim_water.py -- "$RES" /tmp/water_cache 600 water_npz \
+            > water_npz/bake.log 2>&1; then
+            echo "BAKE_OK_RES_${RES}"
+          else
+            echo "BAKE_RES_${RES}_FAILED_TRYING_72" | tee -a water_npz/bake.log
+            rm -rf /tmp/water_cache/* water_npz/water_*.npz
+            timeout 420 env PYTHONUNBUFFERED=1 ./blender/blender -b --factory-startup --python-exit-code 1 \
+              -P sub_implosion_40ms_flowith/sim_water.py -- 72 /tmp/water_cache 600 water_npz \
+              >> water_npz/bake.log 2>&1 || echo "BAKE_72_ALSO_FAILED" | tee -a water_npz/bake.log
+          fi
+          tail -n 20 water_npz/bake.log
+          echo "NPZ_COUNT=$(ls -1 water_npz/water_*.npz 2>/dev/null | wc -l)"
+          du -sh water_npz || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flowith-v4-water-npz
+          path: water_npz/
+          compression-level: 0
+          retention-days: 3
+
+  proof:
+    needs: [build_blends, bake_water]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { set: A, frame: 36 }
+          - { set: B, frame: 165 }
+          - { set: C, frame: 252 }
+          - { set: D, frame: 370 }
+          - { set: E, frame: 456 }
+          - { set: E, frame: 515 }
+          - { set: E, frame: 569 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: flowith-v4-blends
+          path: blends_dl
+
+      - uses: actions/download-artifact@v4
+        if: matrix.set == 'E'
+        with:
+          name: flowith-v4-water-npz
+          path: water_npz
+
+      - name: Render 1080x1920 Cycles Proof Frame
+        run: |
+          set -euo pipefail
+          mkdir -p out sub_implosion_40ms_flowith/fonts
+          cp -f blends_dl/sub_implosion_40ms_flowith/fonts/* sub_implosion_40ms_flowith/fonts/ 2>/dev/null || true
+          SAMPLES="${{ github.event.inputs.samples || '48' }}"
+          WD=""
+          if [ -d water_npz ] && ls water_npz/water_*.npz >/dev/null 2>&1; then WD="--water-dir water_npz"; fi
+          PYTHONUNBUFFERED=1 ./blender/blender -b "blends_dl/blends/Set_${{ matrix.set }}.blend" \
+            --python-exit-code 1 -P sub_implosion_40ms_flowith/render_pipeline.py -- \
+            --frames "${{ matrix.frame }}" --out-dir out $WD \
+            --samples "$SAMPLES" --res-x 1080 --res-y 1920 --stats "out/stats_${{ matrix.frame }}.json" \
+            2>&1 | tee "out/render_${{ matrix.frame }}.log"
+          ls -lh out/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flowith-v4-proof-${{ matrix.frame }}
+          path: out/
+          compression-level: 0
+          retention-days: 7
+
+  sheet:
+    needs: proof
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: flowith-v4-proof-*
+          path: all_proofs
+          merge-multiple: true
+      - name: Build 7-up labelled contact sheet & metrics JSON
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y python3-numpy python3-pil
+          python3 sub_implosion_40ms_flowith/qc_metrics.py all_proofs all_proofs/proof_7up.jpg all_proofs/proof_stats.json "36,165,252,370,456,515,569"
+          cat all_proofs/proof_stats.json
+          ls -lh all_proofs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flowith-v4-proof-summary
+          path: |
+            all_proofs/proof_7up.jpg
+            all_proofs/proof_stats.json
+            all_proofs/frame_*.png
+            all_proofs/stats_*.json
+          compression-level: 0
+          retention-days: 7
