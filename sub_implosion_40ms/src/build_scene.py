@@ -1,8 +1,15 @@
-"""build_scene.py — Ultra-Real DhP0sJ3Bmkz-grade Blender 5.2.6 Cycles scene for sub_implosion_40ms.
+"""build_scene.py — Ultra-Real DhP0sJ3Bmkz-grade Blender 5.2.6 Cycles scene (Run #3).
 
-Usage:
-  blender -b --factory-startup --python-exit-code 1 -P sub_implosion_40ms/src/build_scene.py -- \
-    --assets /tmp/sub_assets --out build_out --pack
+Implements all 9 Director QC upgrades:
+  1. Deep-abyss teal gradient world (#03131C zenith -> #010408 nadir) + soft bokeh marine snow (zero stars).
+  2. True 2x2 twill matte-satin carbon fiber (fixed bmesh UV vert.index=-1 bug!) + >=160 radial segs.
+  3. Real physical recessed fractured fissure + frayed carbon splinters + escaping bubbles + torque marks.
+  4. Sleek translucent hydro-pressure chevron vectors (f=135) + hairline ticked 40ms/150ms arcs (f=378).
+  5. Dark gunmetal riveted aluminum interior liner + stringers + cable looms + gauges (zero beige wall).
+  6. Thin curved dark matte carbon laminate plates/strips + volumetric spray curtain + tiny micro-bubbles.
+  7. Unbounded Object-space feathered plasma flash (hot blue-white -> golden filaments -> teal water).
+  8. Authentic turbulent cavitation vapor cavity + feathered volumetric pressure shell (zero Saturn toy).
+  9. AO samples=4 + adaptive/OIDN speed tuning for faster macro rendering.
 """
 import argparse
 import json
@@ -13,8 +20,8 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Euler, Matrix, Vector
 from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Matrix, Vector
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJ_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
@@ -31,7 +38,6 @@ CUT_X1 = 1.68
 
 
 def t2b(p):
-    """Exact right-handed Three.js Y-up -> Blender Z-up mapping."""
     return Vector((float(p[0]), -float(p[2]), float(p[1])))
 
 
@@ -89,11 +95,25 @@ def load_img(path, colorspace="sRGB"):
     return img
 
 
+def mix_rgba_node(nt, blend_type="MULTIPLY", factor=0.8):
+    m = nt.nodes.new("ShaderNodeMix")
+    m.data_type = "RGBA"
+    m.blend_type = blend_type
+    m.inputs[0].default_value = factor
+    return m, m.inputs[6], m.inputs[7], m.outputs[2]
+
+
+def mix_float_node(nt, factor=0.5):
+    m = nt.nodes.new("ShaderNodeMix")
+    m.data_type = "FLOAT"
+    m.inputs[0].default_value = factor
+    return m, m.inputs[2], m.inputs[3], m.outputs[0]
+
+
 def set_interp(obj_or_data, data_path, mode="LINEAR"):
     ad = obj_or_data.animation_data
     if not ad or not ad.action:
         return
-    # Blender 5.x layered action compatibility
     try:
         for fc in ad.action.fcurves:
             if data_path in fc.data_path:
@@ -110,7 +130,6 @@ def set_interp(obj_or_data, data_path, mode="LINEAR"):
 
 
 def key_hide(obj, vis_ranges, total=720):
-    """vis_ranges = list of (f_start, f_end) inclusive where object IS visible."""
     def is_vis(f):
         return any(a <= f <= b for a, b in vis_ranges)
 
@@ -130,24 +149,8 @@ def key_hide(obj, vis_ranges, total=720):
 
 
 # ---------------------------------------------------------------------------
-# MATERIALS (DhP0sJ3Bmkz 10:1 ultra-real physical wear + crevice AO!)
+# MATERIALS (Run #3 — Matte-Satin Twill Carbon, Gunmetal Liner, Volumetric FX)
 # ---------------------------------------------------------------------------
-def mix_rgba_node(nt, blend_type="MULTIPLY", factor=0.8):
-    """Blender 4+/5.x safe RGBA ShaderNodeMix (explicit indices avoid FLOAT/RGBA 'A' name collision!)."""
-    m = nt.nodes.new("ShaderNodeMix")
-    m.data_type = "RGBA"
-    m.blend_type = blend_type
-    m.inputs[0].default_value = factor
-    return m, m.inputs[6], m.inputs[7], m.outputs[2]
-
-
-def mix_float_node(nt, factor=0.5):
-    m = nt.nodes.new("ShaderNodeMix")
-    m.data_type = "FLOAT"
-    m.inputs[0].default_value = factor
-    return m, m.inputs[2], m.inputs[3], m.outputs[0]
-
-
 def build_materials(tex_dir, ph_dir):
     mats = {}
 
@@ -159,7 +162,7 @@ def build_materials(tex_dir, ph_dir):
     ph_metal_nor = load_img(ph("metal_plate_02_nor_gl.jpg"), "Non-Color")
     ph_rust_rgh = load_img(ph("rusty_metal_02_rough.jpg"), "Non-Color")
 
-    # 1. Woven Carbon-Fiber Pressure Hull (2x2 twill + resin micro-roughness + crevice AO)
+    # 1. Matte-Satin 2x2 Twill Woven Carbon Fiber (fixed UVs + salt/smudge wear, ZERO thermos glare!)
     m = bpy.data.materials.new("Mat_Carbon")
     m.use_nodes = True
     nt = m.node_tree
@@ -170,8 +173,7 @@ def build_materials(tex_dir, ph_dir):
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
-    # Crisp visible 2x2 twill carbon-fiber weave on both wide shots AND f=252 macro (NOT sub-pixel averaged!)
-    mp.inputs["Scale"].default_value = (1.6, 2.4, 1.0)
+    mp.inputs["Scale"].default_value = (3.4, 5.2, 1.0)
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
 
     cf_a = nt.nodes.new("ShaderNodeTexImage")
@@ -184,60 +186,88 @@ def build_materials(tex_dir, ph_dir):
         nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
 
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples = 12
+    ao.samples = 4
     ao.inputs["Distance"].default_value = 0.16
-    nt.links.new(cf_a.outputs["Color"], ao.inputs["Color"])
     _, ma_a, ma_b, ma_out = mix_rgba_node(nt, "MULTIPLY", 0.78)
     nt.links.new(cf_a.outputs["Color"], ma_a)
     nt.links.new(ao.outputs["AO"], ma_b)
     nt.links.new(ma_out, bsdf.inputs["Base Color"])
 
-    nmap = nt.nodes.new("ShaderNodeNormalMap")
-    nmap.inputs["Strength"].default_value = 1.65
-    nt.links.new(cf_n.outputs["Color"], nmap.inputs["Color"])
-    nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
-
-    # Clearcoat subtle micro-wear from Poly Haven metal_plate_02
+    # Combine weave roughness + subtle salt/handling variation (0.28..0.52)
+    mr_cf = nt.nodes.new("ShaderNodeMapRange")
+    mr_cf.inputs["From Min"].default_value = 0.15
+    mr_cf.inputs["From Max"].default_value = 0.75
+    mr_cf.inputs["To Min"].default_value = 0.28
+    mr_cf.inputs["To Max"].default_value = 0.50
+    nt.links.new(cf_r.outputs["Color"], mr_cf.inputs["Value"])
     if ph_metal_rgh:
-        mp2 = nt.nodes.new("ShaderNodeMapping")
-        mp2.inputs["Scale"].default_value = (2.2, 2.2, 1.0)
-        nt.links.new(tc.outputs["Object"], mp2.inputs["Vector"])
         pr = nt.nodes.new("ShaderNodeTexImage")
         pr.image = ph_metal_rgh
         pr.projection = "BOX"
         pr.projection_blend = 0.2
+        mp2 = nt.nodes.new("ShaderNodeMapping")
+        mp2.inputs["Scale"].default_value = (1.8, 1.8, 1.8)
+        nt.links.new(tc.outputs["Object"], mp2.inputs["Vector"])
         nt.links.new(mp2.outputs["Vector"], pr.inputs["Vector"])
-        mr_c = nt.nodes.new("ShaderNodeMapRange")
-        mr_c.inputs["From Min"].default_value = 0.2
-        mr_c.inputs["From Max"].default_value = 0.85
-        mr_c.inputs["To Min"].default_value = 0.11
-        mr_c.inputs["To Max"].default_value = 0.34
-        nt.links.new(pr.outputs["Color"], mr_c.inputs["Value"])
-        nt.links.new(mr_c.outputs["Result"], bsdf.inputs["Coat Roughness"])
+        _, mf_a, mf_b, mf_out = mix_float_node(nt, 0.28)
+        nt.links.new(mr_cf.outputs["Result"], mf_a)
+        nt.links.new(pr.outputs["Color"], mf_b)
+        nt.links.new(mf_out, bsdf.inputs["Roughness"])
     else:
-        bsdf.inputs["Coat Roughness"].default_value = 0.18
+        nt.links.new(mr_cf.outputs["Result"], bsdf.inputs["Roughness"])
 
-    nt.links.new(cf_r.outputs["Color"], bsdf.inputs["Roughness"])
-    bsdf.inputs["Metallic"].default_value = 0.12
-    bsdf.inputs["Coat Weight"].default_value = 0.42
-    bsdf.inputs["Specular IOR Level"].default_value = 0.52
+    nmap = nt.nodes.new("ShaderNodeNormalMap")
+    nmap.inputs["Strength"].default_value = 1.9
+    nt.links.new(cf_n.outputs["Color"], nmap.inputs["Color"])
+    nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
+    bsdf.inputs["Metallic"].default_value = 0.14
+    bsdf.inputs["Coat Weight"].default_value = 0.20  # low restrained satin coat (zero mirror band!)
+    bsdf.inputs["Coat Roughness"].default_value = 0.36
+    bsdf.inputs["Specular IOR Level"].default_value = 0.45
     mats["carbon"] = m
 
-    # Cutaway peel-able copy (supports animated Alpha!)
     m_slice = m.copy()
     m_slice.name = "Mat_Carbon_Slice"
     mats["carbon_slice"] = m_slice
 
-    # 2. Inner Carbon Matte Wall
-    m = bpy.data.materials.new("Mat_Carbon_Inner")
+    # 2. Dark Gunmetal Anodized-Slate Machined Interior Liner (panel seams + rivets, NO beige wall!)
+    m = bpy.data.materials.new("Mat_Liner")
     m.use_nodes = True
-    b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.045, 0.052, 0.064, 1.0)
-    b.inputs["Roughness"].default_value = 0.68
-    b.inputs["Metallic"].default_value = 0.18
-    mats["carbon_inner"] = m
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (2.6, 3.0, 1.0)
+    nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+    la = nt.nodes.new("ShaderNodeTexImage")
+    la.image = load_img(os.path.join(tex_dir, "liner_albedo.png"), "sRGB")
+    lr = nt.nodes.new("ShaderNodeTexImage")
+    lr.image = load_img(os.path.join(tex_dir, "liner_rough.png"), "Non-Color")
+    lb = nt.nodes.new("ShaderNodeTexImage")
+    lb.image = load_img(os.path.join(tex_dir, "liner_bump.png"), "Non-Color")
+    for n in (la, lr, lb):
+        nt.links.new(mp.outputs["Vector"], n.inputs["Vector"])
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 4
+    ao.inputs["Distance"].default_value = 0.22
+    _, ml_a, ml_b, ml_out = mix_rgba_node(nt, "MULTIPLY", 0.85)
+    nt.links.new(la.outputs["Color"], ml_a)
+    nt.links.new(ao.outputs["AO"], ml_b)
+    nt.links.new(ml_out, bsdf.inputs["Base Color"])
+    nt.links.new(lr.outputs["Color"], bsdf.inputs["Roughness"])
+    bmp = nt.nodes.new("ShaderNodeBump")
+    bmp.inputs["Strength"].default_value = 0.45
+    bmp.inputs["Distance"].default_value = 0.008
+    nt.links.new(lb.outputs["Color"], bmp.inputs["Height"])
+    nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
+    bsdf.inputs["Metallic"].default_value = 0.84
+    mats["liner"] = m
 
-    # 3. Cut Laminate Ply Cross-Section Edge (stacked composite layers — NO white frame!)
+    # 3. Dark Sheared Carbon-Composite Cut Edge (charcoal layered plies, zero bright grey foil!)
     m = bpy.data.materials.new("Mat_Cut_Edge")
     m.use_nodes = True
     nt = m.node_tree
@@ -246,19 +276,19 @@ def build_materials(tex_dir, ph_dir):
     wv = nt.nodes.new("ShaderNodeTexWave")
     wv.wave_type = "BANDS"
     wv.bands_direction = "X"
-    wv.inputs["Scale"].default_value = 42.0
-    wv.inputs["Distortion"].default_value = 2.8
+    wv.inputs["Scale"].default_value = 54.0
+    wv.inputs["Distortion"].default_value = 3.2
     nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.06, 0.07, 0.085, 1.0)
-    ramp.color_ramp.elements[1].color = (0.28, 0.31, 0.35, 1.0)
+    ramp.color_ramp.elements[0].color = (0.02, 0.025, 0.032, 1.0)
+    ramp.color_ramp.elements[1].color = (0.095, 0.11, 0.13, 1.0)
     nt.links.new(wv.outputs["Fac"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.62
-    b.inputs["Metallic"].default_value = 0.28
+    b.inputs["Roughness"].default_value = 0.78
+    b.inputs["Metallic"].default_value = 0.15
     mats["cut_edge"] = m
 
-    # 4. Brushed Aerospace Grade-5 Titanium (scratches + crevice AO!)
+    # 4. Brushed Aerospace Grade-5 Titanium (AO=4 fast, scratches + crevice grime!)
     m = bpy.data.materials.new("Mat_Titanium")
     m.use_nodes = True
     nt = m.node_tree
@@ -268,10 +298,6 @@ def build_materials(tex_dir, ph_dir):
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (2.8, 2.2, 1.0)
-    nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
-
     ti_a = nt.nodes.new("ShaderNodeTexImage")
     ti_a.image = load_img(os.path.join(tex_dir, "ti_albedo.png"), "sRGB")
     ti_r = nt.nodes.new("ShaderNodeTexImage")
@@ -283,11 +309,10 @@ def build_materials(tex_dir, ph_dir):
         n.projection_blend = 0.25
         nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
 
-    # Darken crevices around ALL 48 hex bolts, washers, weld bead, and flange seams!
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples = 12
+    ao.samples = 4
     ao.inputs["Distance"].default_value = 0.14
-    _, mt_a, mt_b, mt_out = mix_rgba_node(nt, "MULTIPLY", 0.82)
+    _, mt_a, mt_b, mt_out = mix_rgba_node(nt, "MULTIPLY", 0.84)
     nt.links.new(ti_a.outputs["Color"], mt_a)
     nt.links.new(ao.outputs["AO"], mt_b)
     nt.links.new(mt_out, bsdf.inputs["Base Color"])
@@ -305,15 +330,15 @@ def build_materials(tex_dir, ph_dir):
         nt.links.new(ti_r.outputs["Color"], mr_a)
         nt.links.new(pr.outputs["Color"], mr_b)
         mr = nt.nodes.new("ShaderNodeMapRange")
-        mr.inputs["To Min"].default_value = 0.20
-        mr.inputs["To Max"].default_value = 0.48
+        mr.inputs["To Min"].default_value = 0.22
+        mr.inputs["To Max"].default_value = 0.50
         nt.links.new(mr_out, mr.inputs["Value"])
         nt.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
     else:
         nt.links.new(ti_r.outputs["Color"], bsdf.inputs["Roughness"])
 
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.16
+    bump.inputs["Strength"].default_value = 0.18
     bump.inputs["Distance"].default_value = 0.004
     nt.links.new(ti_b.outputs["Color"], bump.inputs["Height"])
     if ph_metal_nor:
@@ -326,49 +351,66 @@ def build_materials(tex_dir, ph_dir):
         nt.links.new(tc.outputs["Object"], mp_pn.inputs["Vector"])
         nt.links.new(mp_pn.outputs["Vector"], pn.inputs["Vector"])
         nm = nt.nodes.new("ShaderNodeNormalMap")
-        nm.inputs["Strength"].default_value = 0.22
+        nm.inputs["Strength"].default_value = 0.24
         nt.links.new(pn.outputs["Color"], nm.inputs["Color"])
         nt.links.new(nm.outputs["Normal"], bump.inputs["Normal"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-
     bsdf.inputs["Metallic"].default_value = 0.94
     bsdf.inputs["Anisotropic"].default_value = 0.36
     bsdf.inputs["Anisotropic Rotation"].default_value = 0.25
     mats["titanium"] = m
 
-    # 5. Dark Anodized Structural Titanium (shroud, bezel, skids, washers)
+    # 5. Dark Anodized Structural Titanium (shroud, bezel, skids, washers, racks)
     m = bpy.data.materials.new("Mat_Dark_Ti")
     m.use_nodes = True
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples = 8
+    ao.samples = 4
     ao.inputs["Distance"].default_value = 0.12
-    _, md_a, md_b, md_out = mix_rgba_node(nt, "MULTIPLY", 0.78)
-    md_a.default_value = (0.12, 0.15, 0.185, 1.0)
+    _, md_a, md_b, md_out = mix_rgba_node(nt, "MULTIPLY", 0.80)
+    md_a.default_value = (0.10, 0.125, 0.155, 1.0)
     nt.links.new(ao.outputs["AO"], md_b)
     nt.links.new(md_out, b.inputs["Base Color"])
     b.inputs["Metallic"].default_value = 0.92
-    b.inputs["Roughness"].default_value = 0.30
+    b.inputs["Roughness"].default_value = 0.32
     mats["dark_ti"] = m
 
-    # 6. Machined Hex Bolts (slightly brighter raw gunmetal steel w/ crisp crevice darkening)
+    # 6. Weathered Oil/Salt Hex Bolts (crevice AO + subtle roughness grime + edge sheen!)
     m = bpy.data.materials.new("Mat_Hex_Bolt")
     m.use_nodes = True
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    ns = nt.nodes.new("ShaderNodeTexNoise")
+    ns.inputs["Scale"].default_value = 38.0
+    ns.inputs["Detail"].default_value = 8.0
+    nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples = 8
+    ao.samples = 4
     ao.inputs["Distance"].default_value = 0.08
-    _, mb_a, mb_b, mb_out = mix_rgba_node(nt, "MULTIPLY", 0.85)
-    mb_a.default_value = (0.36, 0.40, 0.46, 1.0)
+    _, mb_a, mb_b, mb_out = mix_rgba_node(nt, "MULTIPLY", 0.88)
+    mb_a.default_value = (0.28, 0.31, 0.36, 1.0)
     nt.links.new(ao.outputs["AO"], mb_b)
     nt.links.new(mb_out, b.inputs["Base Color"])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["To Min"].default_value = 0.18
+    mr.inputs["To Max"].default_value = 0.46
+    nt.links.new(ns.outputs["Fac"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], b.inputs["Roughness"])
     b.inputs["Metallic"].default_value = 0.96
-    b.inputs["Roughness"].default_value = 0.24
     mats["bolt"] = m
 
-    # 7. Industrial Safety Yellow Bands with subtle chipped edge wear
+    # 7. Torque-Witness Paint Stripe (faded aerospace inspection lacquer on flange bolts)
+    m = bpy.data.materials.new("Mat_Torque_Mark")
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.72, 0.16, 0.10, 1.0)
+    b.inputs["Roughness"].default_value = 0.52
+    b.inputs["Metallic"].default_value = 0.05
+    mats["torque"] = m
+
+    # 8. Industrial Safety Yellow Band (worn, chipped dark edges)
     m = bpy.data.materials.new("Mat_Safety_Amber")
     m.use_nodes = True
     nt = m.node_tree
@@ -392,44 +434,56 @@ def build_materials(tex_dir, ph_dir):
         wear_src = ns.outputs["Fac"]
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.28
-    ramp.color_ramp.elements[0].color = (0.06, 0.07, 0.08, 1.0)  # chipped steel/carbon edge!
-    ramp.color_ramp.elements[1].position = 0.40
-    ramp.color_ramp.elements[1].color = (0.68, 0.36, 0.018, 1.0)  # deep worn subsea industrial amber-yellow
+    ramp.color_ramp.elements[0].color = (0.05, 0.06, 0.07, 1.0)
+    ramp.color_ramp.elements[1].position = 0.42
+    ramp.color_ramp.elements[1].color = (0.64, 0.34, 0.018, 1.0)
     nt.links.new(wear_src, ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
     b.inputs["Metallic"].default_value = 0.14
-    b.inputs["Roughness"].default_value = 0.40
-    b.inputs["Coat Weight"].default_value = 0.28
+    b.inputs["Roughness"].default_value = 0.44
+    b.inputs["Coat Weight"].default_value = 0.22
     mats["amber"] = m
 
-    # 8. Matte Nitrile O-Ring Rubber
+    # 9. Matte Nitrile O-Ring Rubber
     m = bpy.data.materials.new("Mat_ORing")
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.025, 0.028, 0.032, 1.0)
+    b.inputs["Base Color"].default_value = (0.02, 0.024, 0.028, 1.0)
     b.inputs["Roughness"].default_value = 0.72
-    b.inputs["Specular IOR Level"].default_value = 0.32
     mats["oring"] = m
 
-    # 9. Thick Conical Acrylic Viewport Glass (IOR 1.49 + faint aqua absorption)
+    # 10. Cable Looms (matte braided slate + dark copper-orange conduit)
+    m = bpy.data.materials.new("Mat_Cable_Slate")
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.05, 0.065, 0.08, 1.0)
+    b.inputs["Roughness"].default_value = 0.68
+    mats["cable_slate"] = m
+
+    m = bpy.data.materials.new("Mat_Cable_Amber")
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.42, 0.16, 0.03, 1.0)
+    b.inputs["Roughness"].default_value = 0.56
+    mats["cable_amber"] = m
+
+    # 11. Conical Acrylic Viewport Glass (IOR 1.49)
     m = bpy.data.materials.new("Mat_Acrylic_Glass")
     m.use_nodes = True
     nt = m.node_tree
     out = nt.nodes["Material Output"]
     b = nt.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.86, 0.96, 1.0, 1.0)
+    b.inputs["Base Color"].default_value = (0.82, 0.94, 1.0, 1.0)
     b.inputs["Roughness"].default_value = 0.025
     b.inputs["IOR"].default_value = 1.49
     b.inputs["Transmission Weight"].default_value = 0.97
-    b.inputs["Coat Weight"].default_value = 0.65
-    b.inputs["Coat Roughness"].default_value = 0.02
     vol = nt.nodes.new("ShaderNodeVolumeAbsorption")
-    vol.inputs["Color"].default_value = (0.62, 0.92, 0.98, 1.0)
-    vol.inputs["Density"].default_value = 0.65
+    vol.inputs["Color"].default_value = (0.58, 0.90, 0.96, 1.0)
+    vol.inputs["Density"].default_value = 0.7
     nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
     mats["acrylic"] = m
 
-    # 10. Diamond-Plate Floor Deck
+    # 12. Diamond-Plate Floor Deck
     m = bpy.data.materials.new("Mat_Deck")
     m.use_nodes = True
     nt = m.node_tree
@@ -449,20 +503,26 @@ def build_materials(tex_dir, ph_dir):
     bmp.inputs["Strength"].default_value = 0.35
     nt.links.new(db.outputs["Color"], bmp.inputs["Height"])
     nt.links.new(bmp.outputs["Normal"], b.inputs["Normal"])
-    b.inputs["Metallic"].default_value = 0.78
+    b.inputs["Metallic"].default_value = 0.80
     b.inputs["Roughness"].default_value = 0.38
     mats["deck"] = m
 
-    # 11. Warm Interior Chamber LED Strip (gold-amber practicals contrasting cold titanium!)
-    m = bpy.data.materials.new("Mat_Warm_LED")
-    m.use_nodes = True
-    b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (1.0, 0.74, 0.34, 1.0)
-    b.inputs["Emission Color"].default_value = (1.0, 0.68, 0.24, 1.0)
-    b.inputs["Emission Strength"].default_value = 9.0
-    mats["warm_led"] = m
+    # 13. Subtle Cool-Blue + Amber Interior LEDs (NO beige wash!)
+    def make_em(name, rgba, strength, rough=0.2, alpha=1.0):
+        mm = bpy.data.materials.new(name)
+        mm.use_nodes = True
+        bb = mm.node_tree.nodes["Principled BSDF"]
+        bb.inputs["Base Color"].default_value = rgba
+        bb.inputs["Emission Color"].default_value = rgba
+        bb.inputs["Emission Strength"].default_value = strength
+        bb.inputs["Roughness"].default_value = rough
+        bb.inputs["Alpha"].default_value = alpha
+        return mm
 
-    # 12. Console Telemetry Display
+    mats["led_cool"] = make_em("Mat_LED_Cool", (0.28, 0.78, 1.0, 1.0), 5.5)
+    mats["led_amber"] = make_em("Mat_LED_Amber", (1.0, 0.56, 0.16, 1.0), 3.6)
+
+    # 14. Console Telemetry Screen
     m = bpy.data.materials.new("Mat_Console_Screen")
     m.use_nodes = True
     nt = m.node_tree
@@ -471,188 +531,299 @@ def build_materials(tex_dir, ph_dir):
     img_n.image = load_img(os.path.join(tex_dir, "console_screen.png"), "sRGB")
     nt.links.new(img_n.outputs["Color"], b.inputs["Base Color"])
     nt.links.new(img_n.outputs["Color"], b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value = 2.6
-    b.inputs["Roughness"].default_value = 0.12
+    b.inputs["Emission Strength"].default_value = 2.4
+    b.inputs["Roughness"].default_value = 0.14
     mats["console_screen"] = m
 
-    # 13. Razor-Sharp Hairline Fracture Core (blazing hot orange-white!) & Crimson Lip
-    m = bpy.data.materials.new("Mat_Crack_Core")
+    # 15. Physical Recessed Fracture Void + Deep Internal Amber Spill (ZERO orange sticker!)
+    m = bpy.data.materials.new("Mat_Crack_Void")
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (1.0, 0.90, 0.72, 1.0)
-    b.inputs["Emission Color"].default_value = (1.0, 0.78, 0.42, 1.0)
-    b.inputs["Emission Strength"].default_value = 58.0
-    mats["crack_core"] = m
+    b.inputs["Base Color"].default_value = (0.008, 0.008, 0.010, 1.0)
+    b.inputs["Roughness"].default_value = 0.92
+    mats["crack_void"] = m
 
-    m = bpy.data.materials.new("Mat_Crack_Rim")
-    m.use_nodes = True
-    b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.95, 0.08, 0.04, 1.0)
-    b.inputs["Emission Color"].default_value = (1.0, 0.09, 0.04, 1.0)
-    b.inputs["Emission Strength"].default_value = 14.0
-    mats["crack_rim"] = m
+    mats["crack_core"] = make_em("Mat_Crack_Core", (1.0, 0.62, 0.24, 1.0), 26.0)
+    mats["crack_rim"] = make_em("Mat_Crack_Rim", (0.85, 0.10, 0.02, 1.0), 6.5)
 
-    # 14. Refractive Water Droplets & Cavitation Bubbles (real Cycles glass refraction IOR 1.333!)
-    m = bpy.data.materials.new("Mat_Water_Bubble")
+    # 16. Delicate Refractive Micro-Bubbles (tiny glistening underwater spheres)
+    m = bpy.data.materials.new("Mat_Micro_Bubble")
     m.use_nodes = True
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.25
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.68, 0.92, 1.0, 1.0)
-    ramp.color_ramp.elements[1].color = (0.96, 1.0, 1.0, 1.0)
-    nt.links.new(lw.outputs["Fresnel"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    lw.inputs["Blend"].default_value = 0.30
+    b.inputs["Base Color"].default_value = (0.62, 0.88, 0.98, 1.0)
     b.inputs["IOR"].default_value = 1.333
-    b.inputs["Transmission Weight"].default_value = 0.98
-    b.inputs["Roughness"].default_value = 0.015
-    b.inputs["Coat Weight"].default_value = 0.75
-    b.inputs["Coat Roughness"].default_value = 0.01
-    # Subtle pearl rim emission so bubbles gleam against pitch-black abyssal water
-    b.inputs["Emission Color"].default_value = (0.55, 0.88, 1.0, 1.0)
+    b.inputs["Transmission Weight"].default_value = 0.95
+    b.inputs["Roughness"].default_value = 0.06
+    b.inputs["Emission Color"].default_value = (0.35, 0.78, 0.95, 1.0)
     em_sc = nt.nodes.new("ShaderNodeMath")
     em_sc.operation = "MULTIPLY"
-    em_sc.inputs[1].default_value = 0.42
-    nt.links.new(lw.outputs["Facing"], em_sc.inputs[0])
+    em_sc.inputs[1].default_value = 0.30
+    nt.links.new(lw.outputs["Fresnel"], em_sc.inputs[0])
     nt.links.new(em_sc.outputs["Value"], b.inputs["Emission Strength"])
     mats["bubble"] = m
 
-    # 15. Wispy Converging Water-Jet Mist Cone (organic turbulent translucent shader!)
-    m = bpy.data.materials.new("Mat_Water_Plume")
+    # 17. Soft Translucent Bokeh Marine Snow (NOT sharp white stars!)
+    m = bpy.data.materials.new("Mat_Snow")
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (0.36, 0.84, 1.0, 1.0)
-    em.inputs["Strength"].default_value = 4.2
+    bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bs.inputs["Base Color"].default_value = (0.22, 0.56, 0.72, 1.0)
+    bs.inputs["Emission Color"].default_value = (0.24, 0.62, 0.78, 1.0)
+    bs.inputs["Emission Strength"].default_value = 0.35
+    bs.inputs["Roughness"].default_value = 0.85
     mix = nt.nodes.new("ShaderNodeMixShader")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
-    ns = nt.nodes.new("ShaderNodeTexNoise")
-    ns.inputs["Scale"].default_value = 14.0
-    ns.inputs["Detail"].default_value = 7.0
-    nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
-    lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.45
-    # Fade softly at ends and grazing edges
-    r1 = nt.nodes.new("ShaderNodeMapRange")
-    r1.inputs["From Min"].default_value = 0.0
-    r1.inputs["From Max"].default_value = 0.35
-    nt.links.new(sep.outputs["Z"], r1.inputs["Value"])
-    r2 = nt.nodes.new("ShaderNodeMapRange")
-    r2.inputs["From Min"].default_value = 0.55
-    r2.inputs["From Max"].default_value = 1.0
-    r2.inputs["To Min"].default_value = 1.0
-    r2.inputs["To Max"].default_value = 0.0
-    nt.links.new(sep.outputs["Z"], r2.inputs["Value"])
-    m1 = nt.nodes.new("ShaderNodeMath")
-    m1.operation = "MULTIPLY"
-    nt.links.new(r1.outputs["Result"], m1.inputs[0])
-    nt.links.new(r2.outputs["Result"], m1.inputs[1])
-    m2 = nt.nodes.new("ShaderNodeMath")
-    m2.operation = "MULTIPLY"
-    nt.links.new(m1.outputs["Value"], m2.inputs[0])
-    nt.links.new(ns.outputs["Fac"], m2.inputs[1])
-    m3 = nt.nodes.new("ShaderNodeMath")
-    m3.operation = "MULTIPLY"
-    m3.inputs[1].default_value = 0.42
-    nt.links.new(m2.outputs["Value"], m3.inputs[0])
-    inv_f = nt.nodes.new("ShaderNodeMath")
-    inv_f.operation = "SUBTRACT"
-    inv_f.inputs[0].default_value = 1.0
-    nt.links.new(lw.outputs["Facing"], inv_f.inputs[1])
-    m4 = nt.nodes.new("ShaderNodeMath")
-    m4.operation = "MULTIPLY"
-    nt.links.new(m3.outputs["Value"], m4.inputs[0])
-    nt.links.new(inv_f.outputs["Value"], m4.inputs[1])
-    nt.links.new(m4.outputs["Value"], mix.inputs["Fac"])
+    mix.inputs["Fac"].default_value = 0.24
     nt.links.new(tr.outputs["BSDF"], mix.inputs[1])
-    nt.links.new(em.outputs["Emission"], mix.inputs[2])
+    nt.links.new(bs.outputs["BSDF"], mix.inputs[2])
     nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
-    mats["water_plume"] = m
+    mats["snow"] = m
 
-    # 16. Ultra-delicate Translucent Shockwave Pressure Wave (NO thick opaque Saturn rings!)
-    m = bpy.data.materials.new("Mat_Shock_Ring")
+    # 18. Volumetric Converging Implosion Water-Mist Spray Curtain (f=456 — ZERO Tic-Tacs!)
+    m = bpy.data.materials.new("Mat_Spray_Vol")
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
-    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (0.38, 0.86, 1.0, 1.0)
-    em.inputs["Strength"].default_value = 2.8
-    mix = nt.nodes.new("ShaderNodeMixShader")
+    pv = nt.nodes.new("ShaderNodeVolumePrincipled")
+    pv.inputs["Color"].default_value = (0.42, 0.82, 0.96, 1.0)
+    pv.inputs["Anisotropy"].default_value = 0.45
     tc = nt.nodes.new("ShaderNodeTexCoord")
+    # Cylindrical radial distance in Object coords inside big domain box (0..3.6m)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(sep.outputs["Y"], comb.inputs["Y"])
+    nt.links.new(sep.outputs["Z"], comb.inputs["Z"])
+    rad = nt.nodes.new("ShaderNodeVectorMath")
+    rad.operation = "LENGTH"
+    nt.links.new(comb.outputs["Vector"], rad.inputs[0])
+    # Mask axially (|x| < 1.35m) AND radially (0.35 < r < 2.45m, fading softly to 0!)
+    absx = nt.nodes.new("ShaderNodeMath")
+    absx.operation = "ABSOLUTE"
+    nt.links.new(sep.outputs["X"], absx.inputs[0])
+    ax_m = nt.nodes.new("ShaderNodeMapRange")
+    ax_m.inputs["From Min"].default_value = 0.15
+    ax_m.inputs["From Max"].default_value = 1.45
+    ax_m.inputs["To Min"].default_value = 1.0
+    ax_m.inputs["To Max"].default_value = 0.0
+    nt.links.new(absx.outputs["Value"], ax_m.inputs["Value"])
+    r_in = nt.nodes.new("ShaderNodeMapRange")
+    r_in.inputs["From Min"].default_value = 0.25
+    r_in.inputs["From Max"].default_value = 0.85
+    nt.links.new(rad.outputs["Value"], r_in.inputs["Value"])
+    r_out = nt.nodes.new("ShaderNodeMapRange")
+    r_out.inputs["From Min"].default_value = 0.95
+    r_out.inputs["From Max"].default_value = 2.45
+    r_out.inputs["To Min"].default_value = 1.0
+    r_out.inputs["To Max"].default_value = 0.0
+    nt.links.new(rad.outputs["Value"], r_out.inputs["Value"])
+    # Stretch noise radially for rushing high-speed water curtain streaks!
     mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Location"].default_value = (-1.0, -1.0, 0.0)
-    mp.inputs["Scale"].default_value = (2.0, 2.0, 1.0)
-    nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+    mp.inputs["Scale"].default_value = (3.8, 1.3, 1.3)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    ns = nt.nodes.new("ShaderNodeTexNoise")
+    ns.inputs["Scale"].default_value = 2.8
+    ns.inputs["Detail"].default_value = 8.0
+    ns.inputs["Roughness"].default_value = 0.65
+    nt.links.new(mp.outputs["Vector"], ns.inputs["Vector"])
+    n_ramp = nt.nodes.new("ShaderNodeMapRange")
+    n_ramp.inputs["From Min"].default_value = 0.44
+    n_ramp.inputs["From Max"].default_value = 0.78
+    nt.links.new(ns.outputs["Fac"], n_ramp.inputs["Value"])
+    m1 = nt.nodes.new("ShaderNodeMath"); m1.operation = "MULTIPLY"
+    nt.links.new(ax_m.outputs["Result"], m1.inputs[0]); nt.links.new(r_in.outputs["Result"], m1.inputs[1])
+    m2 = nt.nodes.new("ShaderNodeMath"); m2.operation = "MULTIPLY"
+    nt.links.new(m1.outputs["Value"], m2.inputs[0]); nt.links.new(r_out.outputs["Result"], m2.inputs[1])
+    m3 = nt.nodes.new("ShaderNodeMath"); m3.operation = "MULTIPLY"
+    nt.links.new(m2.outputs["Value"], m3.inputs[0]); nt.links.new(n_ramp.outputs["Result"], m3.inputs[1])
+    m4 = nt.nodes.new("ShaderNodeMath"); m4.operation = "MULTIPLY"; m4.inputs[1].default_value = 1.65
+    nt.links.new(m3.outputs["Value"], m4.inputs[0])
+    nt.links.new(m4.outputs["Value"], pv.inputs["Density"])
+    # Subtle scatter glow so mist reads cleanly against deep teal water
+    pv.inputs["Emission Color"].default_value = (0.36, 0.78, 0.96, 1.0)
+    em_m = nt.nodes.new("ShaderNodeMath"); em_m.operation = "MULTIPLY"; em_m.inputs[1].default_value = 0.55
+    nt.links.new(m3.outputs["Value"], em_m.inputs[0])
+    nt.links.new(em_m.outputs["Value"], pv.inputs["Emission Strength"])
+    nt.links.new(pv.outputs["Volume"], out.inputs["Volume"])
+    mats["spray_vol"] = m
+
+    # 19. Unbounded Feathered Volumetric Adiabatic Plasma Flash (f=570 — ZERO hard oval edge!)
+    m = bpy.data.materials.new("Mat_Plasma_Unbounded")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    pv = nt.nodes.new("ShaderNodeVolumePrincipled")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    # Domain cube is 14x10x10m! Normalize Object coords to plasma ellipsoid (3.6, 2.2, 2.2) so density=0 well before boundary!
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0 / 3.6, 1.0 / 2.2, 1.0 / 2.2)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
     ln = nt.nodes.new("ShaderNodeVectorMath")
     ln.operation = "LENGTH"
     nt.links.new(mp.outputs["Vector"], ln.inputs[0])
-    # Razor-thin delicate ring at r=0.72 + whisper-faint inner harmonic at r=0.52
-    sub1 = nt.nodes.new("ShaderNodeMath")
-    sub1.operation = "SUBTRACT"
-    sub1.inputs[1].default_value = 0.72
-    nt.links.new(ln.outputs["Value"], sub1.inputs[0])
-    ab1 = nt.nodes.new("ShaderNodeMath")
-    ab1.operation = "ABSOLUTE"
-    nt.links.new(sub1.outputs["Value"], ab1.inputs[0])
-    rm1 = nt.nodes.new("ShaderNodeMapRange")
-    rm1.inputs["From Min"].default_value = 0.0
-    rm1.inputs["From Max"].default_value = 0.019
-    rm1.inputs["To Min"].default_value = 0.48
-    rm1.inputs["To Max"].default_value = 0.0
-    nt.links.new(ab1.outputs["Value"], rm1.inputs["Value"])
+    # Swirling 3D turbulence warps distance for organic wispy adiabatic filaments!
+    ns_w = nt.nodes.new("ShaderNodeTexNoise")
+    ns_w.inputs["Scale"].default_value = 1.65
+    ns_w.inputs["Detail"].default_value = 7.0
+    ns_w.inputs["Roughness"].default_value = 0.62
+    nt.links.new(tc.outputs["Object"], ns_w.inputs["Vector"])
+    nw_off = nt.nodes.new("ShaderNodeMapRange")
+    nw_off.inputs["From Min"].default_value = 0.0
+    nw_off.inputs["From Max"].default_value = 1.0
+    nw_off.inputs["To Min"].default_value = -0.22
+    nw_off.inputs["To Max"].default_value = 0.24
+    nt.links.new(ns_w.outputs["Fac"], nw_off.inputs["Value"])
+    d_add = nt.nodes.new("ShaderNodeMath"); d_add.operation = "ADD"
+    nt.links.new(ln.outputs["Value"], d_add.inputs[0]); nt.links.new(nw_off.outputs["Result"], d_add.inputs[1])
+    fall = nt.nodes.new("ShaderNodeMapRange")
+    fall.clamp = True
+    fall.inputs["From Min"].default_value = 0.0
+    fall.inputs["From Max"].default_value = 0.88
+    fall.inputs["To Min"].default_value = 1.0
+    fall.inputs["To Max"].default_value = 0.0
+    nt.links.new(d_add.outputs["Value"], fall.inputs["Value"])
+    pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 3.8
+    nt.links.new(fall.outputs["Result"], pw.inputs[0])
+    # Fine filament breakup
+    ns_f = nt.nodes.new("ShaderNodeTexNoise")
+    ns_f.inputs["Scale"].default_value = 3.8
+    ns_f.inputs["Detail"].default_value = 6.0
+    nt.links.new(tc.outputs["Object"], ns_f.inputs["Vector"])
+    nf_rm = nt.nodes.new("ShaderNodeMapRange")
+    nf_rm.inputs["From Min"].default_value = 0.25
+    nf_rm.inputs["From Max"].default_value = 0.82
+    nf_rm.inputs["To Min"].default_value = 0.28
+    nf_rm.inputs["To Max"].default_value = 1.45
+    nt.links.new(ns_f.outputs["Fac"], nf_rm.inputs["Value"])
+    em_raw = nt.nodes.new("ShaderNodeMath"); em_raw.operation = "MULTIPLY"
+    nt.links.new(pw.outputs["Value"], em_raw.inputs[0]); nt.links.new(nf_rm.outputs["Result"], em_raw.inputs[1])
+    em_str = nt.nodes.new("ShaderNodeMath"); em_str.operation = "MULTIPLY"; em_str.inputs[1].default_value = 165.0
+    nt.links.new(em_raw.outputs["Value"], em_str.inputs[0])
+    # Temperature gradient: hot blue-white core (9200K) -> molten amber filaments (1900K)!
+    bb = nt.nodes.new("ShaderNodeBlackbody")
+    t_rm = nt.nodes.new("ShaderNodeMapRange")
+    t_rm.inputs["From Min"].default_value = 0.0
+    t_rm.inputs["From Max"].default_value = 0.92
+    t_rm.inputs["To Min"].default_value = 1750.0
+    t_rm.inputs["To Max"].default_value = 9200.0
+    nt.links.new(fall.outputs["Result"], t_rm.inputs["Value"])
+    nt.links.new(t_rm.outputs["Result"], bb.inputs["Temperature"])
+    nt.links.new(bb.outputs["Color"], pv.inputs["Emission Color"])
+    nt.links.new(em_str.outputs["Value"], pv.inputs["Emission Strength"])
+    # Slight deep-teal smoke absorption around outer wispy halo
+    dn = nt.nodes.new("ShaderNodeMath"); dn.operation = "MULTIPLY"; dn.inputs[1].default_value = 0.35
+    nt.links.new(pw.outputs["Value"], dn.inputs[0])
+    nt.links.new(dn.outputs["Value"], pv.inputs["Density"])
+    pv.inputs["Color"].default_value = (0.12, 0.34, 0.45, 1.0)
+    nt.links.new(pv.outputs["Volume"], out.inputs["Volume"])
+    mats["plasma_vol"] = m
 
-    sub2 = nt.nodes.new("ShaderNodeMath")
-    sub2.operation = "SUBTRACT"
-    sub2.inputs[1].default_value = 0.52
-    nt.links.new(ln.outputs["Value"], sub2.inputs[0])
-    ab2 = nt.nodes.new("ShaderNodeMath")
-    ab2.operation = "ABSOLUTE"
-    nt.links.new(sub2.outputs["Value"], ab2.inputs[0])
-    rm2 = nt.nodes.new("ShaderNodeMapRange")
-    rm2.inputs["From Min"].default_value = 0.0
-    rm2.inputs["From Max"].default_value = 0.015
-    rm2.inputs["To Min"].default_value = 0.18
-    rm2.inputs["To Max"].default_value = 0.0
-    nt.links.new(ab2.outputs["Value"], rm2.inputs["Value"])
+    # 20. Turbulent Cavitation Vapor Cavity (f=624 — ZERO glass marble / white donut!)
+    m = bpy.data.materials.new("Mat_Cav_Vapor")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    pv = nt.nodes.new("ShaderNodeVolumePrincipled")
+    pv.inputs["Color"].default_value = (0.58, 0.86, 0.94, 1.0)
+    pv.inputs["Anisotropy"].default_value = 0.35
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    ln = nt.nodes.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"
+    nt.links.new(tc.outputs["Object"], ln.inputs[0])
+    ns = nt.nodes.new("ShaderNodeTexNoise")
+    ns.inputs["Scale"].default_value = 3.2; ns.inputs["Detail"].default_value = 8.0; ns.inputs["Roughness"].default_value = 0.65
+    nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
+    no = nt.nodes.new("ShaderNodeMapRange"); no.inputs["To Min"].default_value = -0.35; no.inputs["To Max"].default_value = 0.35
+    nt.links.new(ns.outputs["Fac"], no.inputs["Value"])
+    da = nt.nodes.new("ShaderNodeMath"); da.operation = "ADD"
+    nt.links.new(ln.outputs["Value"], da.inputs[0]); nt.links.new(no.outputs["Result"], da.inputs[1])
+    rm = nt.nodes.new("ShaderNodeMapRange"); rm.clamp = True; rm.inputs["From Min"].default_value = 0.0; rm.inputs["From Max"].default_value = 1.35; rm.inputs["To Min"].default_value = 1.0; rm.inputs["To Max"].default_value = 0.0
+    nt.links.new(da.outputs["Value"], rm.inputs["Value"])
+    dn = nt.nodes.new("ShaderNodeMath"); dn.operation = "MULTIPLY"; dn.inputs[1].default_value = 2.8
+    nt.links.new(rm.outputs["Result"], dn.inputs[0])
+    nt.links.new(dn.outputs["Value"], pv.inputs["Density"])
+    # Subtle cooling amber-pearl internal vapor glow (no stark white eyeball!)
+    bb = nt.nodes.new("ShaderNodeBlackbody")
+    t_rm = nt.nodes.new("ShaderNodeMapRange"); t_rm.inputs["To Min"].default_value = 4200.0; t_rm.inputs["To Max"].default_value = 2400.0
+    nt.links.new(rm.outputs["Result"], t_rm.inputs["Value"])
+    nt.links.new(t_rm.outputs["Result"], bb.inputs["Temperature"])
+    nt.links.new(bb.outputs["Color"], pv.inputs["Emission Color"])
+    em_p = nt.nodes.new("ShaderNodeMath"); em_p.operation = "POWER"; em_p.inputs[1].default_value = 3.2
+    nt.links.new(rm.outputs["Result"], em_p.inputs[0])
+    em_s = nt.nodes.new("ShaderNodeMath"); em_s.operation = "MULTIPLY"; em_s.inputs[1].default_value = 2.4
+    nt.links.new(em_p.outputs["Value"], em_s.inputs[0])
+    nt.links.new(em_s.outputs["Value"], pv.inputs["Emission Strength"])
+    nt.links.new(pv.outputs["Volume"], out.inputs["Volume"])
+    mats["cav_vapor"] = m
 
-    add = nt.nodes.new("ShaderNodeMath")
-    add.operation = "ADD"
-    add.use_clamp = True
-    nt.links.new(rm1.outputs["Result"], add.inputs[0])
-    nt.links.new(rm2.outputs["Result"], add.inputs[1])
-    nt.links.new(add.outputs["Value"], mix.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], mix.inputs[1])
-    nt.links.new(em.outputs["Emission"], mix.inputs[2])
-    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
-    mats["shock_ring"] = m
+    # 21. Feathered Volumetric Shockwave Pressure Shell (NO rigid Saturn torus rings!)
+    m = bpy.data.materials.new("Mat_Shock_Shell")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    pv = nt.nodes.new("ShaderNodeVolumePrincipled")
+    pv.inputs["Color"].default_value = (0.30, 0.78, 0.94, 1.0)
+    pv.inputs["Emission Color"].default_value = (0.28, 0.76, 0.96, 1.0)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0, 1.0, 1.25)  # slightly flattened oblate shockwave!
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    ln = nt.nodes.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"
+    nt.links.new(mp.outputs["Vector"], ln.inputs[0])
+    sub = nt.nodes.new("ShaderNodeMath"); sub.operation = "SUBTRACT"; sub.inputs[1].default_value = 2.45
+    nt.links.new(ln.outputs["Value"], sub.inputs[0])
+    ab = nt.nodes.new("ShaderNodeMath"); ab.operation = "ABSOLUTE"
+    nt.links.new(sub.outputs["Value"], ab.inputs[0])
+    shell = nt.nodes.new("ShaderNodeMapRange"); shell.clamp = True; shell.inputs["From Min"].default_value = 0.0; shell.inputs["From Max"].default_value = 0.42; shell.inputs["To Min"].default_value = 1.0; shell.inputs["To Max"].default_value = 0.0
+    nt.links.new(ab.outputs["Value"], shell.inputs["Value"])
+    pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 2.4
+    nt.links.new(shell.outputs["Result"], pw.inputs[0])
+    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value = 2.4; ns.inputs["Detail"].default_value = 5.0
+    nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
+    mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
+    nt.links.new(pw.outputs["Value"], mul.inputs[0]); nt.links.new(ns.outputs["Fac"], mul.inputs[1])
+    dn = nt.nodes.new("ShaderNodeMath"); dn.operation = "MULTIPLY"; dn.inputs[1].default_value = 0.24
+    nt.links.new(mul.outputs["Value"], dn.inputs[0])
+    em_s = nt.nodes.new("ShaderNodeMath"); em_s.operation = "MULTIPLY"; em_s.inputs[1].default_value = 0.85
+    nt.links.new(mul.outputs["Value"], em_s.inputs[0])
+    nt.links.new(dn.outputs["Value"], pv.inputs["Density"])
+    nt.links.new(em_s.outputs["Value"], pv.inputs["Emission Strength"])
+    nt.links.new(pv.outputs["Volume"], out.inputs["Volume"])
+    mats["shock_shell"] = m
 
-    # 17. Diegetic Sleek Emissive Rings / Arrows / Labels
-    def make_emissive(name, rgba, strength):
+    # 22. Sleek Translucent Diegetic Overlays (chevrons, thin hairline clock arcs, labels)
+    def make_trans_em(name, rgb, strength, alpha):
         mm = bpy.data.materials.new(name)
         mm.use_nodes = True
-        bb = mm.node_tree.nodes["Principled BSDF"]
-        bb.inputs["Base Color"].default_value = rgba
-        bb.inputs["Emission Color"].default_value = rgba
-        bb.inputs["Emission Strength"].default_value = strength
-        bb.inputs["Roughness"].default_value = 0.20
+        nt = mm.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = (*rgb, 1.0)
+        em.inputs["Strength"].default_value = strength
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        mix.inputs["Fac"].default_value = alpha
+        nt.links.new(tr.outputs["BSDF"], mix.inputs[1])
+        nt.links.new(em.outputs["Emission"], mix.inputs[2])
+        nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
         return mm
 
-    mats["ring_green"] = make_emissive("Mat_Ring_Green", (0.04, 0.96, 0.42, 1.0), 4.5)
-    mats["ring_cyan"] = make_emissive("Mat_Ring_Cyan", (0.14, 0.84, 1.0, 1.0), 4.2)
-    mats["ring_red"] = make_emissive("Mat_Ring_Red", (1.0, 0.14, 0.10, 1.0), 5.0)
-    mats["ring_white"] = make_emissive("Mat_Ring_White", (1.0, 1.0, 1.0, 1.0), 4.5)
-    mats["arrow_blue"] = make_emissive("Mat_Arrow_Blue", (0.12, 0.78, 1.0, 1.0), 4.0)
-    mats["snow"] = make_emissive("Mat_Snow", (0.72, 0.90, 1.0, 1.0), 1.6)
+    mats["ring_green"] = make_trans_em("Mat_Ring_Green", (0.04, 0.94, 0.42), 3.6, 0.88)
+    mats["ring_cyan"] = make_trans_em("Mat_Ring_Cyan", (0.14, 0.84, 1.0), 3.4, 0.85)
+    mats["ring_red"] = make_trans_em("Mat_Ring_Red", (1.0, 0.16, 0.10), 3.6, 0.90)
+    mats["arc_white_hair"] = make_trans_em("Mat_Arc_White_Hair", (0.86, 0.94, 1.0), 1.9, 0.65)
+    mats["chev_blue"] = make_trans_em("Mat_Chev_Blue", (0.18, 0.82, 1.0), 2.8, 0.72)
 
-    def make_label_mat(name, png_name, strength=2.4):
+    def make_label_mat(name, png_name, strength=2.2):
         mm = bpy.data.materials.new(name)
         mm.use_nodes = True
         nt = mm.node_tree
@@ -673,74 +844,15 @@ def build_materials(tex_dir, ph_dir):
         return mm
 
     mats["lbl_depth"] = make_label_mat("Mat_Lbl_Depth", "lbl_depth_3400.png", 2.2)
-    mats["lbl_psi"] = make_label_mat("Mat_Lbl_PSI", "lbl_psi_380.png", 2.2)
-    mats["lbl_40ms"] = make_label_mat("Mat_Lbl_40ms", "lbl_40ms.png", 2.6)
-    mats["lbl_blink"] = make_label_mat("Mat_Lbl_Blink", "lbl_blink.png", 2.4)
-
-    # 18. Real Cycles Volumetric Adiabatic Plasma Flash (NO sharp sphere border!)
-    def make_plasma_vol(name, temp_min, temp_max, peak_em, fall_pow, scale_noise):
-        mm = bpy.data.materials.new(name)
-        mm.use_nodes = True
-        nt = mm.node_tree
-        nt.nodes.clear()
-        out = nt.nodes.new("ShaderNodeOutputMaterial")
-        pv = nt.nodes.new("ShaderNodeVolumePrincipled")
-        pv.inputs["Density"].default_value = 0.0  # emission-driven clean luminous plasma!
-        tc = nt.nodes.new("ShaderNodeTexCoord")
-        mp = nt.nodes.new("ShaderNodeMapping")
-        mp.inputs["Location"].default_value = (-1.0, -1.0, -1.0)
-        mp.inputs["Scale"].default_value = (2.0, 2.0, 2.0)
-        nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
-        ln = nt.nodes.new("ShaderNodeVectorMath")
-        ln.operation = "LENGTH"
-        nt.links.new(mp.outputs["Vector"], ln.inputs[0])
-        rm = nt.nodes.new("ShaderNodeMapRange")
-        rm.inputs["From Min"].default_value = 0.0
-        rm.inputs["From Max"].default_value = 0.96
-        rm.inputs["To Min"].default_value = 1.0
-        rm.inputs["To Max"].default_value = 0.0
-        nt.links.new(ln.outputs["Value"], rm.inputs["Value"])
-        pw = nt.nodes.new("ShaderNodeMath")
-        pw.operation = "POWER"
-        pw.inputs[1].default_value = fall_pow
-        nt.links.new(rm.outputs["Result"], pw.inputs[0])
-        ns = nt.nodes.new("ShaderNodeTexNoise")
-        ns.inputs["Scale"].default_value = scale_noise
-        ns.inputs["Detail"].default_value = 6.0
-        nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
-        n_rm = nt.nodes.new("ShaderNodeMapRange")
-        n_rm.inputs["From Min"].default_value = 0.25
-        n_rm.inputs["From Max"].default_value = 0.85
-        n_rm.inputs["To Min"].default_value = 0.35
-        n_rm.inputs["To Max"].default_value = 1.35
-        nt.links.new(ns.outputs["Fac"], n_rm.inputs["Value"])
-        mul = nt.nodes.new("ShaderNodeMath")
-        mul.operation = "MULTIPLY"
-        nt.links.new(pw.outputs["Value"], mul.inputs[0])
-        nt.links.new(n_rm.outputs["Result"], mul.inputs[1])
-        mul2 = nt.nodes.new("ShaderNodeMath")
-        mul2.operation = "MULTIPLY"
-        mul2.inputs[1].default_value = peak_em
-        nt.links.new(mul.outputs["Value"], mul2.inputs[0])
-        bb = nt.nodes.new("ShaderNodeBlackbody")
-        t_rm = nt.nodes.new("ShaderNodeMapRange")
-        t_rm.inputs["To Min"].default_value = temp_min
-        t_rm.inputs["To Max"].default_value = temp_max
-        nt.links.new(rm.outputs["Result"], t_rm.inputs["Value"])
-        nt.links.new(t_rm.outputs["Result"], bb.inputs["Temperature"])
-        nt.links.new(bb.outputs["Color"], pv.inputs["Emission Color"])
-        nt.links.new(mul2.outputs["Value"], pv.inputs["Emission Strength"])
-        nt.links.new(pv.outputs["Volume"], out.inputs["Volume"])
-        return mm
-
-    mats["flash_core"] = make_plasma_vol("Mat_Flash_Core", 3800.0, 7600.0, 235.0, 3.0, 4.2)
-    mats["flash_corona"] = make_plasma_vol("Mat_Flash_Corona", 1500.0, 3000.0, 28.0, 3.8, 3.1)
+    mats["lbl_psi"] = make_label_mat("Mat_Lbl_PSI", "lbl_psi_380.png", 2.1)
+    mats["lbl_40ms"] = make_label_mat("Mat_Lbl_40ms", "lbl_40ms.png", 2.4)
+    mats["lbl_blink"] = make_label_mat("Mat_Lbl_Blink", "lbl_blink.png", 2.1)
 
     return mats
 
 
 # ---------------------------------------------------------------------------
-# PARAMETRIC HULL, ENDCAPS, BOLTS, RIBS, SHARDS & CRACK
+# HIGH-SEG PARAMETRIC GEOMETRY (fixed UV mapping!)
 # ---------------------------------------------------------------------------
 def make_hull_shell(name, r, x_min, x_max, t_min, t_max, seg_x, seg_t, mat, col, inward=False):
     bm = bmesh.new()
@@ -748,6 +860,7 @@ def make_hull_shell(name, r, x_min, x_max, t_min, t_max, seg_x, seg_t, mat, col,
     cols = seg_t + 1
     verts = []
     base_xt = []
+    vert_xt = {}
     for ix in range(seg_x + 1):
         x = lerp(x_min, x_max, ix / seg_x)
         for it in range(cols):
@@ -755,6 +868,8 @@ def make_hull_shell(name, r, x_min, x_max, t_min, t_max, seg_x, seg_t, mat, col,
             v = bm.verts.new((x, -math.cos(th) * r, math.sin(th) * r))
             verts.append(v)
             base_xt.append((x, th))
+            vert_xt[v] = (x, th)
+    bm.verts.index_update()
     bm.verts.ensure_lookup_table()
     for ix in range(seg_x):
         for it in range(seg_t):
@@ -765,11 +880,9 @@ def make_hull_shell(name, r, x_min, x_max, t_min, t_max, seg_x, seg_t, mat, col,
             quad = (verts[a], verts[b], verts[d], verts[c]) if inward else (verts[a], verts[c], verts[d], verts[b])
             f = bm.faces.new(quad)
             for loop in f.loops:
-                idx = loop.vert.index
-                x0, th0 = base_xt[idx]
+                x0, th0 = vert_xt[loop.vert]
                 loop[uv_layer].uv = ((x0 + HULL_HALF) / HULL_L, th0 / (2.0 * math.pi))
 
-    # Enforce radial normal direction explicitly
     bm.faces.ensure_lookup_table()
     for f in bm.faces:
         c = f.calc_center_median()
@@ -787,7 +900,6 @@ def make_hull_shell(name, r, x_min, x_max, t_min, t_max, seg_x, seg_t, mat, col,
     obj.data.materials.append(mat)
     link_obj(obj, col)
 
-    # Add exact non-linear Shape Keys (Basis -> Mid=0.41 -> Full=1.0)
     obj.shape_key_add(name="Basis", from_mix=False)
     for sk_name, amt in (("Buckle_Mid", 0.41), ("Buckle_Full", 1.00)):
         sk = obj.shape_key_add(name=sk_name, from_mix=False)
@@ -861,20 +973,13 @@ def make_cut_edge_long(name, th, x_min, x_max, seg_x, mat, col):
 
 
 def make_lathe_x(name, profile_xr, segs, mat, col, close_loop=True):
-    """Revolve profile [(x, r), ...] around the X axis."""
     bm = bmesh.new()
     rings = []
     for px, pr in profile_xr:
-        ring = []
-        for s in range(segs):
-            a = (s / segs) * 2.0 * math.pi
-            ring.append(bm.verts.new((px, math.cos(a) * pr, math.sin(a) * pr)))
-        rings.append(ring)
+        rings.append([bm.verts.new((px, math.cos((s / segs) * 2 * math.pi) * pr, math.sin((s / segs) * 2 * math.pi) * pr)) for s in range(segs)])
     n_p = len(rings)
-    last = n_p if close_loop else n_p - 1
-    for i in range(last):
-        r0 = rings[i]
-        r1 = rings[(i + 1) % n_p]
+    for i in range(n_p if close_loop else n_p - 1):
+        r0, r1 = rings[i], rings[(i + 1) % n_p]
         for s in range(segs):
             s1 = (s + 1) % segs
             bm.faces.new((r0[s], r1[s], r1[s1], r0[s1]))
@@ -885,8 +990,7 @@ def make_lathe_x(name, profile_xr, segs, mat, col, close_loop=True):
     set_smooth(mesh, True)
     obj = bpy.data.objects.new(name, mesh)
     obj.data.materials.append(mat)
-    link_obj(obj, col)
-    return obj
+    return link_obj(obj, col)
 
 
 def make_hex_bolt_mesh(name, radius=0.032, height=0.036, mat=None):
@@ -906,20 +1010,12 @@ def make_hex_bolt_mesh(name, radius=0.032, height=0.036, mat=None):
 
 def make_t_rib(name, rx, mat, col):
     prof = [
-        (rx - 0.048, 0.904),
-        (rx + 0.048, 0.904),
-        (rx + 0.048, 0.874),
-        (rx + 0.016, 0.874),
-        (rx + 0.016, 0.798),
-        (rx + 0.038, 0.798),
-        (rx + 0.038, 0.770),
-        (rx - 0.038, 0.770),
-        (rx - 0.038, 0.798),
-        (rx - 0.016, 0.798),
-        (rx - 0.016, 0.874),
-        (rx - 0.048, 0.874),
+        (rx - 0.048, 0.904), (rx + 0.048, 0.904), (rx + 0.048, 0.874),
+        (rx + 0.016, 0.874), (rx + 0.016, 0.798), (rx + 0.038, 0.798),
+        (rx + 0.038, 0.770), (rx - 0.038, 0.770), (rx - 0.038, 0.798),
+        (rx - 0.016, 0.798), (rx - 0.016, 0.874), (rx - 0.048, 0.874),
     ]
-    obj = make_lathe_x(name, prof, 64, mat, col, close_loop=True)
+    obj = make_lathe_x(name, prof, 96, mat, col, close_loop=True)
     orig = [v.co.copy() for v in obj.data.vertices]
     obj.shape_key_add(name="Basis", from_mix=False)
     for sk_name, amt in (("Buckle_Mid", 0.41), ("Buckle_Full", 1.00)):
@@ -935,26 +1031,16 @@ def make_t_rib(name, rx, mat, col):
 
 
 def make_weld_bead(name, x_pos, radius, col, mat):
-    """Micro-rippled machined weld bead collar circling dome-to-flange seam."""
     bm = bmesh.new()
-    segs = 128
-    tube = 12
+    segs, tube = 160, 12
     rings = []
     for i in range(segs):
         a = (i / segs) * 2.0 * math.pi
-        rip = 1.0 + 0.14 * math.sin(i * 1.9) + 0.08 * math.cos(i * 4.3)
+        rip = 1.0 + 0.14 * math.sin(i * 2.3) + 0.08 * math.cos(i * 5.1)
         tr = 0.012 * rip
-        cy, cz = math.cos(a) * radius, math.sin(a) * radius
-        ring = []
-        for j in range(tube):
-            b = (j / tube) * 2.0 * math.pi
-            px = x_pos + math.cos(b) * tr * 1.15
-            pr = radius + math.sin(b) * tr
-            ring.append(bm.verts.new((px, math.cos(a) * pr, math.sin(a) * pr)))
-        rings.append(ring)
+        rings.append([bm.verts.new((x_pos + math.cos((j / tube) * 2 * math.pi) * tr * 1.15, math.cos(a) * (radius + math.sin((j / tube) * 2 * math.pi) * tr), math.sin(a) * (radius + math.sin((j / tube) * 2 * math.pi) * tr))) for j in range(tube)])
     for i in range(segs):
-        r0 = rings[i]
-        r1 = rings[(i + 1) % segs]
+        r0, r1 = rings[i], rings[(i + 1) % segs]
         for j in range(tube):
             j1 = (j + 1) % tube
             bm.faces.new((r0[j], r1[j], r1[j1], r0[j1]))
@@ -969,13 +1055,8 @@ def make_weld_bead(name, x_pos, radius, col, mat):
 
 
 def make_lug(name, x_pos, col, mat):
-    bm = bmesh.new()
-    # Extruded beveled pad-eye plate with bore hole
-    segs = 24
-    outer = [(-0.15, 0.0), (0.15, 0.0)]
-    for i in range(segs + 1):
-        a = (i / segs) * math.pi
-        outer.append((math.cos(a) * 0.135, 0.22 + math.sin(a) * 0.135))
+    segs = 28
+    outer = [(-0.15, 0.0), (0.15, 0.0)] + [(math.cos((i / segs) * math.pi) * 0.135, 0.22 + math.sin((i / segs) * math.pi) * 0.135) for i in range(segs + 1)]
     inner = [(math.cos((i / segs) * 2 * math.pi) * 0.056, 0.22 + math.sin((i / segs) * 2 * math.pi) * 0.056) for i in range(segs)]
     curve = bpy.data.curves.new(name + "_c", "CURVE")
     curve.dimensions = "2D"
@@ -983,51 +1064,64 @@ def make_lug(name, x_pos, col, mat):
     curve.extrude = 0.028
     curve.bevel_depth = 0.009
     curve.bevel_resolution = 3
-    sp = curve.splines.new("POLY")
-    sp.points.add(len(outer) - 1)
-    for i, (px, py) in enumerate(outer):
-        sp.points[i].co = (px, py, 0.0, 1.0)
-    sp.use_cyclic_u = True
-    sp2 = curve.splines.new("POLY")
-    sp2.points.add(len(inner) - 1)
-    for i, (px, py) in enumerate(inner):
-        sp2.points[i].co = (px, py, 0.0, 1.0)
-    sp2.use_cyclic_u = True
+    for pts in (outer, inner):
+        sp = curve.splines.new("POLY")
+        sp.points.add(len(pts) - 1)
+        for i, (px, py) in enumerate(pts):
+            sp.points[i].co = (px, py, 0.0, 1.0)
+        sp.use_cyclic_u = True
     obj = bpy.data.objects.new(name, curve)
     obj.location = (x_pos, 0.0, 1.01)
     obj.rotation_euler = (math.pi * 0.5, 0.0, 0.0)
     obj.data.materials.append(mat)
+    return link_obj(obj, col)
+
+
+def make_physical_fissure(name, pts_xtr, width, depth, mat_void, mat_ember, col):
+    """Carved recessed jagged composite fissure (dark void channel + beveled lips + deep internal ember!)."""
+    bm = bmesh.new()
+    rows = []
+    n = len(pts_xtr)
+    for i, (x, th, r) in enumerate(pts_xtr):
+        u = i / max(1, n - 1)
+        w = width * (0.20 + 0.80 * math.sin(u * math.pi))
+        d = depth * (0.25 + 0.75 * math.sin(u * math.pi))
+        rad = Vector((0.0, -math.cos(th), math.sin(th)))
+        c_top = Vector((x, rad.y * (r + 0.003), rad.z * (r + 0.003)))
+        c_bot = Vector((x, rad.y * (r - d), rad.z * (r - d)))
+        v0 = bm.verts.new(c_top + Vector((-w * 1.15, 0.0, 0.0)))
+        v1 = bm.verts.new(c_top + Vector((-w * 0.52, 0.0, 0.0)))
+        v2 = bm.verts.new(c_bot + Vector((-w * 0.16, 0.0, 0.0)))
+        v3 = bm.verts.new(c_bot + Vector((w * 0.16, 0.0, 0.0)))
+        v4 = bm.verts.new(c_top + Vector((w * 0.52, 0.0, 0.0)))
+        v5 = bm.verts.new(c_top + Vector((w * 1.15, 0.0, 0.0)))
+        rows.append((v0, v1, v2, v3, v4, v5))
+    for i in range(n - 1):
+        a, b = rows[i], rows[i + 1]
+        for k in range(5):
+            f = bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+            f.material_index = 1 if k == 2 else 0  # deep recessed inner slot glows faintly!
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
     bm.free()
+    set_smooth(mesh, False)
+    obj = bpy.data.objects.new(name, mesh)
+    obj.data.materials.append(mat_void)
+    obj.data.materials.append(mat_ember)
     return link_obj(obj, col)
 
 
-def make_crack_branch(name, pts_xt, rad_base, rad_tip, mat, col):
-    """Tapered jagged razor-sharp fracture curve seated flush on carbon collar edge."""
-    curve = bpy.data.curves.new(name + "_crv", "CURVE")
-    curve.dimensions = "3D"
-    curve.bevel_depth = rad_base
-    curve.bevel_resolution = 3
-    sp = curve.splines.new("POLY")
-    sp.points.add(len(pts_xt) - 1)
-    n = max(1, len(pts_xt) - 1)
-    for i, (x, th, r) in enumerate(pts_xt):
-        u = i / n
-        taper = math.sin(u * math.pi) * 0.85 + 0.15 if rad_tip == rad_base else (1.0 - u) * 0.85 + 0.15
-        sp.points[i].co = (x, -math.cos(th) * r, math.sin(th) * r, 1.0)
-        sp.points[i].radius = taper
-    obj = bpy.data.objects.new(name, curve)
-    obj.data.materials.append(mat)
-    return link_obj(obj, col)
-
-
-def make_curved_shard(name, seed, arc_len, width, thick, mat_outer, mat_edge, col):
-    """Thick curved jagged torn carbon-fiber composite shell arc (dual-material!)."""
+def make_carbon_laminate_plate(name, seed, arc_len, width, thick, mat_cf, mat_edge, col):
+    """Sleek thin curved matte carbon-fiber laminate plate/strip (NO crumpled foil rocks!)."""
     rng = random.Random(seed * 997)
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
-    su, sv = 6, 5
+    su, sv = 4, 6
     r_mid = 0.96
     top_v, bot_v = [], []
+    # Long narrow aerodynamic strip vs curved laminate plate
+    twist = rng.uniform(-0.18, 0.18)
     for side in (0, 1):
         rad = r_mid + (thick * 0.5 if side == 0 else -thick * 0.5)
         grid = []
@@ -1036,13 +1130,14 @@ def make_curved_shard(name, seed, arc_len, width, thick, mat_outer, mat_edge, co
             row = []
             for iv in range(sv + 1):
                 v = iv / sv - 0.5
-                edge = (iu in (0, su) or iv in (0, sv))
-                jx = (rng.uniform(-0.5, 0.5) * width * 0.45) if edge else 0.0
-                jt = (rng.uniform(-0.5, 0.5) * arc_len * 0.52) if edge else 0.0
+                # Jagged torn edges ONLY at the 2 short ends!
+                jt = rng.uniform(-0.18, 0.18) * arc_len if iu in (0, su) else 0.0
+                jx = rng.uniform(-0.16, 0.16) * width if iv in (0, sv) else 0.0
                 x = u * width + jx
-                th = v * arc_len + jt
-                curl = (u * u + v * v) * rng.uniform(0.18, 0.36)
-                co = (x, math.cos(th) * rad - r_mid - curl, math.sin(th) * rad)
+                th = v * arc_len + jt + u * twist
+                # Subtle natural cylindrical bend (zero origami crumple!)
+                bend = (u * u) * rng.uniform(-0.04, 0.08)
+                co = (x, math.cos(th) * rad - r_mid + bend, math.sin(th) * rad)
                 row.append(bm.verts.new(co))
             grid.append(row)
         if side == 0:
@@ -1055,10 +1150,11 @@ def make_curved_shard(name, seed, arc_len, width, thick, mat_outer, mat_edge, co
             f0 = bm.faces.new((top_v[iu][iv], top_v[iu + 1][iv], top_v[iu + 1][iv + 1], top_v[iu][iv + 1]))
             f0.material_index = 0
             for lp in f0.loops:
-                lp[uv_layer].uv = (iu / su, iv / sv)
+                lp[uv_layer].uv = (iu / su * 0.45, iv / sv * 0.45)
             f1 = bm.faces.new((bot_v[iu][iv], bot_v[iu][iv + 1], bot_v[iu + 1][iv + 1], bot_v[iu + 1][iv]))
-            f1.material_index = 1  # pale frayed composite inner side!
-    # Perimeter jagged thickness edges
+            f1.material_index = 0  # black matte woven carbon on BOTH sides!
+            for lp in f1.loops:
+                lp[uv_layer].uv = (iu / su * 0.45, iv / sv * 0.45)
     for iu in range(su):
         for iv_e in (0, sv):
             f = bm.faces.new((top_v[iu][iv_e], bot_v[iu][iv_e], bot_v[iu + 1][iv_e], top_v[iu + 1][iv_e]))
@@ -1072,10 +1168,40 @@ def make_curved_shard(name, seed, arc_len, width, thick, mat_outer, mat_edge, co
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
+    set_smooth(mesh, True)
+    obj = bpy.data.objects.new(name, mesh)
+    obj.data.materials.append(mat_cf)
+    obj.data.materials.append(mat_edge)
+    return link_obj(obj, col)
+
+
+def make_chevron_vector(name, mat, col):
+    """Sleek thin tapered translucent hydro-pressure chevron stack (replaces cartoon sticks!)."""
+    bm = bmesh.new()
+    for k in range(3):
+        z0 = k * 0.165
+        w = 0.088 - k * 0.012
+        h = 0.095
+        th = 0.008
+        # Clean slender V-chevron blade pointing straight toward -Z (inward toward hull!)
+        pts = [
+            (-w, 0, z0 + h), (0, 0, z0), (w, 0, z0 + h),
+            (w * 0.72, 0, z0 + h), (0, 0, z0 + h * 0.34), (-w * 0.72, 0, z0 + h),
+        ]
+        vs_f = [bm.verts.new((px, -th * 0.5, pz)) for px, _, pz in pts]
+        vs_b = [bm.verts.new((px, th * 0.5, pz)) for px, _, pz in pts]
+        bm.faces.new(vs_f)
+        bm.faces.new(list(reversed(vs_b)))
+        for i in range(len(pts)):
+            j = (i + 1) % len(pts)
+            bm.faces.new((vs_f[i], vs_f[j], vs_b[j], vs_b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
     set_smooth(mesh, False)
     obj = bpy.data.objects.new(name, mesh)
-    obj.data.materials.append(mat_outer)
-    obj.data.materials.append(mat_edge)
+    obj.data.materials.append(mat)
     return link_obj(obj, col)
 
 
@@ -1087,22 +1213,14 @@ def make_label_arc(name, tex_mat, width, height, radius, col, flat=False):
     pairs = []
     for i in range(segs + 1):
         u = i / segs
-        if flat:
-            x = (u - 0.5) * width
-            y = 0.0
-        else:
-            ang = (u - 0.5) * span
-            x = math.sin(ang) * radius
-            y = -(math.cos(ang) * radius - radius)
-        vb = bm.verts.new((x, y, -height * 0.5))
-        vt = bm.verts.new((x, y, height * 0.5))
-        pairs.append((vb, vt, u))
+        x = (u - 0.5) * width if flat else math.sin((u - 0.5) * span) * radius
+        y = 0.0 if flat else -(math.cos((u - 0.5) * span) * radius - radius)
+        pairs.append((bm.verts.new((x, y, -height * 0.5)), bm.verts.new((x, y, height * 0.5)), u))
     for i in range(segs):
         b0, t0, u0 = pairs[i]
         b1, t1, u1 = pairs[i + 1]
         f = bm.faces.new((b0, b1, t1, t0))
-        uvs = [(u0, 0.0), (u1, 0.0), (u1, 1.0), (u0, 1.0)]
-        for lp, uv in zip(f.loops, uvs):
+        for lp, uv in zip(f.loops, ((u0, 0.0), (u1, 0.0), (u1, 1.0), (u0, 1.0))):
             lp[uv_layer].uv = uv
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
@@ -1114,7 +1232,7 @@ def make_label_arc(name, tex_mat, width, height, radius, col, flat=False):
 
 
 # ---------------------------------------------------------------------------
-# BUILD FULL ANIMATED SCENE
+# BUILD FULL ANIMATED SCENE (RUN #3)
 # ---------------------------------------------------------------------------
 def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     os.makedirs(out_dir, exist_ok=True)
@@ -1127,7 +1245,6 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     scene.frame_start = 0
     scene.frame_end = 719
 
-    # Color Management: AgX - Punchy (cinematic contrast!)
     scene.view_settings.view_transform = "AgX"
     try:
         scene.view_settings.look = "AgX - Punchy"
@@ -1135,8 +1252,8 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
         scene.view_settings.look = "None"
     scene.view_settings.exposure = 0.0
 
-    # ---- PITCH-DARK ABYSSAL WORLD (#010307 -> #040F1A, pure velvety DhP0sJ3Bmkz 10:1 contrast — ZERO mist box seam!) ----
-    world = bpy.data.worlds.new("AbyssalWorld")
+    # ---- DEEP-ABYSS TEAL GRADIENT WORLD (#03131C zenith -> #010408 nadir + soft overhead glow cone!) ----
+    world = bpy.data.worlds.new("DeepAbyssWorld")
     scene.world = world
     world.use_nodes = True
     wnt = world.node_tree
@@ -1146,23 +1263,46 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     tc = wnt.nodes.new("ShaderNodeTexCoord")
     sep = wnt.nodes.new("ShaderNodeSeparateXYZ")
     wnt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+    mr_z = wnt.nodes.new("ShaderNodeMapRange")
+    mr_z.clamp = True
+    mr_z.inputs["From Min"].default_value = -0.60
+    mr_z.inputs["From Max"].default_value = 0.65
+    wnt.links.new(sep.outputs["Z"], mr_z.inputs["Value"])
     ramp = wnt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.001, 0.003, 0.006, 1.0)
-    el_mid = ramp.color_ramp.elements.new(0.55)
-    el_mid.color = (0.002, 0.008, 0.016, 1.0)
+    ramp.color_ramp.elements[0].color = (0.0018, 0.0065, 0.011, 1.0)  # rich nadir #010408
+    el_m = ramp.color_ramp.elements.new(0.50)
+    el_m.color = (0.0045, 0.022, 0.036, 1.0)  # deep mid teal
     ramp.color_ramp.elements[2].position = 1.0
-    ramp.color_ramp.elements[2].color = (0.005, 0.024, 0.042, 1.0)
-    wnt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
-    wnt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 0.65
+    ramp.color_ramp.elements[2].color = (0.014, 0.062, 0.095, 1.0)  # zenith #03131C
+    wnt.links.new(mr_z.outputs["Result"], ramp.inputs["Fac"])
+
+    # Soft subtle radial water scattering cone overhead (NO sharp rectangle!)
+    dot = wnt.nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    dot.inputs[1].default_value = (0.18, 0.35, 0.92)
+    wnt.links.new(tc.outputs["Generated"], dot.inputs[0])
+    sc_rm = wnt.nodes.new("ShaderNodeMapRange")
+    sc_rm.clamp = True
+    sc_rm.inputs["From Min"].default_value = 0.35
+    sc_rm.inputs["From Max"].default_value = 1.0
+    wnt.links.new(dot.outputs["Value"], sc_rm.inputs["Value"])
+    sc_pw = wnt.nodes.new("ShaderNodeMath"); sc_pw.operation = "POWER"; sc_pw.inputs[1].default_value = 3.2
+    wnt.links.new(sc_rm.outputs["Result"], sc_pw.inputs[0])
+    _, wg_a, wg_b, wg_out = mix_rgba_node(wnt, "ADD", 0.65)
+    wnt.links.new(ramp.outputs["Color"], wg_a)
+    sc_col = wnt.nodes.new("ShaderNodeMix"); sc_col.data_type = "RGBA"
+    sc_col.inputs[6].default_value = (0.0, 0.0, 0.0, 1.0)
+    sc_col.inputs[7].default_value = (0.015, 0.072, 0.115, 1.0)
+    wnt.links.new(sc_pw.outputs["Value"], sc_col.inputs[0])
+    wnt.links.new(sc_col.outputs[2], wg_b)
+    wnt.links.new(wg_out, bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = 1.25
     wnt.links.new(bg.outputs["Background"], wout.inputs["Surface"])
 
     col_env = get_col("Env")
-
     mats = build_materials(tex_dir, assets_dir)
 
-    # Load locked 720-frame timeline JSON
     tl = json.load(open(TIMELINE_PATH, encoding="utf-8"))
     frames = tl["frames"]
 
@@ -1171,46 +1311,90 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     sub_root = bpy.data.objects.new("Sub_Root", None)
     link_obj(sub_root, col_sub)
 
-    # Hull shells (outer + inner, permanent + peelable cutaway window)
-    hull_objs = []
-    slice_objs = []
-    hull_objs.append(make_hull_shell("Hull_Out_Main", R_OUT, -HULL_HALF, HULL_HALF, CUT_T1, CUT_T0 + 2 * math.pi, 64, 80, mats["carbon"], col_sub, False))
-    hull_objs.append(make_hull_shell("Hull_Out_AftBand", R_OUT, -HULL_HALF, CUT_X0, CUT_T0, CUT_T1, 12, 32, mats["carbon"], col_sub, False))
-    hull_objs.append(make_hull_shell("Hull_Out_BowBand", R_OUT, CUT_X1, HULL_HALF, CUT_T0, CUT_T1, 12, 32, mats["carbon"], col_sub, False))
-    hull_objs.append(make_hull_shell("Hull_In_Main", R_IN, -HULL_HALF, HULL_HALF, CUT_T1, CUT_T0 + 2 * math.pi, 64, 80, mats["carbon_inner"], col_sub, True))
-    hull_objs.append(make_hull_shell("Hull_In_AftBand", R_IN, -HULL_HALF, CUT_X0, CUT_T0, CUT_T1, 12, 32, mats["carbon_inner"], col_sub, True))
-    hull_objs.append(make_hull_shell("Hull_In_BowBand", R_IN, CUT_X1, HULL_HALF, CUT_T0, CUT_T1, 12, 32, mats["carbon_inner"], col_sub, True))
+    # High-segment (>=160!) outer carbon hull & dark gunmetal riveted interior liner
+    bow_band = make_hull_shell("Hull_Out_BowBand", R_OUT, CUT_X1, HULL_HALF, CUT_T0, CUT_T1, 32, 160, mats["carbon"], col_sub, False)
+    # Carve a REAL recessed physical V-channel fracture groove into Hull_Out_BowBand so the glowing crack never sits on top!
+    def crack_x_at_th(th):
+        u = (th - (-0.06 * math.pi)) / (0.48 * math.pi)
+        return 1.922 + math.sin(u * 58.0) * 0.011 + math.cos(u * 27.0) * 0.007
+    for v in bow_band.data.vertices:
+        th_v = math.atan2(v.co.z, -v.co.y)
+        if -0.06 * math.pi <= th_v <= 0.42 * math.pi:
+            dx_c = abs(v.co.x - crack_x_at_th(th_v))
+            if dx_c < 0.022:
+                carve = 0.020 * (1.0 - dx_c / 0.022) ** 1.3
+                rad_v = Vector((0.0, -math.cos(th_v), math.sin(th_v)))
+                v.co.y -= rad_v.y * carve
+                v.co.z -= rad_v.z * carve
+                if bow_band.data.shape_keys:
+                    for sk in bow_band.data.shape_keys.key_blocks:
+                        sk.data[v.index].co.y -= rad_v.y * carve
+                        sk.data[v.index].co.z -= rad_v.z * carve
+    bow_band.data.update()
 
-    slice_objs.append(make_hull_shell("Cutaway_Slice_Out", R_OUT + 0.001, CUT_X0, CUT_X1, CUT_T0, CUT_T1, 48, 36, mats["carbon_slice"], col_sub, False))
-    slice_objs.append(make_hull_shell("Cutaway_Slice_In", R_IN - 0.001, CUT_X0, CUT_X1, CUT_T0, CUT_T1, 48, 36, mats["carbon_inner"], col_sub, True))
-
+    hull_objs = [
+        make_hull_shell("Hull_Out_Main", R_OUT, -HULL_HALF, HULL_HALF, CUT_T1, CUT_T0 + 2 * math.pi, 72, 160, mats["carbon"], col_sub, False),
+        make_hull_shell("Hull_Out_AftBand", R_OUT, -HULL_HALF, CUT_X0, CUT_T0, CUT_T1, 14, 64, mats["carbon"], col_sub, False),
+        bow_band,
+        make_hull_shell("Hull_In_Main", R_IN, -HULL_HALF, HULL_HALF, CUT_T1, CUT_T0 + 2 * math.pi, 72, 160, mats["liner"], col_sub, True),
+        make_hull_shell("Hull_In_AftBand", R_IN, -HULL_HALF, CUT_X0, CUT_T0, CUT_T1, 14, 64, mats["liner"], col_sub, True),
+        make_hull_shell("Hull_In_BowBand", R_IN, CUT_X1, HULL_HALF, CUT_T0, CUT_T1, 14, 64, mats["liner"], col_sub, True),
+    ]
+    slice_objs = [
+        make_hull_shell("Cutaway_Slice_Out", R_OUT + 0.001, CUT_X0, CUT_X1, CUT_T0, CUT_T1, 48, 72, mats["carbon_slice"], col_sub, False),
+        make_hull_shell("Cutaway_Slice_In", R_IN - 0.001, CUT_X0, CUT_X1, CUT_T0, CUT_T1, 48, 72, mats["liner"], col_sub, True),
+    ]
     edge_objs = [
-        make_cut_edge_ring("Cut_Edge_Aft", CUT_X0, CUT_T0, CUT_T1, 32, mats["cut_edge"], col_sub),
-        make_cut_edge_ring("Cut_Edge_Bow", CUT_X1, CUT_T0, CUT_T1, 32, mats["cut_edge"], col_sub),
+        make_cut_edge_ring("Cut_Edge_Aft", CUT_X0, CUT_T0, CUT_T1, 64, mats["cut_edge"], col_sub),
+        make_cut_edge_ring("Cut_Edge_Bow", CUT_X1, CUT_T0, CUT_T1, 64, mats["cut_edge"], col_sub),
         make_cut_edge_long("Cut_Edge_Bot", CUT_T0, CUT_X0, CUT_X1, 48, mats["cut_edge"], col_sub),
         make_cut_edge_long("Cut_Edge_Top", CUT_T1, CUT_X0, CUT_X1, 48, mats["cut_edge"], col_sub),
     ]
 
-    # Safety amber bands (x=±1.78, with chipped paint wear!)
+    # Ultra-smooth 160-seg worn yellow safety bands (zero macro facets!)
     for tag, sx in (("Aft", -1.78), ("Bow", 1.78)):
-        hull_objs.append(make_hull_shell(f"Safety_Band_{tag}", R_OUT + 0.004, sx - 0.028, sx + 0.028, 0.0, 2 * math.pi, 4, 80, mats["amber"], col_sub, False))
+        hull_objs.append(make_hull_shell(f"Safety_Band_{tag}", R_OUT + 0.004, sx - 0.028, sx + 0.028, 0.0, 2 * math.pi, 4, 160, mats["amber"], col_sub, False))
 
-    # 6 Machined Titanium T-Ring Stiffener Ribs + tiny recessed rivets
+    # 6 Machined Titanium T-Ring Stiffener Ribs + rivets
     rib_objs = []
     rivet_mesh = make_hex_bolt_mesh("Rivet_Stud_Mesh", radius=0.011, height=0.010, mat=mats["bolt"])
     for idx, rx in enumerate((-1.52, -0.92, -0.31, 0.31, 0.92, 1.52)):
         rib = make_t_rib(f"T_Rib_{idx}", rx, mats["titanium"], col_sub)
         rib_objs.append(rib)
-        # Rivet ring inside rib flange
-        for r_i in range(18):
-            ang = (r_i / 18) * 2 * math.pi
+        for r_i in range(20):
+            ang = (r_i / 20) * 2 * math.pi
             rv = bpy.data.objects.new(f"Rib_{idx}_Rivet_{r_i}", rivet_mesh)
             rv.location = (rx, -math.cos(ang) * 0.774, math.sin(ang) * 0.774)
             rv.rotation_euler = (0.0, ang, math.pi * 0.5)
             link_obj(rv, col_sub)
             rv.parent = rib
 
-    # Interior Diamond-Plate Deck + Warm LED Strips + Aft Bulkhead + Console
+    # Interior Bolted Axial Stringers & Braided Cable Looms (pressure-chamber engineering feel!)
+    for st_i, th in enumerate((0.85 * math.pi, 1.15 * math.pi, 1.42 * math.pi, 1.66 * math.pi)):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -math.cos(th) * 0.875, math.sin(th) * 0.875))
+        sr = bpy.context.active_object
+        sr.name = f"Liner_Stringer_{st_i}"
+        sr.scale = (3.76, 0.036, 0.048)
+        sr.rotation_euler = (th, 0.0, 0.0)
+        bpy.ops.object.transform_apply(scale=True)
+        sr.data.materials.append(mats["dark_ti"])
+        link_obj(sr, col_sub)
+        sr.parent = sub_root
+
+    for c_i, (th, mat_c, rad_c) in enumerate((
+        (0.96 * math.pi, mats["cable_slate"], 0.024),
+        (1.02 * math.pi, mats["cable_amber"], 0.017),
+        (1.56 * math.pi, mats["cable_slate"], 0.022),
+    )):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=rad_c, depth=3.70, location=(0.0, -math.cos(th) * 0.852, math.sin(th) * 0.852), rotation=(0.0, math.pi * 0.5, 0.0))
+        cb = bpy.context.active_object
+        cb.name = f"Cable_Loom_{c_i}"
+        cb.data.materials.append(mat_c)
+        set_smooth(cb.data, True)
+        link_obj(cb, col_sub)
+        cb.parent = sub_root
+
+    # Interior Diamond Deck + Subtle Cool Upper Strip + Restrained Warm Lower Bounce
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, -0.50))
     deck = bpy.context.active_object
     deck.name = "Interior_Deck"
@@ -1221,27 +1405,24 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     deck.parent = sub_root
 
     for sgn in (-1, 1):
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, sgn * 0.65, -0.458))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, sgn * 0.64, -0.458))
         led = bpy.context.active_object
         led.name = f"Deck_LED_{'L' if sgn < 0 else 'R'}"
-        led.scale = (3.42, 0.024, 0.018)
+        led.scale = (3.36, 0.020, 0.014)
         bpy.ops.object.transform_apply(scale=True)
-        led.data.materials.append(mats["warm_led"])
+        led.data.materials.append(mats["led_cool"] if sgn > 0 else mats["led_amber"])
         link_obj(led, col_sub)
         led.parent = sub_root
 
-    # Minimalist chamfered empty instrument console (ZERO humans!)
+    # Minimalist chamfered empty console + background instrument rack silhouette + gauges
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(1.22, 0.05, -0.20))
     con = bpy.context.active_object
     con.name = "Console_Base"
     con.scale = (0.46, 0.64, 0.56)
     bpy.ops.object.transform_apply(scale=True)
-    mod = con.modifiers.new("Bev", "BEVEL")
-    mod.width = 0.02
-    mod.segments = 3
+    mod = con.modifiers.new("Bev", "BEVEL"); mod.width = 0.02; mod.segments = 3
     con.data.materials.append(mats["dark_ti"])
-    link_obj(con, col_sub)
-    con.parent = sub_root
+    link_obj(con, col_sub); con.parent = sub_root
 
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=(1.13, 0.05, 0.14), rotation=(0.0, -0.48, 0.0))
     con_top = bpy.context.active_object
@@ -1249,31 +1430,37 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     con_top.scale = (0.36, 0.68, 0.08)
     bpy.ops.object.transform_apply(scale=True)
     con_top.data.materials.append(mats["titanium"])
-    link_obj(con_top, col_sub)
-    con_top.parent = sub_root
+    link_obj(con_top, col_sub); con_top.parent = sub_root
 
     scr = make_label_arc("Console_Screen", mats["console_screen"], 0.56, 0.28, 1.0, col_sub, flat=True)
     scr.location = (1.09, 0.05, 0.185)
     scr.rotation_euler = (0.98, 0.0, -math.pi * 0.5)
     scr.parent = sub_root
 
-    # Aft bulkhead hatch + wheel
-    bh = make_lathe_x("Aft_Bulkhead", [(-2.06, 0.01), (-2.06, 0.89), (-1.98, 0.89), (-1.98, 0.01)], 48, mats["dark_ti"], col_sub)
+    # Electronics Rack Panel mounted on back wall between ribs
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(-0.62, 0.72, 0.05))
+    rack = bpy.context.active_object
+    rack.name = "Instrument_Rack"
+    rack.scale = (0.48, 0.16, 0.72)
+    bpy.ops.object.transform_apply(scale=True)
+    rack.data.materials.append(mats["dark_ti"])
+    link_obj(rack, col_sub); rack.parent = sub_root
+    for gi, gz in enumerate((0.20, 0.02, -0.16)):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.048, depth=0.025, location=(-0.62, 0.63, gz), rotation=(math.pi * 0.5, 0.0, 0.0))
+        gg = bpy.context.active_object
+        gg.name = f"Rack_Gauge_{gi}"
+        gg.data.materials.append(mats["titanium"])
+        link_obj(gg, col_sub); gg.parent = sub_root
+
+    # Aft bulkhead hatch + valve wheel
+    bh = make_lathe_x("Aft_Bulkhead", [(-2.06, 0.01), (-2.06, 0.89), (-1.98, 0.89), (-1.98, 0.01)], 64, mats["dark_ti"], col_sub)
     bh.parent = sub_root
     bpy.ops.mesh.primitive_torus_add(major_radius=0.36, minor_radius=0.042, location=(-1.95, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
-    hr = bpy.context.active_object
-    hr.name = "Hatch_Ring"
-    hr.data.materials.append(mats["titanium"])
-    link_obj(hr, col_sub)
-    hr.parent = sub_root
+    hr = bpy.context.active_object; hr.name = "Hatch_Ring"; hr.data.materials.append(mats["titanium"]); link_obj(hr, col_sub); hr.parent = sub_root
     bpy.ops.mesh.primitive_torus_add(major_radius=0.14, minor_radius=0.018, location=(-1.90, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
-    vw = bpy.context.active_object
-    vw.name = "Valve_Wheel"
-    vw.data.materials.append(mats["amber"])
-    link_obj(vw, col_sub)
-    vw.parent = sub_root
+    vw = bpy.context.active_object; vw.name = "Valve_Wheel"; vw.data.materials.append(mats["amber"]); link_obj(vw, col_sub); vw.parent = sub_root
 
-    # ---- ENDCAPS, WELD BEADS, 48 BEVELED HEX BOLTS, CONICAL VIEWPORT, THRUSTER ----
+    # ---- ENDCAPS (160-seg), WELD BEADS, 48 WEATHERED HEX BOLTS + TORQUE MARKS ----
     bolt_mesh = make_hex_bolt_mesh("Flange_Hex_Bolt_Mesh", radius=0.032, height=0.036, mat=mats["bolt"])
     wash_mesh = make_hex_bolt_mesh("Flange_Washer_Mesh", radius=0.048, height=0.014, mat=mats["dark_ti"])
     vbolt_mesh = make_hex_bolt_mesh("Viewport_Hex_Bolt_Mesh", radius=0.019, height=0.022, mat=mats["bolt"])
@@ -1284,33 +1471,19 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
         tag = "Bow" if sgn > 0 else "Aft"
         ex = sgn * HULL_HALF
         fl_prof = [
-            (ex - sgn * 0.14, 0.86),
-            (ex - sgn * 0.14, 1.045),
-            (ex - sgn * 0.10, 1.078),
-            (ex - sgn * 0.02, 1.098),
-            (ex + sgn * 0.08, 1.098),
-            (ex + sgn * 0.13, 1.06),
-            (ex + sgn * 0.13, 0.945),
-            (ex + sgn * 0.09, 0.92),
-            (ex + sgn * 0.09, 0.86),
+            (ex - sgn * 0.14, 0.86), (ex - sgn * 0.14, 1.045), (ex - sgn * 0.10, 1.078),
+            (ex - sgn * 0.02, 1.098), (ex + sgn * 0.08, 1.098), (ex + sgn * 0.13, 1.06),
+            (ex + sgn * 0.13, 0.945), (ex + sgn * 0.09, 0.92), (ex + sgn * 0.09, 0.86),
         ]
-        fl = make_lathe_x(f"Flange_Collar_{tag}", fl_prof, 96, mats["titanium"], col_sub)
+        fl = make_lathe_x(f"Flange_Collar_{tag}", fl_prof, 160, mats["titanium"], col_sub)
         fl.parent = sub_root
 
-        # Dark O-ring seal seated in groove
-        bpy.ops.mesh.primitive_torus_add(major_segments=80, minor_segments=16, major_radius=1.005, minor_radius=0.022, location=(ex - sgn * 0.138, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
-        og = bpy.context.active_object
-        og.name = f"ORing_{tag}"
-        og.data.materials.append(mats["oring"])
-        set_smooth(og.data, True)
-        link_obj(og, col_sub)
-        og.parent = sub_root
+        bpy.ops.mesh.primitive_torus_add(major_segments=120, minor_segments=18, major_radius=1.005, minor_radius=0.022, location=(ex - sgn * 0.138, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
+        og = bpy.context.active_object; og.name = f"ORing_{tag}"; og.data.materials.append(mats["oring"]); set_smooth(og.data, True); link_obj(og, col_sub); og.parent = sub_root
 
-        # Raised machined weld bead collar!
         wb = make_weld_bead(f"Weld_Bead_{tag}", ex + sgn * 0.118, 0.992, col_sub, mats["titanium"])
         wb.parent = sub_root
 
-        # 24 beveled hex bolts + stepped washers per endcap (48 total!)
         for i in range(24):
             a = (i / 24) * 2.0 * math.pi
             br = 1.028
@@ -1318,137 +1491,87 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
             w_obj = bpy.data.objects.new(f"Washer_{tag}_{i:02d}", wash_mesh)
             w_obj.location = (ex + sgn * 0.128, wy, wz)
             w_obj.rotation_euler = (a, 0.0, 0.0)
-            link_obj(w_obj, col_sub)
-            w_obj.parent = sub_root
+            link_obj(w_obj, col_sub); w_obj.parent = sub_root
 
             b_obj = bpy.data.objects.new(f"HexBolt_{tag}_{i:02d}", bolt_mesh)
             b_obj.location = (ex + sgn * 0.153, wy, wz)
             b_obj.rotation_euler = (a, 0.0, 0.0)
-            link_obj(b_obj, col_sub)
-            b_obj.parent = sub_root
+            link_obj(b_obj, col_sub); b_obj.parent = sub_root
             bolt_count += 1
 
-        # Lifting lug
+            # Aerospace red torque-witness lacquer stripe across bolt/washer seam!
+            if sgn > 0:
+                bpy.ops.mesh.primitive_cube_add(size=1.0, location=(ex + sgn * 0.152, -math.cos(a) * 1.052, math.sin(a) * 1.052))
+                tm = bpy.context.active_object
+                tm.name = f"TorqueMark_{i:02d}"
+                tm.scale = (0.044, 0.008, 0.009)
+                tm.rotation_euler = (a, 0.0, 0.0)
+                bpy.ops.object.transform_apply(scale=True)
+                tm.data.materials.append(mats["torque"])
+                link_obj(tm, col_sub); tm.parent = sub_root
+
         lug = make_lug(f"Lifting_Lug_{tag}", ex, col_sub, mats["titanium"])
         lug.parent = sub_root
 
         if sgn > 0:
-            # Bow titanium hemisphere with conical opening for acrylic viewport
-            dome_prof = []
-            for k in range(29):
-                ang = lerp(0.0, math.pi * 0.5 - 0.44, k / 28.0)
-                dome_prof.append((ex + 0.06 + math.sin(ang) * 0.99, math.cos(ang) * 0.99))
-            for k in range(28, -1, -1):
-                ang = lerp(0.0, math.pi * 0.5 - 0.44, k / 28.0)
-                dome_prof.append((ex + 0.06 + math.sin(ang) * 0.92, math.cos(ang) * 0.92))
-            bow_dome = make_lathe_x("Bow_Dome", dome_prof, 80, mats["titanium"], col_sub)
-            bow_dome.parent = sub_root
-
-            # Viewport retaining bezel + 12 hex bolts + rubber seat + thick conical acrylic!
-            bpy.ops.mesh.primitive_torus_add(major_segments=64, minor_segments=18, major_radius=0.425, minor_radius=0.052, location=(ex + 0.94, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
-            bz = bpy.context.active_object
-            bz.name = "Viewport_Bezel"
-            bz.data.materials.append(mats["dark_ti"])
-            set_smooth(bz.data, True)
-            link_obj(bz, col_sub)
-            bz.parent = sub_root
-
+            dome_prof = [(ex + 0.06 + math.sin(lerp(0.0, math.pi * 0.5 - 0.44, k / 32.0)) * 0.99, math.cos(lerp(0.0, math.pi * 0.5 - 0.44, k / 32.0)) * 0.99) for k in range(33)]
+            dome_prof += [(ex + 0.06 + math.sin(lerp(0.0, math.pi * 0.5 - 0.44, k / 32.0)) * 0.92, math.cos(lerp(0.0, math.pi * 0.5 - 0.44, k / 32.0)) * 0.92) for k in range(32, -1, -1)]
+            bow_dome = make_lathe_x("Bow_Dome", dome_prof, 128, mats["titanium"], col_sub); bow_dome.parent = sub_root
+            bpy.ops.mesh.primitive_torus_add(major_segments=80, minor_segments=18, major_radius=0.425, minor_radius=0.052, location=(ex + 0.94, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
+            bz = bpy.context.active_object; bz.name = "Viewport_Bezel"; bz.data.materials.append(mats["dark_ti"]); set_smooth(bz.data, True); link_obj(bz, col_sub); bz.parent = sub_root
             for i in range(12):
                 a = (i / 12) * 2.0 * math.pi
                 vb = bpy.data.objects.new(f"VP_Bolt_{i:02d}", vbolt_mesh)
                 vb.location = (ex + 0.992, -math.cos(a) * 0.435, math.sin(a) * 0.435)
                 vb.rotation_euler = (a, 0.0, 0.0)
-                link_obj(vb, col_sub)
-                vb.parent = sub_root
-
-            vp = make_lathe_x(
-                "Viewport_Acrylic",
-                [(ex + 0.86, 0.0), (ex + 0.86, 0.415), (ex + 1.02, 0.30), (ex + 1.02, 0.0)],
-                56, mats["acrylic"], col_sub, close_loop=True,
-            )
+                link_obj(vb, col_sub); vb.parent = sub_root
+            vp = make_lathe_x("Viewport_Acrylic", [(ex + 0.86, 0.0), (ex + 0.86, 0.415), (ex + 1.02, 0.30), (ex + 1.02, 0.0)], 64, mats["acrylic"], col_sub, close_loop=True)
             vp.parent = sub_root
-
-            bpy.ops.mesh.primitive_torus_add(major_segments=48, minor_segments=12, major_radius=0.39, minor_radius=0.018, location=(ex + 0.92, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
-            vg = bpy.context.active_object
-            vg.name = "Viewport_ORing"
-            vg.data.materials.append(mats["oring"])
-            link_obj(vg, col_sub)
-            vg.parent = sub_root
+            bpy.ops.mesh.primitive_torus_add(major_segments=64, minor_segments=12, major_radius=0.39, minor_radius=0.018, location=(ex + 0.92, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
+            vg = bpy.context.active_object; vg.name = "Viewport_ORing"; vg.data.materials.append(mats["oring"]); link_obj(vg, col_sub); vg.parent = sub_root
         else:
-            dome_prof = [(ex - 0.06 - math.sin(lerp(0.0, math.pi * 0.5, k / 28.0)) * 0.99, math.cos(lerp(0.0, math.pi * 0.5, k / 28.0)) * 0.99) for k in range(29)]
-            dome_prof += [(ex - 0.06 - math.sin(lerp(0.0, math.pi * 0.5, k / 28.0)) * 0.92, math.cos(lerp(0.0, math.pi * 0.5, k / 28.0)) * 0.92) for k in range(28, -1, -1)]
-            aft_dome = make_lathe_x("Aft_Dome", dome_prof, 80, mats["titanium"], col_sub)
-            aft_dome.parent = sub_root
-
-            shroud_prof = [
-                (ex - 1.38, 0.36), (ex - 1.34, 0.415), (ex - 1.02, 0.415),
-                (ex - 0.98, 0.36), (ex - 1.12, 0.34), (ex - 1.38, 0.36),
-            ]
-            shroud = make_lathe_x("Aft_Thruster_Shroud", shroud_prof, 56, mats["dark_ti"], col_sub)
+            dome_prof = [(ex - 0.06 - math.sin(lerp(0.0, math.pi * 0.5, k / 32.0)) * 0.99, math.cos(lerp(0.0, math.pi * 0.5, k / 32.0)) * 0.99) for k in range(33)]
+            dome_prof += [(ex - 0.06 - math.sin(lerp(0.0, math.pi * 0.5, k / 32.0)) * 0.92, math.cos(lerp(0.0, math.pi * 0.5, k / 32.0)) * 0.92) for k in range(32, -1, -1)]
+            aft_dome = make_lathe_x("Aft_Dome", dome_prof, 128, mats["titanium"], col_sub); aft_dome.parent = sub_root
+            shroud = make_lathe_x("Aft_Thruster_Shroud", [(ex - 1.38, 0.36), (ex - 1.34, 0.415), (ex - 1.02, 0.415), (ex - 0.98, 0.36), (ex - 1.12, 0.34), (ex - 1.38, 0.36)], 72, mats["dark_ti"], col_sub)
             shroud.parent = sub_root
-
             prop_grp = bpy.data.objects.new("Propeller_Root", None)
             prop_grp.location = (ex - 1.14, 0.0, 0.0)
-            link_obj(prop_grp, col_sub)
-            prop_grp.parent = sub_root
-            prop_obj = prop_grp
-
-            hub = make_lathe_x("Prop_Hub", [(-0.18, 0.075), (0.16, 0.115), (0.16, 0.001), (-0.18, 0.001)], 24, mats["titanium"], col_sub)
+            link_obj(prop_grp, col_sub); prop_grp.parent = sub_root; prop_obj = prop_grp
+            hub = make_lathe_x("Prop_Hub", [(-0.18, 0.075), (0.16, 0.115), (0.16, 0.001), (-0.18, 0.001)], 28, mats["titanium"], col_sub)
             hub.parent = prop_grp
             for i in range(5):
                 a = (i / 5) * 2.0 * math.pi
                 bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, -math.cos(a) * 0.19, math.sin(a) * 0.19))
-                bl = bpy.context.active_object
-                bl.name = f"Prop_Blade_{i}"
-                bl.scale = (0.024, 0.11, 0.27)
-                bl.rotation_euler = (a + 0.35, 0.42, 0.22)
-                bpy.ops.object.transform_apply(scale=True)
-                bl.data.materials.append(mats["amber"])
-                link_obj(bl, col_sub)
-                bl.parent = prop_grp
-
+                bl = bpy.context.active_object; bl.name = f"Prop_Blade_{i}"; bl.scale = (0.024, 0.11, 0.27); bl.rotation_euler = (a + 0.35, 0.42, 0.22); bpy.ops.object.transform_apply(scale=True); bl.data.materials.append(mats["amber"]); link_obj(bl, col_sub); bl.parent = prop_grp
             for i in range(4):
                 a = (i / 4) * 2.0 * math.pi + math.pi * 0.25
                 bpy.ops.mesh.primitive_cube_add(size=1.0, location=(ex - 0.92, -math.cos(a) * 0.56, math.sin(a) * 0.56))
-                fn = bpy.context.active_object
-                fn.name = f"Aft_Fin_{i}"
-                fn.scale = (0.42, 0.032, 0.42)
-                fn.rotation_euler = (a + math.pi * 0.5, 0.0, 0.0)
-                bpy.ops.object.transform_apply(scale=True)
-                fn.data.materials.append(mats["dark_ti"])
-                link_obj(fn, col_sub)
-                fn.parent = sub_root
+                fn = bpy.context.active_object; fn.name = f"Aft_Fin_{i}"; fn.scale = (0.42, 0.032, 0.42); fn.rotation_euler = (a + math.pi * 0.5, 0.0, 0.0); bpy.ops.object.transform_apply(scale=True); fn.data.materials.append(mats["dark_ti"]); link_obj(fn, col_sub); fn.parent = sub_root
 
-    # ---- BENDABLE LANDING SKID RAILS + STRUTS ----
+    # ---- BENDABLE LANDING SKIDS ----
     skid_objs = []
     for sgn in (-1, 1):
         bm = bmesh.new()
-        segs_x = 32
-        segs_r = 16
-        rings = []
-        orig_pts = []
-        for ix in range(segs_x + 1):
-            x = lerp(-1.825, 1.825, ix / segs_x)
+        sx_n, sr_n = 32, 18
+        rings, orig_pts = [], []
+        for ix in range(sx_n + 1):
+            x = lerp(-1.825, 1.825, ix / sx_n)
             ring = []
-            for ir in range(segs_r):
-                a = (ir / segs_r) * 2.0 * math.pi
+            for ir in range(sr_n):
+                a = (ir / sr_n) * 2.0 * math.pi
                 co = Vector((x, sgn * 0.68 + math.cos(a) * 0.048, -1.04 + math.sin(a) * 0.048))
-                ring.append(bm.verts.new(co))
-                orig_pts.append(co.copy())
+                ring.append(bm.verts.new(co)); orig_pts.append(co.copy())
             rings.append(ring)
-        for ix in range(segs_x):
-            for ir in range(segs_r):
-                ir1 = (ir + 1) % segs_r
+        for ix in range(sx_n):
+            for ir in range(sr_n):
+                ir1 = (ir + 1) % sr_n
                 bm.faces.new((rings[ix][ir], rings[ix + 1][ir], rings[ix + 1][ir1], rings[ix][ir1]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         mesh = bpy.data.meshes.new(f"Skid_Rail_{'L' if sgn < 0 else 'R'}")
-        bm.to_mesh(mesh)
-        bm.free()
-        set_smooth(mesh, True)
-        rail = bpy.data.objects.new(mesh.name, mesh)
-        rail.data.materials.append(mats["dark_ti"])
-        link_obj(rail, col_sub)
-        rail.parent = sub_root
+        bm.to_mesh(mesh); bm.free(); set_smooth(mesh, True)
+        rail = bpy.data.objects.new(mesh.name, mesh); rail.data.materials.append(mats["dark_ti"])
+        link_obj(rail, col_sub); rail.parent = sub_root
         rail.shape_key_add(name="Basis", from_mix=False)
         for sk_name, amt in (("Buckle_Mid", 0.41), ("Buckle_Full", 1.00)):
             sk = rail.shape_key_add(name=sk_name, from_mix=False)
@@ -1457,19 +1580,10 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
                 kink = (0.14 if co.x > 0.02 else -0.06) * amt if abs(co.x) < 0.25 else 0.0
                 sk.data[i].co = (co.x * (1.0 - amt * 0.08), co.y - sgn * env * amt * 0.28, co.z + env * amt * 0.62 + kink * env)
         skid_objs.append(rail)
-
         for sx in (-1.45, 0.0, 1.45):
             bpy.ops.mesh.primitive_cube_add(size=1.0, location=(sx, sgn * 0.56, -0.89))
-            st = bpy.context.active_object
-            st.name = f"Skid_Strut_{'L' if sgn < 0 else 'R'}_{sx:.1f}"
-            st.scale = (0.10, 0.065, 0.34)
-            st.rotation_euler = (-sgn * 0.42, 0.0, 0.0)
-            bpy.ops.object.transform_apply(scale=True)
-            st.data.materials.append(mats["titanium"])
-            link_obj(st, col_sub)
-            st.parent = sub_root
+            st = bpy.context.active_object; st.name = f"Skid_Strut_{'L' if sgn < 0 else 'R'}_{sx:.1f}"; st.scale = (0.10, 0.065, 0.34); st.rotation_euler = (-sgn * 0.42, 0.0, 0.0); bpy.ops.object.transform_apply(scale=True); st.data.materials.append(mats["titanium"]); link_obj(st, col_sub); st.parent = sub_root
 
-    # Parent hull/slice/edge/rib meshes to Sub_Root & keyframe buckling shape keys!
     all_deform = hull_objs + slice_objs + edge_objs + rib_objs + skid_objs
     for o in all_deform:
         o.parent = sub_root
@@ -1483,42 +1597,31 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
         for fi in key_frames_bk:
             bk = float(frames[fi]["buckle_amount"])
             if bk <= 0.41:
-                sk_m.value = bk / 0.41
-                sk_f.value = 0.0
+                sk_m.value = bk / 0.41; sk_f.value = 0.0
             else:
                 u = (bk - 0.41) / 0.59
-                sk_m.value = 1.0 - u
-                sk_f.value = u
-            sk_m.keyframe_insert("value", frame=fi)
-            sk_f.keyframe_insert("value", frame=fi)
+                sk_m.value = 1.0 - u; sk_f.value = u
+            sk_m.keyframe_insert("value", frame=fi); sk_f.keyframe_insert("value", frame=fi)
 
-    # Animate Cutaway Peel Alpha smoothly (visible f=0..203, fully peeled f=230..598)
-    for m_sl in (mats["carbon_slice"],):
-        bsdf_sl = m_sl.node_tree.nodes["Principled BSDF"]
-        for fi in (0, 200, 204, 218, 232, 252, 598, 599, 719):
-            a = 1.0 - float(frames[fi]["cutaway_alpha"])
-            bsdf_sl.inputs["Alpha"].default_value = a
-            bsdf_sl.inputs["Alpha"].keyframe_insert("default_value", frame=fi)
+    bsdf_sl = mats["carbon_slice"].node_tree.nodes["Principled BSDF"]
+    for fi in (0, 200, 204, 218, 232, 252, 598, 599, 719):
+        bsdf_sl.inputs["Alpha"].default_value = 1.0 - float(frames[fi]["cutaway_alpha"])
+        bsdf_sl.inputs["Alpha"].keyframe_insert("default_value", frame=fi)
     for o in slice_objs:
-        # Stay hidden during cavitation rebound (f=599..675) so zero grey hull slab sits inside bubble cluster!
         key_hide(o, [(0, 231), (676, 719)])
     for o in edge_objs:
         key_hide(o, [(204, 598)])
 
-    # Animate Sub_Root pitch/bob/visibility & propeller spin
     for fi in range(0, 720, 6):
         fr = frames[fi]
         sub_root.rotation_euler = (0.0, -float(fr["dive_pitch"]), 0.0)
         sub_root.location = (0.0, 0.0, float(fr["bob_y"]) * (1.0 - float(fr["buckle_amount"])))
-        sub_root.keyframe_insert("rotation_euler", frame=fi)
-        sub_root.keyframe_insert("location", frame=fi)
+        sub_root.keyframe_insert("rotation_euler", frame=fi); sub_root.keyframe_insert("location", frame=fi)
     fr_last = frames[719]
     sub_root.rotation_euler = (0.0, -float(fr_last["dive_pitch"]), 0.0)
     sub_root.location = (0.0, 0.0, float(fr_last["bob_y"]))
-    sub_root.keyframe_insert("rotation_euler", frame=719)
-    sub_root.keyframe_insert("location", frame=719)
+    sub_root.keyframe_insert("rotation_euler", frame=719); sub_root.keyframe_insert("location", frame=719)
     key_hide(sub_root, [(0, 598), (676, 719)])
-    # Also hide all children cleanly via explicit range sync when sub_root hidden (Blender hides parent only in viewport; recurse for render!)
     for ch in col_sub.objects:
         if ch in slice_objs or ch in edge_objs or ch is sub_root:
             continue
@@ -1529,363 +1632,300 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
             prop_obj.rotation_euler = (fi * 0.28, 0.0, 0.0)
             prop_obj.keyframe_insert("rotation_euler", frame=fi)
 
-    # ---- MINIMALIST DIEGETIC OVERLAYS (ZERO busy red wireframe!) ----
+    # ---- DIEGETIC OVERLAYS (Sleek minimalist!) ----
     col_fx = get_col("Diegetic_FX")
 
-    # 1. Slim LED waist ring (Emerald -> Cyan; separate animation_data so rings never share keyframes!)
-    bpy.ops.mesh.primitive_torus_add(major_segments=96, minor_segments=16, major_radius=1.032, minor_radius=0.014, location=(0.0, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
-    ring_g = bpy.context.active_object
-    ring_g.name = "Hull_Ring_Green"
-    ring_g.data.materials.append(mats["ring_green"])
-    link_obj(ring_g, col_fx)
-    ring_g.parent = sub_root
+    bpy.ops.mesh.primitive_torus_add(major_segments=120, minor_segments=16, major_radius=1.028, minor_radius=0.011, location=(0.0, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
+    ring_g = bpy.context.active_object; ring_g.name = "Hull_Ring_Green"; ring_g.data.materials.append(mats["ring_green"]); link_obj(ring_g, col_fx); ring_g.parent = sub_root
     key_hide(ring_g, [(0, 74), (678, 719)])
 
-    bpy.ops.mesh.primitive_torus_add(major_segments=96, minor_segments=16, major_radius=1.032, minor_radius=0.014, location=(0.0, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
-    ring_c = bpy.context.active_object
-    ring_c.name = "Hull_Ring_Cyan"
-    ring_c.data.materials.append(mats["ring_cyan"])
-    link_obj(ring_c, col_fx)
-    ring_c.parent = sub_root
+    bpy.ops.mesh.primitive_torus_add(major_segments=120, minor_segments=16, major_radius=1.028, minor_radius=0.011, location=(0.0, 0.0, 0.0), rotation=(0.0, math.pi * 0.5, 0.0))
+    ring_c = bpy.context.active_object; ring_c.name = "Hull_Ring_Cyan"; ring_c.data.materials.append(mats["ring_cyan"]); link_obj(ring_c, col_fx); ring_c.parent = sub_root
     key_hide(ring_c, [(75, 202)])
 
-    # 2. Dive Depth curved label (f=10..74, hero f=36)
     lbl_d = make_label_arc("Label_Depth_3400m", mats["lbl_depth"], 2.35, 0.50, 2.0, col_fx)
-    lbl_d.location = (0.18, -0.35, -1.58)
-    lbl_d.rotation_euler = (0.0, 0.0, 0.42)
-    lbl_d.parent = sub_root
+    lbl_d.location = (0.18, -0.35, -1.58); lbl_d.rotation_euler = (0.0, 0.0, 0.42); lbl_d.parent = sub_root
     key_hide(lbl_d, [(10, 74)])
 
-    # 3. 12 Sleek Beveled Blue Pressure Arrows + High PSI Label (f=75..202, hero f=135)
-    arrow_objs = []
+    # 12 Sleek Translucent Hydro-Pressure Chevron Vectors (NO thick stick arrows / thumbtack blobs!)
     for ax in (-0.92, 0.92):
         for i in range(6):
             th = (i / 6.0) * 2.0 * math.pi + (math.pi / 6.0 if ax > 0 else 0.0)
-            bm = bmesh.new()
-            bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=0.020, radius2=0.020, depth=0.46)
-            bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.34))
-            ret = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.072, radius2=0.002, depth=0.22)
-            bmesh.ops.rotate(bm, verts=ret["verts"], cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi, 3, "X"))
-            bmesh.ops.translate(bm, verts=ret["verts"], vec=(0, 0, 0.06))
-            mesh = bpy.data.meshes.new(f"Arrow_{ax:.1f}_{i}")
-            bm.to_mesh(mesh)
-            bm.free()
-            set_smooth(mesh, True)
-            ao = bpy.data.objects.new(mesh.name, mesh)
-            ao.data.materials.append(mats["arrow_blue"])
-            link_obj(ao, col_fx)
-            ao.parent = sub_root
+            cv = make_chevron_vector(f"Chev_{ax:.1f}_{i}", mats["chev_blue"], col_fx)
+            cv.parent = sub_root
             dvec = Vector((0.0, -math.cos(th), math.sin(th))).normalized()
-            ao.rotation_mode = "QUATERNION"
-            ao.rotation_quaternion = Vector((0.0, 0.0, 1.0)).rotation_difference(dvec)
-            # Clamp upper arrows strictly below PSI ribbon!
-            rad = 1.24 if dvec.z > 0.45 else 1.48
-            ao.location = Vector((ax, 0.0, 0.0)) + dvec * rad
-            key_hide(ao, [(75, 202)])
-            arrow_objs.append(ao)
+            cv.rotation_mode = "QUATERNION"
+            cv.rotation_quaternion = Vector((0.0, 0.0, 1.0)).rotation_difference(dvec)
+            # Keep strictly clear of hull (r>=1.24) AND below PSI ribbon!
+            rad = 1.24 if dvec.z > 0.45 else 1.32
+            cv.location = Vector((ax, 0.0, 0.0)) + dvec * rad
+            key_hide(cv, [(75, 202)])
 
     lbl_p = make_label_arc("Label_PSI_380", mats["lbl_psi"], 3.15, 0.56, 2.5, col_fx)
-    lbl_p.location = (0.0, -0.35, 2.38)
-    lbl_p.rotation_euler = (0.0, 0.0, 0.24)
-    lbl_p.parent = sub_root
+    lbl_p.location = (0.0, -0.35, 2.34); lbl_p.rotation_euler = (0.0, 0.0, 0.24); lbl_p.parent = sub_root
     key_hide(lbl_p, [(75, 202)])
 
-    # 4. RAZOR-SHARP BRANCHED HAIRLINE FRACTURE + REFRACTIVE MICRO-JET (f=248..520, hero f=252)
+    # ---- PHYSICAL RECESSED FRACTURED FISSURE + FRAYED CARBON SPLINTERS (f=248..520) ----
     rng_c = random.Random(2026)
     main_pts = []
     for i in range(48):
         u = i / 47.0
         th = -0.06 * math.pi + u * 0.48 * math.pi
-        zig = math.sin(u * 61.0) * 0.011 + math.cos(u * 29.0) * 0.007 + rng_c.uniform(-0.003, 0.003)
-        main_pts.append((1.922 + zig, th, R_OUT + 0.004))
-    cr_core = make_crack_branch("Crack_Main_Core", main_pts, 0.0019, 0.0006, mats["crack_core"], col_fx)
-    cr_rim = make_crack_branch("Crack_Main_Rim", main_pts, 0.0044, 0.0014, mats["crack_rim"], col_fx)
-    cr_core.parent = sub_root
-    cr_rim.parent = sub_root
-    key_hide(cr_core, [(248, 520)])
-    key_hide(cr_rim, [(248, 520)])
+        zig = math.sin(u * 58.0) * 0.011 + math.cos(u * 27.0) * 0.007
+        main_pts.append((1.922 + zig, th, R_OUT + 0.001))
+    fis = make_physical_fissure("Crack_Fissure_Main", main_pts, 0.016, 0.016, mats["crack_void"], mats["crack_core"], col_fx)
+    fis.parent = sub_root; key_hide(fis, [(248, 520)])
 
-    # 3 tiny razor-thin side forks branching cleanly off the main fracture
     for fi_idx, (u_start, d_x, d_th) in enumerate(((0.28, -0.09, 0.06), (0.52, -0.12, -0.04), (0.72, -0.08, 0.08))):
-        base_pt = main_pts[int(u_start * (len(main_pts) - 1))]
-        f_pts = [(base_pt[0] + d_x * (k / 7.0) + rng_c.uniform(-0.004, 0.004), base_pt[1] + d_th * (k / 7.0), R_OUT + 0.004) for k in range(8)]
-        fc = make_crack_branch(f"Crack_Fork_{fi_idx}", f_pts, 0.0011, 0.0003, mats["crack_core"], col_fx)
-        fr_o = make_crack_branch(f"Crack_ForkRim_{fi_idx}", f_pts, 0.0026, 0.0007, mats["crack_rim"], col_fx)
-        fc.parent = sub_root
-        fr_o.parent = sub_root
-        key_hide(fc, [(248, 520)])
-        key_hide(fr_o, [(248, 520)])
+        bp = main_pts[int(u_start * (len(main_pts) - 1))]
+        f_pts = [(bp[0] + d_x * (k / 7.0) + rng_c.uniform(-0.004, 0.004), bp[1] + d_th * (k / 7.0), R_OUT + 0.003) for k in range(8)]
+        fb = make_physical_fissure(f"Crack_Fissure_Fork_{fi_idx}", f_pts, 0.0055, 0.004, mats["crack_void"], mats["crack_rim"], col_fx)
+        fb.parent = sub_root; key_hide(fb, [(248, 520)])
 
-    # Micro-jet glossy IOR 1.333 water droplets spraying sharply outward/across macro seam!
+    # 36 dark frayed carbon-fiber splinter needles protruding from torn crack edges!
+    for si in range(36):
+        bp = main_pts[rng_c.randint(4, len(main_pts) - 5)]
+        bpy.ops.mesh.primitive_cone_add(vertices=5, radius1=0.0035, radius2=0.0004, depth=rng_c.uniform(0.025, 0.065))
+        sp_o = bpy.context.active_object
+        sp_o.name = f"Crack_Splinter_{si:02d}"
+        rad = Vector((0.0, -math.cos(bp[1]), math.sin(bp[1])))
+        side = -1.0 if si % 2 == 0 else 1.0
+        sp_o.location = Vector((bp[0] + side * 0.008, rad.y * (bp[2] + 0.006), rad.z * (bp[2] + 0.006)))
+        sp_o.rotation_euler = (rng_c.uniform(-0.8, 0.8), side * rng_c.uniform(0.5, 1.25), rng_c.uniform(-0.5, 0.5))
+        sp_o.data.materials.append(mats["cut_edge"])
+        link_obj(sp_o, col_fx); sp_o.parent = sub_root
+        key_hide(sp_o, [(248, 520)])
+
+    # Tiny escaping micro-bubbles from fissure
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, location=(0, 0, -50))
     drop_proto = bpy.context.active_object
-    drop_mesh = drop_proto.data
-    drop_mesh.materials.append(mats["bubble"])
-    set_smooth(drop_mesh, True)
+    drop_mesh = drop_proto.data; drop_mesh.materials.append(mats["bubble"]); set_smooth(drop_mesh, True)
     bpy.data.objects.remove(drop_proto, do_unlink=True)
-
     mj_rng = random.Random(314)
-    for i in range(85):
+    for i in range(42):
         u = mj_rng.random()
-        d_obj = bpy.data.objects.new(f"MicroJet_Drop_{i:02d}", drop_mesh)
+        d_obj = bpy.data.objects.new(f"Crack_Bubble_{i:02d}", drop_mesh)
         d_obj.location = (
-            lerp(1.92, 1.50, u) + mj_rng.uniform(-0.04, 0.04) * u,
-            lerp(-0.92, -0.58, u) + mj_rng.uniform(-0.07, 0.07) * u,
-            lerp(0.36, 0.14, u) + mj_rng.uniform(-0.10, 0.10) * u,
+            lerp(1.92, 1.62, u) + mj_rng.uniform(-0.04, 0.04) * u,
+            lerp(-0.92, -0.72, u) + mj_rng.uniform(-0.06, 0.06) * u,
+            lerp(0.36, 0.44, u) + mj_rng.uniform(-0.14, 0.14) * u,
         )
-        sc = mj_rng.uniform(0.006, 0.017) * (0.65 + u * 0.7)
-        d_obj.scale = (sc * 2.8, sc, sc)
-        d_obj.rotation_euler = (0.0, 0.42, -0.62)
-        link_obj(d_obj, col_fx)
-        d_obj.parent = sub_root
-        key_hide(d_obj, [(249, 465)])
+        sc = mj_rng.uniform(0.003, 0.011)
+        d_obj.scale = (sc, sc, sc)
+        link_obj(d_obj, col_fx); d_obj.parent = sub_root
+        key_hide(d_obj, [(249, 440)])
 
-    # 5. Clean 40 ms vs 150 ms BLINK arcs (f=292..412, hero f=378!)
+    # ---- SLEEK HAIRLINE 40 ms vs 150 ms CLOCK ARCS + TICK MARKS (f=292..412) ----
     clock_root = bpy.data.objects.new("Clock_40ms_Root", None)
-    clock_root.location = (0.0, -1.35, 0.0)
-    link_obj(clock_root, col_fx)
-    clock_root.parent = sub_root
+    clock_root.location = (0.0, -1.42, 0.0)
+    clock_root.rotation_euler = (0.0, 0.0, 0.24)
+    link_obj(clock_root, col_fx); clock_root.parent = sub_root
 
     def make_arc(name, rad, thick, span_rad, z_ang_start, mat):
         crv = bpy.data.curves.new(name + "_c", "CURVE")
-        crv.dimensions = "3D"
-        crv.bevel_depth = thick
-        crv.bevel_resolution = 4
-        sp = crv.splines.new("POLY")
-        segs = 64
-        sp.points.add(segs)
+        crv.dimensions = "3D"; crv.bevel_depth = thick; crv.bevel_resolution = 4
+        sp = crv.splines.new("POLY"); segs = 72; sp.points.add(segs)
         for i in range(segs + 1):
             a = z_ang_start - (i / segs) * span_rad
             sp.points[i].co = (math.cos(a) * rad, 0.0, math.sin(a) * rad, 1.0)
-        obj = bpy.data.objects.new(name, crv)
-        obj.data.materials.append(mat)
-        link_obj(obj, col_fx)
-        obj.parent = clock_root
+        obj = bpy.data.objects.new(name, crv); obj.data.materials.append(mat)
+        link_obj(obj, col_fx); obj.parent = clock_root
         return obj
 
     g_span = math.pi * 1.45
-    g_start = math.pi * 0.69  # Centered cleanly right under the top "40 ms IMPLOSION TIME" label!
-    arc_40 = make_arc("Arc_40ms_Red", 1.66, 0.032, g_span * (40.0 / 150.0), g_start, mats["ring_red"])
-    arc_bl = make_arc("Arc_150ms_White", 1.82, 0.020, g_span, math.pi * 1.225, mats["ring_white"])
-    lbl_40 = make_label_arc("Label_40ms", mats["lbl_40ms"], 1.95, 0.52, 2.0, col_fx, flat=True)
-    lbl_40.location = (0.0, -0.05, 2.15)
-    lbl_40.parent = clock_root
-    lbl_bl = make_label_arc("Label_Blink", mats["lbl_blink"], 2.55, 0.54, 2.0, col_fx, flat=True)
-    lbl_bl.location = (0.0, -0.05, -2.08)
-    lbl_bl.parent = clock_root
-    for o in (arc_40, arc_bl, lbl_40, lbl_bl):
-        key_hide(o, [(292, 412)])
-    # Face camera gently at f=378
-    clock_root.rotation_euler = (0.0, 0.0, 0.24)
+    arc_40 = make_arc("Arc_40ms_Red", 1.68, 0.015, g_span * (40.0 / 150.0), math.pi * 0.69, mats["ring_red"])
+    arc_bl = make_arc("Arc_150ms_White", 1.82, 0.0075, g_span, math.pi * 1.225, mats["arc_white_hair"])
+    tick_objs = []
+    for tk in range(11):
+        a = math.pi * 1.225 - (tk / 10.0) * g_span
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(math.cos(a) * 1.82, 0.0, math.sin(a) * 1.82), rotation=(0.0, -a, 0.0))
+        tko = bpy.context.active_object; tko.name = f"Clock_Tick_{tk:02d}"; tko.scale = (0.06, 0.008, 0.008); bpy.ops.object.transform_apply(scale=True)
+        tko.data.materials.append(mats["arc_white_hair"]); link_obj(tko, col_fx); tko.parent = clock_root; tick_objs.append(tko)
 
-    # ---- 56 TORN CURVED LAMINATED CARBON & TITANIUM SHARDS ----
+    lbl_40 = make_label_arc("Label_40ms", mats["lbl_40ms"], 1.95, 0.52, 2.0, col_fx, flat=True)
+    lbl_40.location = (0.0, -0.04, 2.15); lbl_40.parent = clock_root
+    lbl_bl = make_label_arc("Label_Blink", mats["lbl_blink"], 2.55, 0.54, 2.0, col_fx, flat=True)
+    lbl_bl.location = (0.0, -0.04, -2.08); lbl_bl.parent = clock_root
+    for o in [arc_40, arc_bl, lbl_40, lbl_bl] + tick_objs:
+        key_hide(o, [(292, 412)])
+
+    # ---- 64 THIN CURVED DARK MATTE CARBON-FIBER LAMINATE PLATES & SNAPPED RIBS ----
     col_deb = get_col("Debris_Implosion")
     s_rng = random.Random(9001)
-    for i in range(56):
-        is_ti = (i % 4 == 0)
-        sz = 0.52 + ((i * 7) % 5) * 0.16
+    for i in range(64):
+        is_ti = (i % 5 == 0)
+        sz = 0.44 + ((i * 7) % 6) * 0.14
         if is_ti:
             crv = bpy.data.curves.new(f"RibShard_{i:02d}_c", "CURVE")
-            crv.dimensions = "3D"
-            crv.bevel_depth = 0.024
-            crv.bevel_resolution = 2
-            sp = crv.splines.new("POLY")
-            sp.points.add(10)
-            rad_s = (0.36 + (i % 3) * 0.12) * sz
-            ang_s = 0.75 + (i % 4) * 0.22
+            crv.dimensions = "3D"; crv.bevel_depth = 0.016; crv.bevel_resolution = 2
+            sp = crv.splines.new("POLY"); sp.points.add(10)
+            rad_s = (0.34 + (i % 3) * 0.10) * sz
+            ang_s = 0.65 + (i % 4) * 0.22
             for k in range(11):
                 a = (k / 10.0 - 0.5) * ang_s
                 sp.points[k].co = (0.0, math.cos(a) * rad_s - rad_s, math.sin(a) * rad_s, 1.0)
             sh = bpy.data.objects.new(f"RibShard_{i:02d}", crv)
-            sh.data.materials.append(mats["titanium"])
+            sh.data.materials.append(mats["dark_ti"])
             link_obj(sh, col_deb)
         else:
-            sh = make_curved_shard(
-                f"CfShard_{i:02d}", i + 1,
-                (0.30 + (i % 4) * 0.09) * sz,
-                (0.26 + (i % 5) * 0.07) * sz,
-                0.044, mats["carbon"], mats["cut_edge"], col_deb,
+            # Thin curved strip / laminate plate (0.014m thick!)
+            is_strip = (i % 2 == 0)
+            sh = make_carbon_laminate_plate(
+                f"CfPlate_{i:02d}", i + 1,
+                (0.42 if is_strip else 0.26) * sz,
+                (0.14 if is_strip else 0.30) * sz,
+                0.014, mats["carbon"], mats["cut_edge"], col_deb,
             )
-
-        th = (i / 56.0) * 2.0 * math.pi * 3.0 + i * 0.43
+        th = (i / 64.0) * 2.0 * math.pi * 3.0 + i * 0.43
         x0 = ((i % 9) - 4) * 0.34
         r0 = R_OUT + 0.02 + (i % 3) * 0.06
         vr_out = 2.0 + ((i * 19) % 10) * 0.36
         vx_out = (((i * 13) % 11) - 5) * 0.32
         vy_sink = -0.14 - ((i * 7) % 5) * 0.07
         spin = Vector((s_rng.uniform(0.3, 0.9), s_rng.uniform(0.3, 0.9), s_rng.uniform(0.3, 0.9)))
-
         for fi in (418, 435, 456, 485, 520, 550, 570, 599, 624, 665, 700):
             fr = frames[fi]
-            p_in = float(fr["debris_inward"])
-            p_out = float(fr["debris_outward"])
+            p_in, p_out = float(fr["debris_inward"]), float(fr["debris_outward"])
             rad_in = lerp(r0, 0.28 + abs(x0) * 0.14, p_in * p_in)
-            rad = rad_in + p_out * vr_out * 2.10
+            rad = rad_in + p_out * vr_out * 2.15
             px = x0 * (1.0 - p_in * 0.30) + p_out * vx_out * 2.10
             py = -math.cos(th) * rad
             pz = math.sin(th) * rad + p_out * p_out * vy_sink * 3.2
             sh.location = (px, py, pz)
             sp_amt = p_in * 2.8 + p_out * 5.2
             sh.rotation_euler = (spin.x * sp_amt, spin.y * sp_amt, spin.z * sp_amt)
-            sh.keyframe_insert("location", frame=fi)
-            sh.keyframe_insert("rotation_euler", frame=fi)
+            sh.keyframe_insert("location", frame=fi); sh.keyframe_insert("rotation_euler", frame=fi)
         key_hide(sh, [(418, 695)])
 
-    # ---- CONVERGING REFRACTIVE WATER-JET SPRAY (420 glossy IOR 1.333 droplets — ZERO flat-topped cones!) ----
+    # ---- VOLUMETRIC SPRAY CURTAIN + 600 TINY MICRO-BUBBLES (f=435..562, peak f=456!) ----
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.0))
+    spray_box = bpy.context.active_object
+    spray_box.name = "Implosion_Spray_Domain"
+    spray_box.scale = (3.8, 5.6, 5.6)
+    bpy.ops.object.transform_apply(scale=True)
+    spray_box.data.materials.append(mats["spray_vol"])
+    link_obj(spray_box, col_fx)
+    key_hide(spray_box, [(435, 562)])
+
     wj_rng = random.Random(555)
-    for i in range(420):
+    for i in range(600):
         th = wj_rng.uniform(0, 2 * math.pi)
-        rr = wj_rng.uniform(0.62, 2.55)
-        xx = wj_rng.uniform(-1.35, 1.35) * (0.45 + 0.55 * (rr / 2.55))
-        dr = bpy.data.objects.new(f"WaterJet_Drop_{i:03d}", drop_mesh)
+        # Cluster organically into dense turbulent radial pinch bands!
+        rr = wj_rng.gauss(1.32, 0.42)
+        rr = max(0.32, min(2.45, rr))
+        xx = wj_rng.gauss(0.0, 0.65)
+        dr = bpy.data.objects.new(f"Spray_Bubble_{i:03d}", drop_mesh)
         dvec = Vector((0.0, -math.cos(th), math.sin(th))).normalized()
         dr.location = Vector((xx, 0.0, 0.0)) + dvec * rr
-        sc = wj_rng.uniform(0.010, 0.036)
-        dr.scale = (sc, sc, sc * wj_rng.uniform(3.2, 6.2))
+        sc = wj_rng.uniform(0.004, 0.017)
+        dr.scale = (sc, sc, sc * wj_rng.uniform(1.0, 1.8))
         dr.rotation_mode = "QUATERNION"
         dr.rotation_quaternion = Vector((0.0, 0.0, 1.0)).rotation_difference(dvec)
         link_obj(dr, col_fx)
         key_hide(dr, [(435, 562)])
 
-    # ---- REAL CYCLES VOLUMETRIC ADIABATIC PLASMA FLASH (f=558..598, peak f=570!) ----
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.45, location=(0.0, 0.0, 0.0))
-    fl_core = bpy.context.active_object
-    fl_core.name = "Adiabatic_Flash_Core"
-    fl_core.scale = (1.35, 0.88, 0.88)
+    # ---- UNBOUNDED FEATHERED ADIABATIC PLASMA FLASH (f=558..598, peak f=570!) ----
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.0))
+    plasma_box = bpy.context.active_object
+    plasma_box.name = "Adiabatic_Plasma_Domain"
+    plasma_box.scale = (14.0, 10.0, 10.0)
     bpy.ops.object.transform_apply(scale=True)
-    fl_core.data.materials.append(mats["flash_core"])
-    set_smooth(fl_core.data, True)
-    link_obj(fl_core, col_fx)
-    key_hide(fl_core, [(558, 598)])
+    plasma_box.data.materials.append(mats["plasma_vol"])
+    link_obj(plasma_box, col_fx)
+    key_hide(plasma_box, [(558, 598)])
 
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=2.75, location=(0.0, 0.0, 0.0))
-    fl_cor = bpy.context.active_object
-    fl_cor.name = "Adiabatic_Flash_Corona"
-    fl_cor.scale = (1.42, 0.96, 0.96)
-    bpy.ops.object.transform_apply(scale=True)
-    fl_cor.data.materials.append(mats["flash_corona"])
-    set_smooth(fl_cor.data, True)
-    link_obj(fl_cor, col_fx)
-    key_hide(fl_cor, [(558, 598)])
-
-    # ---- REAL CYCLES REFRACTIVE CAVITATION BUBBLE CLUSTER (f=599..690, hero f=624!) ----
+    # ---- AUTHENTIC CAVITATION VAPOR CAVITY + FEATHERED SHOCKWAVE SHELL (f=599..690, hero f=624!) ----
     col_cav = get_col("Cavitation")
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=0.92, location=(0.0, 0.0, 0.0))
-    main_b = bpy.context.active_object
-    main_b.name = "Cav_Main_Bubble"
+    bpy.ops.mesh.primitive_cube_add(size=4.2, location=(0.0, 0.0, 0.0))
+    cav_vap = bpy.context.active_object
+    cav_vap.name = "Cav_Vapor_Domain"
+    cav_vap.data.materials.append(mats["cav_vapor"])
+    link_obj(cav_vap, col_cav)
+    key_hide(cav_vap, [(599, 690)])
+
+    bpy.ops.mesh.primitive_cube_add(size=7.4, location=(0.0, 0.0, 0.0))
+    sh_dom = bpy.context.active_object
+    sh_dom.name = "Cav_Shock_Shell_Domain"
+    sh_dom.data.materials.append(mats["shock_shell"])
+    link_obj(sh_dom, col_cav)
+    key_hide(sh_dom, [(599, 690)])
+
     b_rng = random.Random(777)
-    for v in main_b.data.vertices:
-        wob = 1.0 + 0.05 * math.sin(v.co.x * 5.0) * math.cos(v.co.y * 6.0) + 0.03 * math.sin(v.co.z * 8.0)
-        v.co *= wob
-    main_b.data.materials.append(mats["bubble"])
-    set_smooth(main_b.data, True)
-    link_obj(main_b, col_cav)
-    key_hide(main_b, [(599, 690)])
-
-    for i in range(36):
-        a1 = i * 2.39996
-        y_off = ((i / 35.0) * 2.0 - 1.0) * 1.15
-        rad = math.sqrt(max(0.05, 1.85 - y_off * y_off * 0.65))
-        sb = bpy.data.objects.new(f"Cav_Sat_{i:02d}", drop_mesh)
-        sc = 0.08 + (i % 5) * 0.055
-        sb.scale = (sc, sc, sc)
-        sb.location = (math.cos(a1) * rad * 0.92, math.sin(a1) * rad * 0.92, y_off * 0.92)
-        link_obj(sb, col_cav)
-        key_hide(sb, [(599, 690)])
-
-    for i in range(190):
+    for i in range(420):
         u = b_rng.uniform(0, 2 * math.pi)
         v_ang = math.acos(2 * b_rng.random() - 1)
-        rr = b_rng.uniform(0.95, 2.55)
+        rr = max(0.55, b_rng.gauss(1.55, 0.65))
         mb = bpy.data.objects.new(f"Cav_Micro_{i:03d}", drop_mesh)
-        sc = b_rng.uniform(0.015, 0.048)
+        sc = b_rng.uniform(0.005, 0.028)
         mb.scale = (sc, sc, sc)
         mb.location = (rr * math.sin(v_ang) * math.cos(u), rr * math.sin(v_ang) * math.sin(u), rr * math.cos(v_ang) * 0.78)
         link_obj(mb, col_cav)
         key_hide(mb, [(599, 690)])
 
-    # Ultra-thin radial Gaussian shockwave ring sheet (NO opaque donut!)
-    bpy.ops.mesh.primitive_plane_add(size=10.5, location=(0.0, 0.0, 0.0), rotation=(0.14, 0.0, 0.0))
-    shock = bpy.context.active_object
-    shock.name = "Cav_Shockwave_Ring"
-    shock.data.materials.append(mats["shock_ring"])
-    link_obj(shock, col_cav)
-    key_hide(shock, [(599, 690)])
-
-    # ---- SUBTLE MARINE SNOW FOR DEPTH & CREAMY DOF BOKEH ----
+    # ---- SOFT TRANSLUCENT DOF BOKEH MARINE SNOW (NO white starfield pinpricks!) ----
     sn_rng = random.Random(101)
-    for i in range(140):
-        sn = bpy.data.objects.new(f"Snow_{i:03d}", drop_mesh.copy())
-        sn.data.materials[0] = mats["snow"]
-        sc = sn_rng.uniform(0.006, 0.020)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, location=(0, 0, -50))
+    sn_p = bpy.context.active_object
+    sn_mesh = sn_p.data; sn_mesh.materials.append(mats["snow"]); set_smooth(sn_mesh, True)
+    bpy.data.objects.remove(sn_p, do_unlink=True)
+    for i in range(65):
+        sn = bpy.data.objects.new(f"Snow_{i:03d}", sn_mesh)
+        sc = sn_rng.uniform(0.012, 0.036)
         sn.scale = (sc, sc, sc)
-        sn.location = (sn_rng.uniform(-6.5, 6.5), sn_rng.uniform(-5.5, 6.5), sn_rng.uniform(-5.5, 5.5))
+        sn.location = (sn_rng.uniform(-6.0, 6.0), sn_rng.uniform(-4.5, 6.0), sn_rng.uniform(-5.5, 5.5))
         link_obj(sn, col_env)
 
-    # ---- 10:1 DhP0sJ3Bmkz STUDIO LIGHTING RIG ----
+    # ---- 10:1 DhP0sJ3Bmkz LIGHTING RIG ----
     col_l = get_col("Lighting")
 
     def add_area(name, loc, target, energy, color, sx, sy, spread_deg=60.0):
         ld = bpy.data.lights.new(name, "AREA")
-        ld.shape = "RECTANGLE"
-        ld.size = sx
-        ld.size_y = sy
-        ld.energy = energy
-        ld.color = color
+        ld.shape = "RECTANGLE"; ld.size = sx; ld.size_y = sy; ld.energy = energy; ld.color = color
         ld.spread = math.radians(spread_deg)
-        lo = bpy.data.objects.new(name, ld)
-        lo.location = loc
-        direction = Vector(target) - Vector(loc)
-        lo.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+        lo = bpy.data.objects.new(name, ld); lo.location = loc
+        lo.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
         link_obj(lo, col_l)
         return lo, ld
 
-    key_o, key_d = add_area("Key_Overhead_Softbox", (3.2, -5.2, 7.2), (0.3, 0.0, 0.0), 1120.0, (0.76, 0.92, 1.0), 5.6, 2.4, 68.0)
-    rim_o, rim_d = add_area("Rim_SilverBlue_Edge", (-4.8, 5.4, 4.2), (0.2, 0.0, 0.2), 2400.0, (0.58, 0.88, 1.0), 6.5, 0.9, 44.0)
-    fill_o, fill_d = add_area("Fill_Abyss_Subtle", (5.0, -5.8, -3.5), (0.0, 0.0, 0.0), 135.0, (0.32, 0.64, 0.90), 5.0, 3.0, 95.0)
-    # Practical warm chamber glow carving interior ribs against cold brushed titanium!
-    int_o, int_d = add_area("Interior_Warm_Strip", (0.1, -0.35, -0.25), (0.1, 0.3, 0.5), 115.0, (1.0, 0.68, 0.28), 3.4, 0.35, 110.0)
+    key_o, key_d = add_area("Key_Overhead_Softbox", (3.2, -5.2, 7.2), (0.3, 0.0, 0.0), 1050.0, (0.76, 0.92, 1.0), 5.8, 2.4, 68.0)
+    rim_o, rim_d = add_area("Rim_SilverBlue_Edge", (-4.8, 5.4, 4.2), (0.2, 0.0, 0.2), 2550.0, (0.58, 0.88, 1.0), 6.8, 0.9, 44.0)
+    fill_o, fill_d = add_area("Fill_Abyss_Subtle", (5.0, -5.8, -3.5), (0.0, 0.0, 0.0), 140.0, (0.30, 0.64, 0.90), 5.0, 3.0, 95.0)
+    # Cool blue recessed chamber light + faint amber lower practical (NO beige tube!)
+    int_c_o, int_c_d = add_area("Interior_Cool_Strip", (0.1, -0.35, 0.55), (0.0, 0.5, -0.3), 48.0, (0.34, 0.74, 1.0), 3.4, 0.30, 105.0)
+    int_w_o, int_w_d = add_area("Interior_Amber_Low", (0.2, -0.25, -0.38), (0.0, 0.3, 0.1), 24.0, (1.0, 0.58, 0.18), 3.0, 0.22, 110.0)
 
     crack_ld = bpy.data.lights.new("Crack_Point", "POINT")
-    crack_ld.energy = 0.0
-    crack_ld.color = (1.0, 0.22, 0.06)
-    crack_ld.shadow_soft_size = 0.025
-    crack_o = bpy.data.objects.new("Crack_Point", crack_ld)
-    crack_o.location = (1.92, -0.92, 0.40)
-    link_obj(crack_o, col_l)
-    crack_o.parent = sub_root
+    crack_ld.energy = 0.0; crack_ld.color = (1.0, 0.28, 0.06); crack_ld.shadow_soft_size = 0.02
+    crack_o = bpy.data.objects.new("Crack_Point", crack_ld); crack_o.location = (1.92, -0.90, 0.40)
+    link_obj(crack_o, col_l); crack_o.parent = sub_root
 
     flash_ld = bpy.data.lights.new("Flash_Point", "POINT")
-    flash_ld.energy = 0.0
-    flash_ld.color = (1.0, 0.56, 0.16)
-    flash_ld.shadow_soft_size = 0.45
-    flash_o = bpy.data.objects.new("Flash_Point", flash_ld)
-    flash_o.location = (0.0, 0.0, 0.0)
+    flash_ld.energy = 0.0; flash_ld.color = (1.0, 0.62, 0.24); flash_ld.shadow_soft_size = 0.45
+    flash_o = bpy.data.objects.new("Flash_Point", flash_ld); flash_o.location = (0.0, 0.0, 0.0)
     link_obj(flash_o, col_l)
 
-    # Keyframe studio dim around adiabatic flash (f=548..598) & macro (f=252) so 10:1 bevel contrast pops!
     for fi in (0, 36, 135, 252, 378, 456, 528, 558, 570, 588, 602, 719):
         dim = 1.0 - float(frames[fi]["flash_darken"]) * 0.90
-        mac_dim = 0.62 if fi == 252 else 1.0
-        key_d.energy = 1120.0 * dim * mac_dim
-        rim_d.energy = 2400.0 * dim
-        fill_d.energy = 135.0 * dim * mac_dim
-        int_d.energy = 115.0 * dim if 204 <= fi <= 598 else 0.0
+        mac_dim = 0.65 if fi == 252 else 1.0
+        bkl_dim = 0.30 if fi == 456 else 1.0
+        key_d.energy = 1050.0 * dim * mac_dim
+        rim_d.energy = 2550.0 * dim
+        fill_d.energy = 140.0 * dim * mac_dim
+        int_c_d.energy = 48.0 * dim * bkl_dim if 204 <= fi <= 598 else 0.0
+        int_w_d.energy = 24.0 * dim * bkl_dim if 204 <= fi <= 598 else 0.0
         fl_i = float(frames[fi]["flash_intensity"])
-        flash_ld.energy = fl_i * 42000.0
+        flash_ld.energy = fl_i * 22000.0
         cr_i = float(frames[fi]["crack_progress"]) if fi < 520 else 0.0
         if fi == 252:
-            cr_i = 1.0  # tack-visible hot fracture on hero macro!
-        crack_ld.energy = cr_i * 95.0
-        for ld in (key_d, rim_d, fill_d, int_d, flash_ld, crack_ld):
+            cr_i = 0.85
+        crack_ld.energy = cr_i * 38.0
+        for ld in (key_d, rim_d, fill_d, int_c_d, int_w_d, flash_ld, crack_ld):
             ld.keyframe_insert("energy", frame=fi)
 
-    # ---- CAMERA (Mirrors camera_timeline.json + tightened f/2.0 macro at f=252!) ----
+    # ---- CAMERA (Locked to camera_timeline.json + surgical f/2.0 macro at f=252) ----
     cam_d = bpy.data.cameras.new("MainCam")
-    cam_d.sensor_fit = "VERTICAL"
-    cam_d.sensor_height = 36.0
-    cam_d.clip_start = 0.05
-    cam_d.clip_end = 150.0
+    cam_d.sensor_fit = "VERTICAL"; cam_d.sensor_height = 36.0
+    cam_d.clip_start = 0.05; cam_d.clip_end = 150.0
     cam_d.dof.use_dof = True
     cam_o = bpy.data.objects.new("MainCam", cam_d)
     link_obj(cam_o, get_col("Camera"))
@@ -1896,76 +1936,48 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     macro_fov = 38.0
     crack_focus_world = Vector((1.92, -0.84, 0.42))
 
-    cam_key_frames = sorted(set(list(range(0, 720, 6)) + [0, 36, 135, 228, 252, 276, 378, 456, 570, 598, 599, 624, 719]))
-    for fi in cam_key_frames:
+    for fi in sorted(set(list(range(0, 720, 6)) + [0, 36, 135, 228, 252, 276, 378, 456, 570, 598, 599, 624, 719])):
         fr = frames[fi]
-        p_b = t2b(fr["cam_pos"])
-        t_b = t2b(fr["cam_target"])
-        fov = float(fr["fov"])
-
-        # Smooth DhP0sJ3Bmkz surgical macro push-in around f=252 (t=8.40s)!
+        p_b, t_b, fov = t2b(fr["cam_pos"]), t2b(fr["cam_target"]), float(fr["fov"])
         w_mac = smoothstep(226, 248, fi) * (1.0 - smoothstep(262, 290, fi))
         if w_mac > 0.001:
             p_b = p_b.lerp(macro_pos, w_mac)
             t_b = t_b.lerp(macro_tgt, w_mac)
             fov = lerp(fov, macro_fov, w_mac)
-
         cam_o.location = p_b
-        direction = (t_b - p_b).normalized()
-        cam_o.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+        cam_o.rotation_euler = (t_b - p_b).normalized().to_track_quat("-Z", "Y").to_euler()
         cam_d.lens = 18.0 / math.tan(math.radians(fov) * 0.5)
         cam_d.dof.focus_distance = (crack_focus_world - p_b).length if w_mac > 0.4 else (t_b - p_b).length
-        cam_d.dof.aperture_fstop = lerp(5.0, 2.0, w_mac)
-
-        cam_o.keyframe_insert("location", frame=fi)
-        cam_o.keyframe_insert("rotation_euler", frame=fi)
+        cam_d.dof.aperture_fstop = lerp(4.8, 2.0, w_mac)
+        cam_o.keyframe_insert("location", frame=fi); cam_o.keyframe_insert("rotation_euler", frame=fi)
         cam_d.keyframe_insert("lens", frame=fi)
-        cam_d.dof.keyframe_insert("focus_distance", frame=fi)
-        cam_d.dof.keyframe_insert("aperture_fstop", frame=fi)
-
-    # Hard cut #1 interpolation lock between f=598 and f=599
-    set_interp(cam_o, "location", "LINEAR")
-    set_interp(cam_o, "rotation_euler", "LINEAR")
+        cam_d.dof.keyframe_insert("focus_distance", frame=fi); cam_d.dof.keyframe_insert("aperture_fstop", frame=fi)
+    set_interp(cam_o, "location", "LINEAR"); set_interp(cam_o, "rotation_euler", "LINEAR")
 
     # ---- STAGE 1 PREFLIGHT MATH ASSERTS ----
     print("=== STAGE 1 PREFLIGHT MATH ===")
-    check_frames = [0, 36, 135, 252, 378, 456, 570, 624, 719]
-    corners = [
-        Vector((-3.2, -1.0, -1.0)), Vector((3.1, 1.0, 1.0)),
-        Vector((-3.2, 1.0, 0.0)), Vector((3.1, -1.0, 0.0)),
-        Vector((0.0, -1.05, 1.1)), Vector((0.0, 1.05, -1.1)),
-    ]
+    corners = [Vector((-3.2, -1.0, -1.0)), Vector((3.1, 1.0, 1.0)), Vector((-3.2, 1.0, 0.0)), Vector((3.1, -1.0, 0.0)), Vector((0.0, -1.05, 1.1)), Vector((0.0, 1.05, -1.1))]
     report = {"bolts": bolt_count, "checks": {}}
     deps = bpy.context.evaluated_depsgraph_get()
-    for fi in check_frames:
-        scene.frame_set(fi)
-        bpy.context.view_layer.update()
+    for fi in (0, 36, 135, 252, 378, 456, 570, 624, 719):
+        scene.frame_set(fi); bpy.context.view_layer.update()
         cam_ev = cam_o.evaluated_get(deps)
         us, vs = [], []
         for c in corners:
-            cw = sub_root.matrix_world @ c
-            ndc = world_to_camera_view(scene, cam_ev, cw)
-            us.append(ndc.x)
-            vs.append(1.0 - ndc.y)
+            ndc = world_to_camera_view(scene, cam_ev, sub_root.matrix_world @ c)
+            us.append(ndc.x); vs.append(1.0 - ndc.y)
         mu, xu, mv, xv = min(us), max(us), min(vs), max(vs)
         print(f"PREFLIGHT f={fi:03d} (t={fi/30.0:5.2f}s) u=[{mu:.3f},{xu:.3f}] v=[{mv:.3f},{xv:.3f}] lens={cam_d.lens:.1f}mm f/{cam_d.dof.aperture_fstop:.1f}")
         report["checks"][str(fi)] = {"minU": round(mu, 3), "maxU": round(xu, 3), "minV": round(mv, 3), "maxV": round(xv, 3)}
-        if fi != 252:  # macro close-up intentionally crops full hull!
+        if fi != 252:
             assert 0.02 < mu < 0.98 and 0.02 < xu < 0.98, f"Frame {fi} X clipped: u=[{mu:.3f},{xu:.3f}]"
             assert 0.15 < mv < 0.85 and 0.15 < xv < 0.85, f"Frame {fi} Y clipped: v=[{mv:.3f},{xv:.3f}]"
-
-    # Loop parity assert (f=0 vs f=719)
-    scene.frame_set(0)
-    bpy.context.view_layer.update()
-    p0 = cam_o.location.copy()
-    scene.frame_set(719)
-    bpy.context.view_layer.update()
-    p1 = cam_o.location.copy()
+    scene.frame_set(0); bpy.context.view_layer.update(); p0 = cam_o.location.copy()
+    scene.frame_set(719); bpy.context.view_layer.update(); p1 = cam_o.location.copy()
     loop_delta = (p0 - p1).length
     print(f"LOOP_PARITY |cam(0)-cam(719)| = {loop_delta:.4f}m BOLTS={bolt_count}")
-    assert loop_delta < 0.08, f"Loop mismatch: {loop_delta:.4f}m"
-    assert bolt_count == 48, f"Expected 48 bolts, got {bolt_count}"
-
+    assert loop_delta < 0.03, f"Loop mismatch: {loop_delta:.4f}m"
+    assert bolt_count == 48
     report["loop_delta_m"] = round(loop_delta, 4)
     with open(os.path.join(out_dir, "preflight.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)

@@ -1,4 +1,4 @@
-"""render.py — Deterministic Cycles CPU renderer for sub_implosion_40ms (Blender 5.2.6)."""
+"""render.py — Optimized Cycles CPU renderer for sub_implosion_40ms (Blender 5.2.6, adaptive + OIDN)."""
 import argparse
 import os
 import sys
@@ -32,19 +32,20 @@ def main():
     scene.cycles.samples = args.samples
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = 0.025 if args.samples >= 48 else 0.05
+    scene.cycles.adaptive_min_samples = 16 if args.samples >= 48 else 4
     scene.cycles.use_denoising = True
     scene.cycles.denoiser = "OPENIMAGEDENOISE"
     scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
 
-    scene.cycles.max_bounces = 8 if args.samples >= 48 else 4
-    scene.cycles.diffuse_bounces = 4 if args.samples >= 48 else 2
-    scene.cycles.glossy_bounces = 4 if args.samples >= 48 else 2
+    scene.cycles.max_bounces = 6 if args.samples >= 48 else 4
+    scene.cycles.diffuse_bounces = 3 if args.samples >= 48 else 2
+    scene.cycles.glossy_bounces = 3 if args.samples >= 48 else 2
     scene.cycles.transmission_bounces = 6 if args.samples >= 48 else 3
     scene.cycles.transparent_max_bounces = 8
-    scene.cycles.volume_bounces = 0
-    scene.cycles.volume_step_rate = 3.0 if args.samples >= 48 else 5.0
+    scene.cycles.volume_bounces = 2 if args.samples >= 48 else 0
+    scene.cycles.volume_step_rate = 3.5 if args.samples >= 48 else 5.0
     scene.cycles.volume_max_steps = 24 if args.samples >= 48 else 12
-    scene.cycles.sample_clamp_indirect = 10.0
+    scene.cycles.sample_clamp_indirect = 5.0
 
     scene.render.use_persistent_data = True
     scene.render.resolution_x = 1080
@@ -64,7 +65,7 @@ def main():
 
     print(
         f"RENDER_START count={len(frame_list)} frames={frame_list[:10]}{'...' if len(frame_list)>10 else ''} "
-        f"res={1080*args.percent//100}x{1920*args.percent//100} spp={args.samples} mblur={scene.render.use_motion_blur}",
+        f"res={1080*args.percent//100}x{1920*args.percent//100} spp={args.samples} min_spp={scene.cycles.adaptive_min_samples} mblur={scene.render.use_motion_blur}",
         flush=True,
     )
     t_all = time.time()

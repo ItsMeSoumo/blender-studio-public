@@ -1,4 +1,4 @@
-"""grade.py — 12-bit gbrp12le cinema film grade & proof contact sheet builder (uniform bt709)."""
+"""grade.py — 12-bit gbrp12le cinema film grade preserving deep-abyss teal gradient (uniform bt709)."""
 import glob
 import os
 import subprocess
@@ -6,24 +6,23 @@ import sys
 
 from PIL import Image, ImageDraw
 
-# Tuned for 10:1 pitch-dark abyssal metal + fiery adiabatic flash bloom (DhP0sJ3Bmkz look!)
+# Preserves deep-abyss teal (#03131C zenith -> #010408 nadir) without crushing blacks into outer space!
 STILL_GRADE_DEFAULT = (
     "[0:v]format=gbrp12le,split[a][b];"
-    "[b]colorlevels=rimin=0.58:gimin=0.58:bimin=0.56,gblur=sigma=20[bl];"
-    "[a][bl]blend=all_mode=screen:all_opacity=0.28,"
-    "curves=all='0/0.0 0.18/0.145 0.50/0.51 0.80/0.83 1/0.995',"
-    "colorbalance=rs=-0.018:gs=0.0:bs=0.024:rh=0.012:gh=0.008:bh=-0.008,"
-    "vignette=PI/10,noise=alls=2:allf=t,format=rgb24[v]"
+    "[b]colorlevels=rimin=0.62:gimin=0.62:bimin=0.60,gblur=sigma=18[bl];"
+    "[a][bl]blend=all_mode=screen:all_opacity=0.22,"
+    "curves=all='0/0.004 0.16/0.165 0.50/0.515 0.82/0.85 1/0.995',"
+    "colorbalance=rs=-0.015:gs=0.004:bs=0.020:rh=0.010:gh=0.008:bh=-0.006,"
+    "vignette=PI/11,noise=alls=2:allf=t,format=rgb24[v]"
 )
 
-# Stronger selective fiery bloom on adiabatic flash frame (f=570)
 STILL_GRADE_FLASH = (
     "[0:v]format=gbrp12le,split[a][b];"
-    "[b]colorlevels=rimin=0.45:gimin=0.40:bimin=0.35,gblur=sigma=28[bl];"
-    "[a][bl]blend=all_mode=screen:all_opacity=0.42,"
-    "curves=all='0/0.0 0.18/0.14 0.50/0.52 0.82/0.87 1/0.998',"
-    "colorbalance=rs=-0.015:gs=-0.004:bs=0.018:rh=0.035:gh=0.014:bh=-0.022,"
-    "vignette=PI/9,noise=alls=2:allf=t,format=rgb24[v]"
+    "[b]colorlevels=rimin=0.48:gimin=0.44:bimin=0.38,gblur=sigma=30[bl];"
+    "[a][bl]blend=all_mode=screen:all_opacity=0.38,"
+    "curves=all='0/0.004 0.18/0.175 0.50/0.525 0.82/0.875 1/0.998',"
+    "colorbalance=rs=-0.014:gs=0.0:bs=0.018:rh=0.030:gh=0.014:bh=-0.018,"
+    "vignette=PI/10,noise=alls=2:allf=t,format=rgb24[v]"
 )
 
 
