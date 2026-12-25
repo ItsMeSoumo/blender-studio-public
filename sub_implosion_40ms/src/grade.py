@@ -1,4 +1,4 @@
-"""grade.py — 12-bit gbrp12le cinema film grade preserving deep-abyss teal gradient (uniform bt709)."""
+"""grade.py — Restrained 12-bit gbrp12le cinema grade preserving VDB smoke curls & teal nadir (#020A10)."""
 import glob
 import os
 import subprocess
@@ -6,23 +6,23 @@ import sys
 
 from PIL import Image, ImageDraw
 
-# Preserves deep-abyss teal (#03131C zenith -> #010408 nadir) without crushing blacks into outer space!
+# Preserves deep-abyss teal (#03131C zenith -> #020A10 nadir) without crushing blacks or blowing highlights!
 STILL_GRADE_DEFAULT = (
     "[0:v]format=gbrp12le,split[a][b];"
-    "[b]colorlevels=rimin=0.62:gimin=0.62:bimin=0.60,gblur=sigma=18[bl];"
-    "[a][bl]blend=all_mode=screen:all_opacity=0.22,"
-    "curves=all='0/0.004 0.16/0.165 0.50/0.515 0.82/0.85 1/0.995',"
-    "colorbalance=rs=-0.015:gs=0.004:bs=0.020:rh=0.010:gh=0.008:bh=-0.006,"
-    "vignette=PI/11,noise=alls=2:allf=t,format=rgb24[v]"
+    "[b]colorlevels=rimin=0.68:gimin=0.68:bimin=0.66,gblur=sigma=18[bl];"
+    "[a][bl]blend=all_mode=screen:all_opacity=0.18,"
+    "curves=all='0/0.006 0.16/0.175 0.50/0.515 0.84/0.865 1/0.996',"
+    "colorbalance=rs=-0.012:gs=0.002:bs=0.020:rh=0.008:gh=0.006:bh=-0.006,"
+    "vignette=PI/13,noise=alls=2:allf=t,format=rgb24[v]"
 )
 
 STILL_GRADE_FLASH = (
     "[0:v]format=gbrp12le,split[a][b];"
-    "[b]colorlevels=rimin=0.48:gimin=0.44:bimin=0.38,gblur=sigma=30[bl];"
-    "[a][bl]blend=all_mode=screen:all_opacity=0.38,"
-    "curves=all='0/0.004 0.18/0.175 0.50/0.525 0.82/0.875 1/0.998',"
-    "colorbalance=rs=-0.014:gs=0.0:bs=0.018:rh=0.030:gh=0.014:bh=-0.018,"
-    "vignette=PI/10,noise=alls=2:allf=t,format=rgb24[v]"
+    "[b]colorlevels=rimin=0.72:gimin=0.68:bimin=0.62,gblur=sigma=24[bl];"
+    "[a][bl]blend=all_mode=screen:all_opacity=0.18,"
+    "curves=all='0/0.006 0.16/0.175 0.50/0.515 0.84/0.865 1/0.996',"
+    "colorbalance=rs=-0.012:gs=0.000:bs=0.018:rh=0.022:gh=0.008:bh=-0.014,"
+    "vignette=PI/13,noise=alls=2:allf=t,format=rgb24[v]"
 )
 
 
@@ -40,7 +40,7 @@ def make_sheet(img_paths, out_jpg, labels=None, cols=4):
         sys.exit("No images for contact sheet")
     tw, th = 540, 960
     rows = (len(img_paths) + cols - 1) // cols
-    sheet = Image.new("RGB", (cols * tw, rows * th), (3, 7, 12))
+    sheet = Image.new("RGB", (cols * tw, rows * th), (2, 10, 16))
     draw = ImageDraw.Draw(sheet)
     for i, path in enumerate(img_paths):
         im = Image.open(path).convert("RGB").resize((tw, th), Image.LANCZOS)

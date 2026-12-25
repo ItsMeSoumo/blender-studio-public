@@ -1,21 +1,22 @@
-"""build_scene.py — Ultra-Real DhP0sJ3Bmkz-grade Blender 5.2.6 Cycles scene (Run #3).
+"""build_scene.py — Ultra-Real DhP0sJ3Bmkz-grade Blender 5.2.6 Cycles scene (Run #4 — Real OpenVDB).
 
-Implements all 9 Director QC upgrades:
-  1. Deep-abyss teal gradient world (#03131C zenith -> #010408 nadir) + soft bokeh marine snow (zero stars).
-  2. True 2x2 twill matte-satin carbon fiber (fixed bmesh UV vert.index=-1 bug!) + >=160 radial segs.
-  3. Real physical recessed fractured fissure + frayed carbon splinters + escaping bubbles + torque marks.
-  4. Sleek translucent hydro-pressure chevron vectors (f=135) + hairline ticked 40ms/150ms arcs (f=378).
-  5. Dark gunmetal riveted aluminum interior liner + stringers + cable looms + gauges (zero beige wall).
-  6. Thin curved dark matte carbon laminate plates/strips + volumetric spray curtain + tiny micro-bubbles.
-  7. Unbounded Object-space feathered plasma flash (hot blue-white -> golden filaments -> teal water).
-  8. Authentic turbulent cavitation vapor cavity + feathered volumetric pressure shell (zero Saturn toy).
-  9. AO samples=4 + adaptive/OIDN speed tuning for faster macro rendering.
+Upgrades over Run #3:
+  1. Unified 2.5x finer carbon twill (8.5, 13.0, 1.0) on Mat_Carbon & Mat_Carbon_Slice everywhere.
+  2. Tight continuous non-macro framing (CAM_PULL_DIST=0.97, CAM_TGT_X_OFFSET=-0.05) keeping true
+     shroud-to-bow extremes inside [0.05, 0.95] with 4-6% clean side margins (f=0252 macro locked).
+  3. Lifted deep-abyss teal gradient (#03131C zenith -> #020A10 nadir) + softer bokeh marine snow.
+  4. Replaces ALL 3 procedural VFX shots with REAL CC0 EmberGen OpenVDB simulations:
+       - f=0456: vdb_early (upper) + vdb_mid (135 deg, 1.28x X, lower), zero fire, aerated cyan mist.
+       - f=0570: vdb_peak (upper) + vdb_mid (140 deg, 1.28x X, lower), cool slate smoke + warm amber fire.
+       - f=0624: vdb_late asymmetric hollow milky-cyan cavitation vapor + tiny amber core echo + 520 micro-bubbles.
+  5. 14 bespoke motion-blurred foreground dark carbon splinters on each dynamic beat (456, 570, 624).
 """
 import argparse
 import json
 import math
 import os
 import random
+import re
 import sys
 
 import bmesh
@@ -173,7 +174,7 @@ def build_materials(tex_dir, ph_dir):
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (3.4, 5.2, 1.0)
+    mp.inputs["Scale"].default_value = (8.5, 13.0, 1.0)  # 2.5x finer aerospace 2x2 twill weave
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
 
     cf_a = nt.nodes.new("ShaderNodeTexImage")
@@ -565,7 +566,7 @@ def build_materials(tex_dir, ph_dir):
     nt.links.new(em_sc.outputs["Value"], b.inputs["Emission Strength"])
     mats["bubble"] = m
 
-    # 17. Soft Translucent Bokeh Marine Snow (NOT sharp white stars!)
+    # 17. Soft Out-of-Focus Bokeh Marine Snow (NO white starfield pinpricks!)
     m = bpy.data.materials.new("Mat_Snow")
     m.use_nodes = True
     nt = m.node_tree
@@ -573,12 +574,12 @@ def build_materials(tex_dir, ph_dir):
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     bs = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bs.inputs["Base Color"].default_value = (0.22, 0.56, 0.72, 1.0)
-    bs.inputs["Emission Color"].default_value = (0.24, 0.62, 0.78, 1.0)
-    bs.inputs["Emission Strength"].default_value = 0.35
-    bs.inputs["Roughness"].default_value = 0.85
+    bs.inputs["Base Color"].default_value = (0.18, 0.50, 0.66, 1.0)
+    bs.inputs["Emission Color"].default_value = (0.20, 0.54, 0.72, 1.0)
+    bs.inputs["Emission Strength"].default_value = 0.18
+    bs.inputs["Roughness"].default_value = 0.90
     mix = nt.nodes.new("ShaderNodeMixShader")
-    mix.inputs["Fac"].default_value = 0.24
+    mix.inputs["Fac"].default_value = 0.14
     nt.links.new(tr.outputs["BSDF"], mix.inputs[1])
     nt.links.new(bs.outputs["BSDF"], mix.inputs[2])
     nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
@@ -1232,9 +1233,291 @@ def make_label_arc(name, tex_mat, width, height, radius, col, flat=False):
 
 
 # ---------------------------------------------------------------------------
-# BUILD FULL ANIMATED SCENE (RUN #3)
+# REAL OPENVDB HELPERS (EmberGen CC0 GroundExplosionVDB — auto-calibrated!)
 # ---------------------------------------------------------------------------
-def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
+def parse_vdb_info(info_path):
+    """Parse OpenVDB 8.x multi-line `vdb_print -l` blocks + `-m` fallback into grid stats."""
+    stats = {}
+    if not info_path or not os.path.exists(info_path):
+        return stats
+    txt = open(info_path, encoding="utf-8", errors="replace").read()
+    cur = None
+    for line in txt.splitlines():
+        s = line.strip()
+        if s.startswith("--- vdb_print -m"):
+            cur = None
+            continue
+        m_hdr = re.match(r'^Name:\s*([A-Za-z_][A-Za-z0-9_.\-]*)$', s)
+        if m_hdr:
+            cur = m_hdr.group(1)
+            stats.setdefault(cur, {"type": None, "min": None, "max": None, "avg": None})
+            continue
+        m_name = re.match(r'^([A-Za-z_][A-Za-z0-9_.\-]*)\s+(float|double|vec3[sfd]|int\d*|bool|half)\b', s)
+        if m_name:
+            cur = m_name.group(1)
+            stats.setdefault(cur, {"type": m_name.group(2), "min": None, "max": None, "avg": None})
+        if cur:
+            m_t = re.match(r'^Type:\s*Tree_([A-Za-z0-9]+)_', s)
+            if m_t and not stats[cur]["type"]:
+                stats[cur]["type"] = m_t.group(1)
+            m_min = re.match(r'^Min value:\s*([\-0-9.eE+]+)', s)
+            if m_min:
+                stats[cur]["min"] = float(m_min.group(1))
+            m_max = re.match(r'^Max value:\s*([\-0-9.eE+]+)', s)
+            if m_max:
+                stats[cur]["max"] = float(m_max.group(1))
+            m_avg = re.match(r'^(?:Average|Mean)(?: value)?:\s*([\-0-9.eE+]+)', s, re.I)
+            if m_avg:
+                stats[cur]["avg"] = float(m_avg.group(1))
+            m_mm = re.search(r'min\s*[:=]\s*([\-0-9.eE+]+).*?max\s*[:=]\s*([\-0-9.eE+]+)', s, re.I)
+            if m_mm:
+                stats[cur]["min"] = float(m_mm.group(1))
+                stats[cur]["max"] = float(m_mm.group(2))
+    return stats
+
+
+def make_fg_splinter(name, seed, length, width, thick, mat_cf, mat_edge, col):
+    """Sharp torn curved carbon-fiber splinter for foreground silhouetted motion blur."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    su, sv = 3, 5
+    top_v, bot_v = [], []
+    twist = rng.uniform(-0.35, 0.35)
+    arch = rng.uniform(0.02, 0.08)
+    for side in (0, 1):
+        dz = thick * 0.5 if side == 0 else -thick * 0.5
+        grid = []
+        for iu in range(su + 1):
+            u = iu / su - 0.5
+            row = []
+            for iv in range(sv + 1):
+                v = iv / sv - 0.5
+                taper = 1.0 - 0.55 * abs(v * 2.0) ** 1.4
+                jx = rng.uniform(-0.22, 0.22) * width if iv in (0, sv) or iu in (0, su) else 0.0
+                jy = rng.uniform(-0.14, 0.14) * length if iv in (0, sv) else 0.0
+                x = u * width * taper + jx
+                y = v * length + jy
+                z = dz + (u * u) * arch + u * v * twist * width
+                row.append(bm.verts.new((x, y, z)))
+            grid.append(row)
+        (top_v if side == 0 else bot_v).extend(grid)
+    for iu in range(su):
+        for iv in range(sv):
+            f0 = bm.faces.new((top_v[iu][iv], top_v[iu + 1][iv], top_v[iu + 1][iv + 1], top_v[iu][iv + 1]))
+            f0.material_index = 0
+            for lp in f0.loops:
+                lp[uv_layer].uv = (iu / su * 0.5, iv / sv * 0.5)
+            f1 = bm.faces.new((bot_v[iu][iv], bot_v[iu][iv + 1], bot_v[iu + 1][iv + 1], bot_v[iu + 1][iv]))
+            f1.material_index = 0
+            for lp in f1.loops:
+                lp[uv_layer].uv = (iu / su * 0.5, iv / sv * 0.5)
+    for iu in range(su):
+        for iv_e in (0, sv):
+            f = bm.faces.new((top_v[iu][iv_e], bot_v[iu][iv_e], bot_v[iu + 1][iv_e], top_v[iu + 1][iv_e]))
+            f.material_index = 1
+    for iv in range(sv):
+        for iu_e in (0, su):
+            f = bm.faces.new((top_v[iu_e][iv], top_v[iu_e][iv + 1], bot_v[iu_e][iv + 1], bot_v[iu_e][iv]))
+            f.material_index = 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    set_smooth(mesh, True)
+    obj = bpy.data.objects.new(name, mesh)
+    obj.data.materials.append(mat_cf)
+    obj.data.materials.append(mat_edge)
+    return link_obj(obj, col)
+
+
+def add_vdb_material(name, mode, density_grid, flame_grid, d_ref, f_ref):
+    """Build auto-calibrated Principled Volume for spray (456), flash (570), or cavitation (624)."""
+    m = bpy.data.materials.new(name)
+    if not m.node_tree:
+        m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    pv = nt.nodes.new("ShaderNodeVolumePrincipled")
+    nt.links.new(pv.outputs["Volume"], out.inputs["Volume"])
+    pv.inputs["Blackbody Intensity"].default_value = 0.0
+
+    ad = nt.nodes.new("ShaderNodeAttribute")
+    ad.attribute_name = density_grid
+    mr_d = nt.nodes.new("ShaderNodeMapRange")
+    mr_d.clamp = True
+    mr_d.inputs["From Min"].default_value = max(0.005, d_ref * 0.025)
+    mr_d.inputs["From Max"].default_value = max(0.25, d_ref)
+    nt.links.new(ad.outputs["Fac"], mr_d.inputs["Value"])
+
+    if mode == "spray":
+        # f=0456: Cool translucent aerated slate-cyan-white underwater cavitation mist (ZERO fire!)
+        pv.inputs["Color"].default_value = (0.36, 0.72, 0.86, 1.0)
+        pv.inputs["Absorption Color"].default_value = (0.04, 0.14, 0.22, 1.0)
+        pv.inputs["Anisotropy"].default_value = 0.45
+        pw_d = nt.nodes.new("ShaderNodeMath"); pw_d.operation = "POWER"; pw_d.inputs[1].default_value = 1.30
+        nt.links.new(mr_d.outputs["Result"], pw_d.inputs[0])
+        mul_d = nt.nodes.new("ShaderNodeMath"); mul_d.operation = "MULTIPLY"; mul_d.inputs[1].default_value = 2.45
+        nt.links.new(pw_d.outputs["Value"], mul_d.inputs[0])
+        nt.links.new(mul_d.outputs["Value"], pv.inputs["Density"])
+        # Gentle aerated water-scatter highlight ONLY (no cotton-candy blowout!)
+        pv.inputs["Emission Color"].default_value = (0.28, 0.68, 0.86, 1.0)
+        em_m = nt.nodes.new("ShaderNodeMath"); em_m.operation = "MULTIPLY"; em_m.inputs[1].default_value = 0.28
+        nt.links.new(pw_d.outputs["Value"], em_m.inputs[0])
+        nt.links.new(em_m.outputs["Value"], pv.inputs["Emission Strength"])
+
+    elif mode == "flash":
+        # f=0570: Cooler slate-blue-grey smoke + richer fiery amber-orange midtones (NO olive AgX tint!)
+        pv.inputs["Color"].default_value = (0.055, 0.095, 0.145, 1.0)
+        pv.inputs["Absorption Color"].default_value = (0.03, 0.055, 0.095, 1.0)
+        pv.inputs["Anisotropy"].default_value = 0.36
+        pw_d = nt.nodes.new("ShaderNodeMath"); pw_d.operation = "POWER"; pw_d.inputs[1].default_value = 1.25
+        nt.links.new(mr_d.outputs["Result"], pw_d.inputs[0])
+        mul_d = nt.nodes.new("ShaderNodeMath"); mul_d.operation = "MULTIPLY"; mul_d.inputs[1].default_value = 3.0
+        nt.links.new(pw_d.outputs["Value"], mul_d.inputs[0])
+        nt.links.new(mul_d.outputs["Value"], pv.inputs["Density"])
+        if flame_grid:
+            af = nt.nodes.new("ShaderNodeAttribute")
+            af.attribute_name = flame_grid
+            mr_f = nt.nodes.new("ShaderNodeMapRange")
+            mr_f.clamp = True
+            mr_f.inputs["From Min"].default_value = max(0.04, f_ref * 0.08)
+            mr_f.inputs["From Max"].default_value = max(0.25, f_ref)
+            nt.links.new(af.outputs["Fac"], mr_f.inputs["Value"])
+            pw_f = nt.nodes.new("ShaderNodeMath"); pw_f.operation = "POWER"; pw_f.inputs[1].default_value = 1.65
+            nt.links.new(mr_f.outputs["Result"], pw_f.inputs[0])
+            mul_f = nt.nodes.new("ShaderNodeMath"); mul_f.operation = "MULTIPLY"; mul_f.inputs[1].default_value = 28.0
+            nt.links.new(pw_f.outputs["Value"], mul_f.inputs[0])
+            nt.links.new(mul_f.outputs["Value"], pv.inputs["Emission Strength"])
+            ramp = nt.nodes.new("ShaderNodeValToRGB")
+            els = ramp.color_ramp.elements
+            els[0].position = 0.00; els[0].color = (0.0, 0.0, 0.0, 1.0)
+            els[1].position = 0.12; els[1].color = (0.46, 0.04, 0.005, 1.0)
+            els.new(0.36).color = (1.0, 0.21, 0.015, 1.0)
+            els.new(0.64).color = (1.0, 0.56, 0.10, 1.0)
+            els.new(0.86).color = (1.0, 0.90, 0.72, 1.0)
+            els.new(0.98).color = (0.84, 0.96, 1.0, 1.0)
+            nt.links.new(mr_f.outputs["Result"], ramp.inputs["Fac"])
+            nt.links.new(ramp.outputs["Color"], pv.inputs["Emission Color"])
+
+    else:
+        # f=0624: Hollow wispy milky-cyan cavitation vapor + tiny cooling amber core echo (NO eyeball!)
+        pv.inputs["Color"].default_value = (0.34, 0.76, 0.90, 1.0)
+        pv.inputs["Absorption Color"].default_value = (0.04, 0.15, 0.24, 1.0)
+        pv.inputs["Anisotropy"].default_value = 0.42
+        pw_d = nt.nodes.new("ShaderNodeMath"); pw_d.operation = "POWER"; pw_d.inputs[1].default_value = 1.40
+        nt.links.new(mr_d.outputs["Result"], pw_d.inputs[0])
+        mul_d = nt.nodes.new("ShaderNodeMath"); mul_d.operation = "MULTIPLY"; mul_d.inputs[1].default_value = 1.85
+        nt.links.new(pw_d.outputs["Value"], mul_d.inputs[0])
+        nt.links.new(mul_d.outputs["Value"], pv.inputs["Density"])
+        if flame_grid:
+            af = nt.nodes.new("ShaderNodeAttribute")
+            af.attribute_name = flame_grid
+            mr_f = nt.nodes.new("ShaderNodeMapRange")
+            mr_f.clamp = True
+            mr_f.inputs["From Min"].default_value = max(0.05, f_ref * 0.16)
+            mr_f.inputs["From Max"].default_value = max(0.25, f_ref)
+            nt.links.new(af.outputs["Fac"], mr_f.inputs["Value"])
+            pw_f = nt.nodes.new("ShaderNodeMath"); pw_f.operation = "POWER"; pw_f.inputs[1].default_value = 2.4
+            nt.links.new(mr_f.outputs["Result"], pw_f.inputs[0])
+            em_s = nt.nodes.new("ShaderNodeMath"); em_s.operation = "MULTIPLY"; em_s.inputs[1].default_value = 4.2
+            nt.links.new(pw_f.outputs["Value"], em_s.inputs[0])
+            em_c = nt.nodes.new("ShaderNodeMath"); em_c.operation = "MULTIPLY"; em_c.inputs[1].default_value = 0.26
+            nt.links.new(pw_d.outputs["Value"], em_c.inputs[0])
+            em_add = nt.nodes.new("ShaderNodeMath"); em_add.operation = "ADD"
+            nt.links.new(em_s.outputs["Value"], em_add.inputs[0]); nt.links.new(em_c.outputs["Value"], em_add.inputs[1])
+            nt.links.new(em_add.outputs["Value"], pv.inputs["Emission Strength"])
+            # Soft milky cyan outer mist blending to faint cooling amber core echo
+            ramp = nt.nodes.new("ShaderNodeValToRGB")
+            els = ramp.color_ramp.elements
+            els[0].position = 0.00; els[0].color = (0.36, 0.80, 0.96, 1.0)
+            els[1].position = 0.35; els[1].color = (0.62, 0.86, 0.96, 1.0)
+            els.new(0.70).color = (1.0, 0.56, 0.20, 1.0)
+            els.new(0.95).color = (1.0, 0.80, 0.48, 1.0)
+            nt.links.new(mr_f.outputs["Result"], ramp.inputs["Fac"])
+            nt.links.new(ramp.outputs["Color"], pv.inputs["Emission Color"])
+        else:
+            pv.inputs["Emission Color"].default_value = (0.36, 0.80, 0.96, 1.0)
+            em_c = nt.nodes.new("ShaderNodeMath"); em_c.operation = "MULTIPLY"; em_c.inputs[1].default_value = 0.26
+            nt.links.new(pw_d.outputs["Value"], em_c.inputs[0])
+            nt.links.new(em_c.outputs["Value"], pv.inputs["Emission Strength"])
+    return m
+
+
+def load_vdb_object(name, vdb_path, mat, col, target_w, rot_deg, stretch_x=1.0, z_anchor=0.0, loc_off=(0.0, 0.0, 0.0), scale_z_fac=1.0):
+    """Import an external OpenVDB file (never packed!), normalize bounds, and tuck base at z_anchor."""
+    bpy.ops.object.volume_import(filepath=vdb_path, align="WORLD", location=(0.0, 0.0, 0.0))
+    vo = bpy.context.active_object
+    vo.name = name
+    vo.data.filepath = vdb_path
+    vo.data.grids.load()
+    vo.data.materials.clear()
+    vo.data.materials.append(mat)
+    link_obj(vo, col)
+    bpy.context.view_layer.update()
+
+    bb = [Vector(c) for c in vo.bound_box]
+    xs, ys, zs = [p.x for p in bb], [p.y for p in bb], [p.z for p in bb]
+    bmin = Vector((min(xs), min(ys), min(zs)))
+    bmax = Vector((max(xs), max(ys), max(zs)))
+    ext = bmax - bmin
+    ctr = (bmin + bmax) * 0.5
+    horiz_ext = max(ext.x, ext.y, 1e-3)
+    sc = target_w / horiz_ext
+    is_y_up = (ext.y > ext.z * 1.25 and ext.y > ext.x * 1.15)
+    rx, ry, rz = [math.radians(a) for a in rot_deg]
+    if is_y_up:
+        rx += math.pi * 0.5
+        base_local = Vector((ctr.x, bmin.y + ext.y * 0.08, ctr.z))
+    else:
+        base_local = Vector((ctr.x, ctr.y, bmin.z + ext.z * 0.08))
+    vo.rotation_euler = (rx, ry, rz)
+    vo.scale = (sc * stretch_x, sc, sc * scale_z_fac)
+    bpy.context.view_layer.update()
+    off_w = vo.matrix_world.to_3x3() @ base_local
+    vo.location = Vector((loc_off[0], loc_off[1], z_anchor + loc_off[2])) - off_w
+    bpy.context.view_layer.update()
+    wbb = [vo.matrix_world @ Vector(c) for c in vo.bound_box]
+    print(
+        f"  VDB_PLACED {name} file={os.path.basename(vdb_path)} sc={sc:.4f} stretch_x={stretch_x:.2f} "
+        f"z=[{min(p.z for p in wbb):.2f},{max(p.z for p in wbb):.2f}]",
+        flush=True,
+    )
+    return vo
+
+
+def vdb_calib_for(vdb_path):
+    info_path = os.path.splitext(vdb_path)[0] + ".info.txt"
+    stats = parse_vdb_info(info_path)
+    def pick(cands, keys):
+        lm = {k.lower(): k for k in keys}
+        for c in cands:
+            if c in lm:
+                return lm[c]
+            for lk, orig in lm.items():
+                if c in lk:
+                    return orig
+        return None
+    keys = list(stats.keys())
+    dg = pick(("density", "smoke", "scatter", "fuel"), keys) or "density"
+    fg = pick(("flames", "flame", "fire", "heat", "emission"), keys) or "flames"
+    d_mx = (stats.get(dg) or {}).get("max")
+    f_mx = (stats.get(fg) or {}).get("max")
+    d_avg = (stats.get(dg) or {}).get("avg") or 0.0
+    if d_mx and d_mx > 0:
+        d_ref = max(0.35, min(d_mx * 0.85, d_avg * 3.8)) if d_avg > 0 else max(0.45, min(d_mx * 0.85, 6.0))
+    else:
+        d_ref = 1.35
+    f_ref = max(0.5, min(f_mx * 0.68, 12.0)) if (f_mx and f_mx > 0) else 5.0
+    print(f"VDB_CALIB {os.path.basename(vdb_path)}: {dg}(max={d_mx},ref={d_ref:.3f}) {fg}(max={f_mx},ref={f_ref:.3f})", flush=True)
+    return dg, fg, d_ref, f_ref
+
+
+# ---------------------------------------------------------------------------
+# BUILD FULL ANIMATED SCENE (RUN #4 — REAL OPENVDB)
+# ---------------------------------------------------------------------------
+def build_scene(assets_dir, tex_dir, out_dir, do_pack=False, vdb_dir=""):
     os.makedirs(out_dir, exist_ok=True)
     clear_scene()
     scene = bpy.context.scene
@@ -1270,11 +1553,11 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     wnt.links.new(sep.outputs["Z"], mr_z.inputs["Value"])
     ramp = wnt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.0018, 0.0065, 0.011, 1.0)  # rich nadir #010408
+    ramp.color_ramp.elements[0].color = (0.0038, 0.0125, 0.020, 1.0)  # lifted deep teal nadir #020A10
     el_m = ramp.color_ramp.elements.new(0.50)
-    el_m.color = (0.0045, 0.022, 0.036, 1.0)  # deep mid teal
+    el_m.color = (0.0070, 0.028, 0.045, 1.0)  # deep mid teal
     ramp.color_ramp.elements[2].position = 1.0
-    ramp.color_ramp.elements[2].color = (0.014, 0.062, 0.095, 1.0)  # zenith #03131C
+    ramp.color_ramp.elements[2].color = (0.016, 0.068, 0.105, 1.0)  # zenith #03131C
     wnt.links.new(mr_z.outputs["Result"], ramp.inputs["Fac"])
 
     # Soft subtle radial water scattering cone overhead (NO sharp rectangle!)
@@ -1297,7 +1580,7 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     wnt.links.new(sc_pw.outputs["Value"], sc_col.inputs[0])
     wnt.links.new(sc_col.outputs[2], wg_b)
     wnt.links.new(wg_out, bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 1.25
+    bg.inputs["Strength"].default_value = 1.30
     wnt.links.new(bg.outputs["Background"], wout.inputs["Surface"])
 
     col_env = get_col("Env")
@@ -1797,72 +2080,110 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
             sh.keyframe_insert("location", frame=fi); sh.keyframe_insert("rotation_euler", frame=fi)
         key_hide(sh, [(418, 695)])
 
-    # ---- VOLUMETRIC SPRAY CURTAIN + 600 TINY MICRO-BUBBLES (f=435..562, peak f=456!) ----
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.0))
-    spray_box = bpy.context.active_object
-    spray_box.name = "Implosion_Spray_Domain"
-    spray_box.scale = (3.8, 5.6, 5.6)
-    bpy.ops.object.transform_apply(scale=True)
-    spray_box.data.materials.append(mats["spray_vol"])
-    link_obj(spray_box, col_fx)
-    key_hide(spray_box, [(435, 562)])
+    # ---- PACK TEXTURES FIRST (BEFORE external OpenVDB files!) ----
+    if do_pack:
+        bpy.ops.file.pack_all()
 
+    # ---- REAL OPENVDB VFX + MICRO-BUBBLES + MOTION-BLURRED FG SPLINTERS ----
+    col_cav = get_col("Cavitation")
     wj_rng = random.Random(555)
     for i in range(600):
         th = wj_rng.uniform(0, 2 * math.pi)
-        # Cluster organically into dense turbulent radial pinch bands!
-        rr = wj_rng.gauss(1.32, 0.42)
-        rr = max(0.32, min(2.45, rr))
-        xx = wj_rng.gauss(0.0, 0.65)
+        rr = max(0.32, min(2.45, wj_rng.gauss(1.32, 0.42)))
+        xx = wj_rng.gauss(0.0, 0.72)
         dr = bpy.data.objects.new(f"Spray_Bubble_{i:03d}", drop_mesh)
         dvec = Vector((0.0, -math.cos(th), math.sin(th))).normalized()
         dr.location = Vector((xx, 0.0, 0.0)) + dvec * rr
-        sc = wj_rng.uniform(0.004, 0.017)
-        dr.scale = (sc, sc, sc * wj_rng.uniform(1.0, 1.8))
+        sc = wj_rng.uniform(0.003, 0.012)
+        dr.scale = (sc, sc, sc * wj_rng.uniform(1.0, 1.7))
         dr.rotation_mode = "QUATERNION"
         dr.rotation_quaternion = Vector((0.0, 0.0, 1.0)).rotation_difference(dvec)
         link_obj(dr, col_fx)
         key_hide(dr, [(435, 562)])
 
-    # ---- UNBOUNDED FEATHERED ADIABATIC PLASMA FLASH (f=558..598, peak f=570!) ----
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.0))
-    plasma_box = bpy.context.active_object
-    plasma_box.name = "Adiabatic_Plasma_Domain"
-    plasma_box.scale = (14.0, 10.0, 10.0)
-    bpy.ops.object.transform_apply(scale=True)
-    plasma_box.data.materials.append(mats["plasma_vol"])
-    link_obj(plasma_box, col_fx)
-    key_hide(plasma_box, [(558, 598)])
-
-    # ---- AUTHENTIC CAVITATION VAPOR CAVITY + FEATHERED SHOCKWAVE SHELL (f=599..690, hero f=624!) ----
-    col_cav = get_col("Cavitation")
-    bpy.ops.mesh.primitive_cube_add(size=4.2, location=(0.0, 0.0, 0.0))
-    cav_vap = bpy.context.active_object
-    cav_vap.name = "Cav_Vapor_Domain"
-    cav_vap.data.materials.append(mats["cav_vapor"])
-    link_obj(cav_vap, col_cav)
-    key_hide(cav_vap, [(599, 690)])
-
-    bpy.ops.mesh.primitive_cube_add(size=7.4, location=(0.0, 0.0, 0.0))
-    sh_dom = bpy.context.active_object
-    sh_dom.name = "Cav_Shock_Shell_Domain"
-    sh_dom.data.materials.append(mats["shock_shell"])
-    link_obj(sh_dom, col_cav)
-    key_hide(sh_dom, [(599, 690)])
-
     b_rng = random.Random(777)
-    for i in range(420):
+    for i in range(520):
         u = b_rng.uniform(0, 2 * math.pi)
         v_ang = math.acos(2 * b_rng.random() - 1)
-        rr = max(0.55, b_rng.gauss(1.55, 0.65))
+        rr = max(0.50, b_rng.gauss(1.65, 0.78))
         mb = bpy.data.objects.new(f"Cav_Micro_{i:03d}", drop_mesh)
-        sc = b_rng.uniform(0.005, 0.028)
+        sc = b_rng.uniform(0.004, 0.022)
         mb.scale = (sc, sc, sc)
-        mb.location = (rr * math.sin(v_ang) * math.cos(u), rr * math.sin(v_ang) * math.sin(u), rr * math.cos(v_ang) * 0.78)
+        mb.location = (rr * math.sin(v_ang) * math.cos(u) * 1.15, rr * math.sin(v_ang) * math.sin(u), rr * math.cos(v_ang) * 0.80)
         link_obj(mb, col_cav)
         key_hide(mb, [(599, 690)])
 
-    # ---- SOFT TRANSLUCENT DOF BOKEH MARINE SNOW (NO white starfield pinpricks!) ----
+    # 14 bespoke foreground motion-blurred dark carbon splinters per dynamic beat (456, 570, 624)
+    fg_specs = [
+        (-0.85, -2.55, 0.65, 0.44, 0.14, 0.014, -0.05, -0.10, 0.05, (0.4, 0.8, 0.2)),
+        (1.10, -2.35, -0.58, 0.38, 0.19, 0.014, 0.06, -0.08, -0.05, (-0.6, 0.3, 1.1)),
+        (0.18, -3.15, 0.92, 0.34, 0.11, 0.012, 0.02, -0.11, 0.07, (1.1, -0.4, 0.5)),
+        (-1.42, -1.95, -0.82, 0.48, 0.16, 0.014, -0.07, -0.06, -0.06, (0.2, 1.2, -0.7)),
+        (0.55, -2.05, 1.28, 0.36, 0.15, 0.013, 0.04, -0.07, 0.08, (-0.9, -0.3, 0.9)),
+        (-0.42, -3.65, -0.72, 0.28, 0.09, 0.012, -0.03, -0.12, -0.06, (0.7, 0.5, -1.2)),
+        (1.58, -1.85, 0.72, 0.32, 0.12, 0.013, 0.08, -0.06, 0.05, (-0.3, -1.0, 0.4)),
+        (-0.12, -2.20, -1.35, 0.42, 0.14, 0.014, -0.01, -0.08, -0.09, (1.3, 0.2, 0.6)),
+        (0.95, -2.90, 0.12, 0.24, 0.08, 0.011, 0.06, -0.09, 0.01, (0.5, -0.9, -0.3)),
+        (-1.18, -2.75, 0.18, 0.30, 0.10, 0.012, -0.06, -0.09, 0.02, (-0.8, 0.6, 0.8)),
+        (0.32, -1.75, -1.78, 0.34, 0.13, 0.013, 0.03, -0.06, -0.10, (0.9, -0.6, -0.5)),
+        (-0.68, -1.85, 1.72, 0.36, 0.12, 0.013, -0.04, -0.06, 0.09, (-0.4, 0.9, 1.2)),
+        (1.85, -1.60, -0.25, 0.28, 0.10, 0.012, 0.09, -0.05, -0.02, (0.6, -0.4, 0.7)),
+        (-1.72, -1.55, 1.15, 0.30, 0.11, 0.012, -0.08, -0.05, 0.07, (-1.0, 0.3, -0.8)),
+    ]
+    for beat_tag, f_mid, vis_range, sign_v, seed_off, spread_s in (
+        ("Spray", 456, [(435, 562)], -0.65, 3100, 0.92),
+        ("Flash", 570, [(558, 598)], 1.00, 4200, 1.00),
+        ("Cav", 624, [(599, 690)], 0.55, 5300, 1.28),
+    ):
+        for i, (x, y, z, ln, wd, th, vx, vy, vz, rot) in enumerate(fg_specs):
+            sp = make_fg_splinter(f"FG_Splinter_{beat_tag}_{i:02d}", seed_off + i * 37, ln, wd, th, mats["carbon"], mats["cut_edge"], col_deb)
+            for df in (-1, 0, 1):
+                sp.location = (x * spread_s + vx * sign_v * df, y * spread_s + vy * sign_v * df, z * spread_s + vz * sign_v * df)
+                sp.rotation_euler = (rot[0] + df * 0.14, rot[1] + df * 0.10, rot[2] - df * 0.12)
+                sp.keyframe_insert("location", frame=f_mid + df)
+                sp.keyframe_insert("rotation_euler", frame=f_mid + df)
+            key_hide(sp, vis_range)
+
+    # Import 4 distinct EmberGen OpenVDB frames if provided (NEVER packed into .blend!)
+    if vdb_dir and os.path.isdir(vdb_dir):
+        v_early = os.path.join(vdb_dir, "vdb_early.vdb")
+        v_peak = os.path.join(vdb_dir, "vdb_peak.vdb")
+        v_mid = os.path.join(vdb_dir, "vdb_mid.vdb")
+        v_late = os.path.join(vdb_dir, "vdb_late.vdb")
+        for vp in (v_early, v_peak, v_mid, v_late):
+            assert os.path.exists(vp), f"Missing required VDB: {vp}"
+
+        dg_e, fg_e, dr_e, fr_e = vdb_calib_for(v_early)
+        dg_p, fg_p, dr_p, fr_p = vdb_calib_for(v_peak)
+        dg_m, fg_m, dr_m, fr_m = vdb_calib_for(v_mid)
+        dg_l, fg_l, dr_l, fr_l = vdb_calib_for(v_late)
+
+        # f=0456 Water Slam / Implosion: vdb_early (upper) + vdb_mid (135 deg, 1.28x X, lower) — ZERO fire!
+        m_sp_u = add_vdb_material("Mat_VDB_Spray_E", "spray", dg_e, None, dr_e, 1.0)
+        m_sp_l = add_vdb_material("Mat_VDB_Spray_M", "spray", dg_m, None, dr_m, 1.0)
+        sp_u = load_vdb_object("VDB_Spray_Upper", v_early, m_sp_u, col_fx, 4.4, (-6.0, 4.0, 12.0), stretch_x=1.18, z_anchor=-0.12)
+        sp_l = load_vdb_object("VDB_Spray_Lower", v_mid, m_sp_l, col_fx, 4.2, (186.0, -8.0, 135.0), stretch_x=1.28, z_anchor=0.14, loc_off=(0.10, 0.08, 0.0), scale_z_fac=0.82)
+        key_hide(sp_u, [(435, 562)])
+        key_hide(sp_l, [(435, 562)])
+
+        # f=0570 Adiabatic Flash: vdb_peak (upper) + vdb_mid (140 deg, 1.28x X, lower) — natural asymmetry!
+        m_fl_u = add_vdb_material("Mat_VDB_Flash_P", "flash", dg_p, fg_p, dr_p, fr_p)
+        m_fl_l = add_vdb_material("Mat_VDB_Flash_M", "flash", dg_m, fg_m, dr_m, fr_m)
+        fl_u = load_vdb_object("VDB_Flash_Upper", v_peak, m_fl_u, col_fx, 4.5, (-8.0, 5.0, 18.0), stretch_x=1.10, z_anchor=-0.18)
+        fl_l = load_vdb_object("VDB_Flash_Lower", v_mid, m_fl_l, col_fx, 4.1, (190.0, -8.0, 140.0), stretch_x=1.28, z_anchor=0.20, loc_off=(0.14, 0.10, 0.0), scale_z_fac=0.76)
+        key_hide(fl_u, [(558, 598)])
+        key_hide(fl_l, [(558, 598)])
+
+        # f=0624 Cavitation Rebound: asymmetric vdb_late hollow billowing vapor shell (ZERO eyeball/donut!)
+        m_cv = add_vdb_material("Mat_VDB_Cav_L", "cav", dg_l, fg_l, dr_l, fr_l)
+        cv_u = load_vdb_object("VDB_Cav_Upper", v_late, m_cv, col_cav, 5.4, (-10.0, 6.0, 22.0), stretch_x=1.22, z_anchor=-0.35, scale_z_fac=0.88)
+        cv_l = load_vdb_object("VDB_Cav_Lower", v_late, m_cv, col_cav, 4.7, (192.0, -10.0, 128.0), stretch_x=1.34, z_anchor=0.30, loc_off=(-0.18, 0.12, 0.0), scale_z_fac=0.74)
+        key_hide(cv_u, [(599, 690)])
+        key_hide(cv_l, [(599, 690)])
+    else:
+        print("WARN: --vdb-dir omitted; volumetric VFX beats will render empty!", flush=True)
+
+    # ---- SOFT OUT-OF-FOCUS BOKEH MARINE SNOW (NO white starfield pinpricks!) ----
     sn_rng = random.Random(101)
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, location=(0, 0, -50))
     sn_p = bpy.context.active_object
@@ -1870,7 +2191,7 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     bpy.data.objects.remove(sn_p, do_unlink=True)
     for i in range(65):
         sn = bpy.data.objects.new(f"Snow_{i:03d}", sn_mesh)
-        sc = sn_rng.uniform(0.012, 0.036)
+        sc = sn_rng.uniform(0.018, 0.048)
         sn.scale = (sc, sc, sc)
         sn.location = (sn_rng.uniform(-6.0, 6.0), sn_rng.uniform(-4.5, 6.0), sn_rng.uniform(-5.5, 5.5))
         link_obj(sn, col_env)
@@ -1904,17 +2225,33 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
     flash_o = bpy.data.objects.new("Flash_Point", flash_ld); flash_o.location = (0.0, 0.0, 0.0)
     link_obj(flash_o, col_l)
 
-    for fi in (0, 36, 135, 252, 378, 456, 528, 558, 570, 588, 602, 719):
+    for fi in (0, 36, 135, 252, 378, 456, 528, 558, 570, 588, 602, 624, 719):
         dim = 1.0 - float(frames[fi]["flash_darken"]) * 0.90
         mac_dim = 0.65 if fi == 252 else 1.0
         bkl_dim = 0.30 if fi == 456 else 1.0
-        key_d.energy = 1050.0 * dim * mac_dim
-        rim_d.energy = 2550.0 * dim
-        fill_d.energy = 140.0 * dim * mac_dim
+        if 558 <= fi <= 592:
+            # Match POC #2 dramatic 10:1 cool titanium rim vs molten VDB core!
+            key_d.energy = 420.0
+            rim_d.energy = 1350.0
+            fill_d.energy = 80.0
+        else:
+            key_d.energy = 1050.0 * dim * mac_dim
+            rim_d.energy = 2550.0 * dim
+            fill_d.energy = 140.0 * dim * mac_dim
         int_c_d.energy = 48.0 * dim * bkl_dim if 204 <= fi <= 598 else 0.0
         int_w_d.energy = 24.0 * dim * bkl_dim if 204 <= fi <= 598 else 0.0
         fl_i = float(frames[fi]["flash_intensity"])
-        flash_ld.energy = fl_i * 22000.0
+        if 558 <= fi <= 592:
+            flash_ld.color = (1.0, 0.44, 0.12)
+            flash_ld.shadow_soft_size = 0.70
+            flash_ld.energy = fl_i * 2700.0  # Restrained — real VDB emission carries fire!
+        elif 599 <= fi <= 690:
+            flash_ld.color = (0.40, 0.80, 1.0)
+            flash_ld.shadow_soft_size = 0.90
+            flash_ld.energy = 180.0
+        else:
+            flash_ld.energy = fl_i * 2700.0
+        flash_ld.keyframe_insert("color", frame=fi)
         cr_i = float(frames[fi]["crack_progress"]) if fi < 520 else 0.0
         if fi == 252:
             cr_i = 0.85
@@ -1922,7 +2259,11 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
         for ld in (key_d, rim_d, fill_d, int_c_d, int_w_d, flash_ld, crack_ld):
             ld.keyframe_insert("energy", frame=fi)
 
-    # ---- CAMERA (Locked to camera_timeline.json + surgical f/2.0 macro at f=252) ----
+    # ---- CAMERA (Locked to camera_timeline.json + documented tight pull-in for 4-6% side margins!) ----
+    # Recorded in preflight.json so Stage 4 applies identically across all 720 frames.
+    CAM_PULL_DIST = 0.97
+    CAM_TGT_X_OFFSET = -0.05
+
     cam_d = bpy.data.cameras.new("MainCam")
     cam_d.sensor_fit = "VERTICAL"; cam_d.sensor_height = 36.0
     cam_d.clip_start = 0.05; cam_d.clip_end = 150.0
@@ -1940,24 +2281,37 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
         fr = frames[fi]
         p_b, t_b, fov = t2b(fr["cam_pos"]), t2b(fr["cam_target"]), float(fr["fov"])
         w_mac = smoothstep(226, 248, fi) * (1.0 - smoothstep(262, 290, fi))
+        # Uniform subtle pull-in on non-macro beats (smoothly disabled during f=252 macro!)
+        t_adj = t_b + Vector((CAM_TGT_X_OFFSET * (1.0 - w_mac), 0.0, 0.0))
+        p_adj = t_adj + (p_b - t_b) * lerp(CAM_PULL_DIST, 1.0, w_mac)
         if w_mac > 0.001:
-            p_b = p_b.lerp(macro_pos, w_mac)
-            t_b = t_b.lerp(macro_tgt, w_mac)
+            p_adj = p_adj.lerp(macro_pos, w_mac)
+            t_adj = t_adj.lerp(macro_tgt, w_mac)
             fov = lerp(fov, macro_fov, w_mac)
-        cam_o.location = p_b
-        cam_o.rotation_euler = (t_b - p_b).normalized().to_track_quat("-Z", "Y").to_euler()
+        cam_o.location = p_adj
+        cam_o.rotation_euler = (t_adj - p_adj).normalized().to_track_quat("-Z", "Y").to_euler()
         cam_d.lens = 18.0 / math.tan(math.radians(fov) * 0.5)
-        cam_d.dof.focus_distance = (crack_focus_world - p_b).length if w_mac > 0.4 else (t_b - p_b).length
-        cam_d.dof.aperture_fstop = lerp(4.8, 2.0, w_mac)
+        cam_d.dof.focus_distance = (crack_focus_world - p_adj).length if w_mac > 0.4 else (t_adj - p_adj).length
+        cam_d.dof.aperture_fstop = lerp(4.2, 2.0, w_mac)
         cam_o.keyframe_insert("location", frame=fi); cam_o.keyframe_insert("rotation_euler", frame=fi)
         cam_d.keyframe_insert("lens", frame=fi)
         cam_d.dof.keyframe_insert("focus_distance", frame=fi); cam_d.dof.keyframe_insert("aperture_fstop", frame=fi)
     set_interp(cam_o, "location", "LINEAR"); set_interp(cam_o, "rotation_euler", "LINEAR")
 
-    # ---- STAGE 1 PREFLIGHT MATH ASSERTS ----
+    # ---- STAGE 1 PREFLIGHT MATH ASSERTS (true shroud -3.48 .. bow +3.12 extremes!) ----
     print("=== STAGE 1 PREFLIGHT MATH ===")
-    corners = [Vector((-3.2, -1.0, -1.0)), Vector((3.1, 1.0, 1.0)), Vector((-3.2, 1.0, 0.0)), Vector((3.1, -1.0, 0.0)), Vector((0.0, -1.05, 1.1)), Vector((0.0, 1.05, -1.1))]
-    report = {"bolts": bolt_count, "checks": {}}
+    corners = [
+        Vector((-3.48, 0.0, 0.0)), Vector((-3.48, 0.0, 0.42)), Vector((-3.48, 0.0, -0.42)),
+        Vector((3.12, 0.0, 0.0)), Vector((3.12, 0.0, 0.42)), Vector((3.12, 0.0, -0.42)),
+        Vector((0.0, -1.05, 1.1)), Vector((0.0, 1.05, -1.1)),
+    ]
+    report = {
+        "bolts": bolt_count,
+        "cam_pull_dist": CAM_PULL_DIST,
+        "cam_tgt_x_offset": CAM_TGT_X_OFFSET,
+        "carbon_uv_scale": [8.5, 13.0, 1.0],
+        "checks": {},
+    }
     deps = bpy.context.evaluated_depsgraph_get()
     for fi in (0, 36, 135, 252, 378, 456, 570, 624, 719):
         scene.frame_set(fi); bpy.context.view_layer.update()
@@ -1967,10 +2321,10 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
             ndc = world_to_camera_view(scene, cam_ev, sub_root.matrix_world @ c)
             us.append(ndc.x); vs.append(1.0 - ndc.y)
         mu, xu, mv, xv = min(us), max(us), min(vs), max(vs)
-        print(f"PREFLIGHT f={fi:03d} (t={fi/30.0:5.2f}s) u=[{mu:.3f},{xu:.3f}] v=[{mv:.3f},{xv:.3f}] lens={cam_d.lens:.1f}mm f/{cam_d.dof.aperture_fstop:.1f}")
+        print(f"PREFLIGHT f={fi:03d} (t={fi/30.0:5.2f}s) u=[{mu:.3f},{xu:.3f}] w={xu-mu:.3f} v=[{mv:.3f},{xv:.3f}] lens={cam_d.lens:.1f}mm f/{cam_d.dof.aperture_fstop:.1f}")
         report["checks"][str(fi)] = {"minU": round(mu, 3), "maxU": round(xu, 3), "minV": round(mv, 3), "maxV": round(xv, 3)}
         if fi != 252:
-            assert 0.02 < mu < 0.98 and 0.02 < xu < 0.98, f"Frame {fi} X clipped: u=[{mu:.3f},{xu:.3f}]"
+            assert 0.04 <= mu < 0.96 and 0.04 < xu <= 0.96, f"Frame {fi} X clipped/tight: u=[{mu:.3f},{xu:.3f}]"
             assert 0.15 < mv < 0.85 and 0.15 < xv < 0.85, f"Frame {fi} Y clipped: v=[{mv:.3f},{xv:.3f}]"
     scene.frame_set(0); bpy.context.view_layer.update(); p0 = cam_o.location.copy()
     scene.frame_set(719); bpy.context.view_layer.update(); p1 = cam_o.location.copy()
@@ -1983,7 +2337,6 @@ def build_scene(assets_dir, tex_dir, out_dir, do_pack=False):
         json.dump(report, f, indent=2)
 
     if do_pack:
-        bpy.ops.file.pack_all()
         blend_path = os.path.join(out_dir, "scene.blend")
         bpy.ops.wm.save_as_mainfile(filepath=blend_path)
         print(f"SAVED_PACKED_BLEND {blend_path} bytes={os.path.getsize(blend_path)}")
@@ -1995,10 +2348,11 @@ def parse_args():
     ap.add_argument("--assets", default="")
     ap.add_argument("--tex", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--vdb-dir", default="")
     ap.add_argument("--pack", action="store_true")
     return ap.parse_args(argv)
 
 
 if __name__ == "__main__":
     a = parse_args()
-    build_scene(a.assets, a.tex, a.out, do_pack=a.pack)
+    build_scene(a.assets, a.tex, a.out, do_pack=a.pack, vdb_dir=a.vdb_dir)
