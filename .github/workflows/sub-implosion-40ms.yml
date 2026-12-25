@@ -21,9 +21,9 @@ on:
         type: string
         default: "1"
       proof_frames:
-        description: "JSON array of proof frames to render (e.g. [456, 570, 624])"
+        description: "JSON array of proof frames to render (e.g. [36, 135, 252, 378, 456, 570, 624])"
         type: string
-        default: "[456, 570, 624]"
+        default: "[36, 135, 252, 378, 456, 570, 624]"
 
 permissions:
   contents: read
@@ -209,7 +209,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        frame: ${{ fromJSON(github.event.inputs.proof_frames || '[456, 570, 624]') }}
+        frame: ${{ fromJSON(github.event.inputs.proof_frames || '[36, 135, 252, 378, 456, 570, 624]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
