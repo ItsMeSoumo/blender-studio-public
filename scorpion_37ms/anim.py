@@ -39,8 +39,8 @@ def wide(t, az, el, lens, roll, pitch=0, fill=.94):
 def sc_(x, z): return (SCOPE.x+x, SCOPE.y, SCOPE.z+z)
 #  time, target, azimuth (0 = side, 90 = ahead, -90 = astern), elevation, distance, lens, roll
 CAM = [
- (0.00, (-15.5,-1.5,1.2), -52, 14, 13, 30, -8), (0.80, (-14.5,-1.5,1.0), -34, 10, 11, 30, -5),
- (1.15, (-11,0,.5), -4, 8, 25, 30, 6), wide(1.75, 58, 13, 32, 12), wide(2.76, 69, 17, 32, 16),
+ wide(0.00, -56, 15, 30, -20, 0, .90), (0.80, (-17.5,-.5,.6), -44, 13, 29, 30, -18),
+ (1.15, (-10,0,.5), -4, 9, 24, 30, 4), wide(1.75, 58, 13, 32, 12), wide(2.76, 69, 17, 32, 16),
  # 1968, sinks
  wide(2.76, 74, -12, 28, 8, 13, 1.04), wide(3.70, 61, -6, 28, 6, 12, 1.0), (4.55, (14.6,-1,7.6), 28, 3, 19, 32, 0), (5.30, (14.2,-1,7.2), 10, 7, 21, 32, 0),
  wide(5.85, 58, 20, 32, 10, 8), wide(6.45, 65, 24, 32, 13, 1),
@@ -150,7 +150,7 @@ def build(w=1080, h=1920, spp=32, blur=False):
     fr = fr.obj('StampFrame', M.mat('glow'), None, smooth=False, glow=0); fr.location = STAMP+Vector((0, 0, .0022)); bake(fr, '["glow"]', series(lambda t: (1. if t < 6.95 else .78+.22*math.cos((t-6.95)*9))*ss(t, 6.36, 6.42) if 6.36 < t < 8.9 else 0))
     for i in range(3): bake(fr, 'scale', series(lambda t: max(cam_at(t)[2]/.125*.86*(1-ss(t, 6.86, 7.0)), 1) if 6.3 < t < 7.1 else 1), i)      # the red frame shrinks with the dive, from the whole stern down to one stamp
     P = M.build_piano(); P.rotation_euler = (0, 0, math.radians(75)); P.location = STAMP
-    bake(P, 'location', series(lambda t: STAMP.z+.002+4.6*(1-lin(t, 8.48, 8.90)**2)+.05*math.exp(-9*max(t-8.9, 0))*abs(math.sin((t-8.9)*26))*(t > 8.9)), 2); bake(P, 'hide_render', series(lambda t: not 8.45 < t < 10.25), const=True)
+    bake(P, 'location', series(lambda t: STAMP.z+.002+4.6*(1-lin(t, 8.34, 8.90)**1.4)+.05*math.exp(-9*max(t-8.9, 0))*abs(math.sin((t-8.9)*26))*(t > 8.9)), 2); bake(P, 'hide_render', series(lambda t: not 8.33 < t < 10.25), const=True)
     rnd = np.random.default_rng(4); n = 0
     for x in np.arange(-35.6, 35.6, 3.05):
         r = float(M.R(x)); m = max(3, int(math.tau*r/2.75))
