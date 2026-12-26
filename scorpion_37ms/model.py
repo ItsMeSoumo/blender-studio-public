@@ -60,7 +60,7 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
     if name in _M: return _M[name]
     m = bpy.data.materials.new(name); m.use_nodes = True; N = NT(m.node_tree); col = N.attr('Col', out='Color')
     if kind == 'glow':
-        s = N.n('ShaderNodeEmission', _0=col, _1=N.m('MULTIPLY', N.attr('["glow"]', 'OBJECT'), 1.55))
+        s = N.n('ShaderNodeEmission', _0=col, _1=N.m('MULTIPLY', N.attr('["glow"]', 'OBJECT'), 1.05))
         s = N.n('ShaderNodeMixShader', _0=N.m('MINIMUM', N.attr('["glow"]', 'OBJECT'), 1), _1=N.n('ShaderNodeBsdfTransparent'), _2=haze(N, s))
     elif kind == 'bubble':                         # thin bright rim, clear middle, one glint
         fr = N.n('ShaderNodeLayerWeight', Blend=.5).outputs['Facing']; nm = N.n('ShaderNodeNewGeometry').outputs['Normal']
@@ -75,7 +75,7 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
         s = N.n('ShaderNodeMixShader', _0=g, _1=N.n('ShaderNodeBsdfTransparent'), _2=haze(N, s))
     elif kind == 'water':
         fr = N.n('ShaderNodeLayerWeight', Blend=.35).outputs['Facing']; rp = N.n('ShaderNodeBump', Strength=.75, Distance=.1, Height=N.n('ShaderNodeTexNoise', {'noise_dimensions': '4D'}, W=N.m('MULTIPLY', N.attr('tm', 'VIEW_LAYER'), 5), Scale=1.6, Detail=2.).outputs[0]).outputs[0]
-        s = N.n('ShaderNodeMixShader', _0=N.m('MULTIPLY_ADD', fr, .30, .46), _1=N.n('ShaderNodeBsdfTransparent', _0=(.30,.78,.98)), _2=N.n('ShaderNodeBsdfPrincipled', Base_Color=(.01,.24,.55), Roughness=.05, Normal=rp, Emission_Color=(.01,.28,.70), Emission_Strength=.55))
+        s = N.n('ShaderNodeMixShader', _0=N.m('MULTIPLY_ADD', fr, .30, .30), _1=N.n('ShaderNodeBsdfTransparent', _0=(.20,.62,.80)), _2=N.n('ShaderNodeBsdfPrincipled', Base_Color=(.01,.16,.26), Roughness=.04, Normal=rp, Emission_Color=(.01,.24,.38), Emission_Strength=.45))
         lz = N.m('SUBTRACT', N.attr('["lv"]', 'OBJECT'), N.n('ShaderNodeSeparateXYZ', _0=N.n('ShaderNodeTexCoord').outputs['Object']).outputs[2]); sd = N.m('LESS_THAN', N.n('ShaderNodeSeparateXYZ', _0=N.n('ShaderNodeNewGeometry').outputs['True Normal']).outputs[2], .7)
         ln = N.m('MULTIPLY', sd, N.m('LESS_THAN', lz, N.m('MULTIPLY_ADD', N.n('ShaderNodeTexNoise', _0=N.n('ShaderNodeTexCoord').outputs['Object'], Scale=3.5, Detail=3.).outputs[0], .20, -.03)))
         s = N.n('ShaderNodeMixShader', _0=N.m('MULTIPLY', ln, .8), _1=s, _2=N.n('ShaderNodeEmission', _0=(.62,.90,1.), _1=.8))
@@ -99,7 +99,7 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
             h = N.m('ADD', N.m('MULTIPLY', tex(N, 'metal_plate_02_disp_2k.jpg', P0), .060), N.m('ADD', N.m('MULTIPLY', scr, N.m('MULTIPLY_ADD', near, -.0054, .006)), N.m('MULTIPLY', micro, .00007)))
             N.set(b, 'Normal', N.n('ShaderNodeBump', Strength=.9, Distance=1., Height=h).outputs[0])
             heat = N.m('MULTIPLY', N.attr('["heat"]', 'OBJECT'), N.m('EXPONENT', N.m('MULTIPLY', N.m('POWER', N.m('ABSOLUTE', N.m('SUBTRACT', x, RING)), 1.3), -3.1)))
-            N.set(b, 'Emission Color', (*HOT, 1)); N.set(b, 'Emission Strength', N.m('MULTIPLY', heat, 2.4))
+            N.set(b, 'Emission Color', (*HOT, 1)); N.set(b, 'Emission Strength', N.m('MULTIPLY', heat, 1.35))
         elif kind == 'paint':
             uv = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=o); uv.inputs['Scale'].default_value = .30
             c = N.n('ShaderNodeMix', {'data_type': 'RGBA', 'blend_type': 'MULTIPLY'}, _0=.85, _6=col, _7=N.n('ShaderNodeHueSaturation', Saturation=.6, Value=3.0, Color=tex(N, 'metal_plate_02_diff_2k.jpg', uv, False, True))).outputs[2]
@@ -294,8 +294,10 @@ def build_sub():
     F = [(i*nt+j, i*nt+(j+1)%nt, (i+1)*nt+(j+1)%nt, (i+1)*nt+j) for i in range(79) for j in range(nt)]+[tuple(range(nt)), tuple(range(79*nt, 80*nt))[::-1]]
     W = G['fill'] = mesh('Fill', V, F, (.05,.4,.8), mat('water', kind='water'), SUB, smooth=False, lv=0)
     g = bpy.data.node_groups.new('Level', 'GeometryNodeTree'); g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Level', in_out='INPUT', socket_type='NodeSocketFloat'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
-    N = NT(g); i = N.n('NodeGroupInput'); p = N.n('ShaderNodeSeparateXYZ', _0=N.n('GeometryNodeInputPosition')); wv = N.n('ShaderNodeMath', {'operation': 'MINIMUM'}, _0=p.outputs[2], _1=i.outputs[1])
-    q = N.n('ShaderNodeCombineXYZ', _0=p.outputs[0], _1=p.outputs[1], _2=wv); N.n('NodeGroupOutput', _0=N.n('GeometryNodeSetPosition', Geometry=i.outputs[0], Position=q))
+    N = NT(g); i = N.n('NodeGroupInput'); p = N.n('ShaderNodeSeparateXYZ', _0=N.n('GeometryNodeInputPosition')); lv = i.outputs[1]; wv = N.m('MINIMUM', p.outputs[2], lv)
+    r2 = N.m('ADD', N.m('MULTIPLY', p.outputs[1], p.outputs[1]), N.m('MULTIPLY', p.outputs[2], p.outputs[2])); ch = N.m('SQRT', N.m('MAXIMUM', N.m('SUBTRACT', r2, N.m('MULTIPLY', wv, wv)), 0))          # stay inside the round hull at every level
+    yy = N.m('MULTIPLY', N.m('SIGN', p.outputs[1]), N.m('MINIMUM', N.m('ABSOLUTE', p.outputs[1]), ch)); zz = N.m('MAXIMUM', wv, N.m('MULTIPLY', N.m('SQRT', r2), -1))
+    q = N.n('ShaderNodeCombineXYZ', _0=p.outputs[0], _1=yy, _2=zz); N.n('NodeGroupOutput', _0=N.n('GeometryNodeSetPosition', Geometry=i.outputs[0], Position=q))
     md = W.modifiers.new('Level', 'NODES'); md.node_group = g; G['level'] = (W, md, [s.identifier for s in g.interface.items_tree if s.name == 'Level'][0])
     # burst: bubbles and torn plate thrown out of the joint (shape key = where they end up)
     def cloud(name, n, col, m, size, sp, shard=False, seed=1):
@@ -318,6 +320,17 @@ def build_sub():
     G['foam'] = swarm('Foam', np.stack([RING+g.normal(0, .12, n), -4.15*np.sin(t), 4.15*np.cos(t)], -1), np.stack([x1, -rr*np.sin(t+.25*u), rr*np.cos(t+.25*u)], -1)+g.normal(0, .16, (n, 3)), (.018+.13*g.beta(1.05, 9, n))*(1+.8*u), foam, SUB)
     n = 4600; t = g.uniform(0, TAU, n); x = g.beta(1.1, 1.5, n); hull_r = R(RING+x*15.4)*.90; rr = hull_r-np.abs(g.normal(0, .26, n))
     G['wake'] = swarm('Wake', np.stack([RING+.2*x, -rr*np.sin(t), rr*np.cos(t)], -1), np.stack([RING+x*15.4, -rr*np.sin(t), rr*np.cos(t)], -1), .010+.050*g.beta(1.05, 8, n), foam, SUB)
+    def jet(name, p, v, zend, n, spread, size, seed, per=8):          # beads travel exactly one pattern length per loop, so the stream never jumps
+        g = np.random.default_rng(seed); T = (v[2]+math.sqrt(v[2]**2+2*9.8*(p[2]-zend)))/9.8; m = n//per; u0 = np.sort(g.random(m))/per; o_ = g.normal(0, 1, (m, 3)); sz = size*(.35+g.beta(1.2, 4, m)*1.6)
+        def at(u): t = u*T; w = spread*(.12+u**1.3); return np.stack([p[0]+v[0]*t, p[1]+v[1]*t, p[2]+v[2]*t-4.9*t*t], -1)+np.tile(o_, (per, 1))*w[:, None]
+        u = (np.arange(per)[:, None]/per+u0[None]).ravel(); return swarm(name, at(u), at(u+1/per), np.tile(sz, per)*(1+.4*u), foam, SUB)
+    G['jets'] = [jet('JetA', (6.3, -.6, 3.75), (3.0, -.9, .4), 1.72, 5600, .15, .030, 21), jet('JetB', (18.6, -.9, 3.2), (-3.6, -.8, .8), 1.72, 5200, .14, .028, 22)]
+    for o, k in G['jets']:                                             # swarm shrinks the start shape; a stream needs full-size beads in both
+        a0 = o.data.shape_keys.key_blocks['Basis']; n_ = len(o.data.vertices)//12; A0 = np.empty(n_*36, np.float32); a0.data.foreach_get('co', A0); A0 = A0.reshape(n_, 12, 3); c0 = A0.mean(1, keepdims=True); A0 = c0+(A0-c0)*4; a0.data.foreach_set('co', A0.ravel()); o.data.vertices.foreach_set('co', A0.ravel())
+    for p_ in ((6.3, -.45, 3.75), (18.75, -.75, 3.2)): S = Soup(); S.cyl((p_[0]-.5, p_[1]+.15, p_[2]), (p_[0]+.1, p_[1], p_[2]), .13, (.30,.05,.03), 18); S.obj('Burst pipe', mat('paint', .5, 0, 'paint'), SUB)
+    g = np.random.default_rng(31); n = 5200; ang = g.uniform(0, TAU, n); rad = np.abs(g.normal(0, 1, n)); lft = g.random(n) < .5; cx = np.where(lft, 8.35, 16.3); cy = np.where(lft, -1.2, -1.4)      # splash where the jets hit the deck, thrown up and outward
+    b0 = np.stack([cx+rad*.35*np.cos(ang), cy+rad*.30*np.sin(ang), np.full(n, 1.75)], -1); up = np.stack([cx+rad*1.25*np.cos(ang), cy+rad*1.0*np.sin(ang), 1.76+np.abs(g.normal(0, .42, n))*np.exp(-.5*rad)], -1); G['boil'] = swarm('Splash', b0, up, .012+.045*g.beta(1.1, 6, n), foam, SUB)
+    n = 5200; x = g.uniform(4.2, 29, n); w_ = np.sqrt(np.maximum((R(x)*.92)**2-1.2, .1)); y = -w_*g.uniform(.0, 1, n)**.6; pt = np.stack([x, y, g.normal(.01, .02, n)], -1)[np.sin(x*2.1+y*1.7)+np.sin(x*.9-y*2.6)+g.normal(0, .5, n) > .55]; G['scum'] = swarm('Scum', pt, pt+g.normal(0, .12, pt.shape)*[1, 1, .15], .012+.045*g.beta(1.1, 5, len(pt)), foam, SUB)      # foam streaks riding on the rising surface
     # wreckage bulldozed ahead of the tail: bent plate, pipes, cabinets
     q = random.Random(8); S = Soup()
     for i in range(150):

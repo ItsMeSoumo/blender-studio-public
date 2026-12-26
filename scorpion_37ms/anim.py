@@ -47,7 +47,7 @@ CAM = [
  (8.62, (top[0],0,top[2]+1.0), 62, 5, 4.6, 34, 0), (9.32, (top[0],0,top[2]+.85), 78, 9, 3.9, 34, 0),
  (9.86, (-3,-1.2,1.1), 68, 17, 29, 32, 9), (10.06, (-3,-1.2,1.1), 65, 16, 28, 32, 8),
  # "slowly fill with water"
- (10.58, (11.5,0,1.6), 38, 9, 29, 30, 5), (11.98, (12.5,0,1.3), 10, 4, 23.5, 30, 2),
+ (10.58, (11.5,0,1.6), 38, 9, 27, 30, 5), (11.98, (12.5,0,1.2), 10, 4, 21.5, 30, 2),
  # the weak ring
  (12.58, (RING,0,0), -40, 10, 17, 30, 6), (13.10, (RING,0,0), -28, 8, 16, 30, 4), (13.80, (-21,0,0), 30, 13, 40, 32, 8), (14.95, (-21,0,0), 54, 19, 36, 32, 12),
  (15.45, (RING,-2.6,2.2), 26, 12, 7.5, 32, 6), (16.10, (RING,-2.6,2.2), 12, 8, 7.0, 32, 4),
@@ -107,6 +107,10 @@ def build(w=1080, h=1920, spp=32, blur=False):
     W, md, sid = G['level']; bake(W, f'modifiers["Level"].properties.inputs.{sid}.value', series(lambda t: -4.6+6.9*lin(t, 10.62, 11.95))); bake(W, '["lv"]', series(lambda t: -4.6+6.9*lin(t, 10.62, 11.95))); bake(W, 'hide_render', series(lambda t: not 10.6 < t < 12.08), const=True)
     lit = lambda t: max(fillg(t), .7*cut(t), .7 if 19.52 <= t < 21.46 else 0); bake(G['strips'], '["glow"]', series(lambda t: 1.5*lit(t)))
     for l in G['lamps']: bake(l, 'energy', series(lambda t: 520*max(fillg(t), .45*cut(t), .45 if 19.52 <= t < 21.46 else 0)))
+    lv = lambda t: -4.6+6.9*lin(t, 10.62, 11.95)
+    for (o, k), sp in zip(G['jets'], (7.1, 6.6)): bake(k, 'key_blocks["out"].value', series(lambda t: (t*sp) % 1), idb=k.id_data); bake(o, 'hide_render', series(lambda t: not 10.36 < t < 12.06), const=True)
+    o, k = G['boil']; bake(k, 'key_blocks["out"].value', series(lambda t: .55+.45*math.sin(t*41)*math.sin(t*17+1)), idb=k.id_data); bake(o, 'hide_render', series(lambda t: not 10.42 < t < 12.06), const=True)
+    o, k = G['scum']; bake(o, 'location', series(lv), 2); bake(o, 'scale', series(lambda t: math.sqrt(max(4.45**2-lv(t)**2, .01))/4.45), 1); bake(k, 'key_blocks["out"].value', series(lambda t: .5+.5*math.sin(t*9)), idb=k.id_data); bake(o, 'hide_render', series(lambda t: not 10.75 < t < 12.06), const=True)
     # --- weak ring, pressure arrows, burst
     for i in (1, 2): bake(G['ring'], 'scale', series(lambda t: 1-.055*ss(t, 15.58, 15.80) if t < 17 else 1), i)
     bake(G['ring'], '["glow"]', series(lambda t: (ss(t, 12.45, 12.65)*(.65+.35*math.cos((t-12.6)*7)) if 12.4 < t < 16.4 else .8*ss(t, 21.46, 21.6)*(1-ss(t, 21.98, 22.04)) if t > 21.46 else 0)))
