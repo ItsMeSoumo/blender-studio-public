@@ -1,0 +1,86 @@
+name: scorpion_37ms v11 (full HD, changed shots + join)
+on:
+  push:
+    branches: [scorpion-37ms-full-v11]
+concurrency:
+  group: scorpion-37ms-full-v11
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+env:
+  BLENDER: "5.2.6"
+  OLD_RUN: "52006331766"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+      - name: Render
+        run: |
+          set -uo pipefail
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 && break; sleep 20; done
+          mkdir -p frames
+          for try in 1 2 3; do
+            F=$(python3 -c "import os; L=[*range(117,175),*range(506,617),*range(658,856)][${{ matrix.part }}-1::20]; print(','.join(str(f) for f in L if not os.path.exists('frames/f%04d.png' % f)))")
+            [ -z "$F" ] && break
+            ./blender/blender -b --factory-startup --python-exit-code 1 -P scorpion_37ms/anim.py -- frames "$F" 1080 1920 24 blur 2>&1 | tee -a frames/render_${{ matrix.part }}.log || true
+          done
+          test -z "$(python3 -c "import os; print(''.join('x' for f in [*range(117,175),*range(506,617),*range(658,856)][${{ matrix.part }}-1::20] if not os.path.exists('frames/f%04d.png' % f)))")"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-${{ matrix.part }}
+          path: frames/
+          compression-level: 0
+          retention-days: 5
+  join:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: new
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: old
+          merge-multiple: true
+          run-id: ${{ env.OLD_RUN }}
+          github-token: ${{ github.token }}
+      - name: Join
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          mkdir -p all out
+          echo "old $(find old -name 'f*.png' | wc -l) new $(find new -name 'f*.png' | wc -l)" | tee out/times.txt
+          for f in 0117 0174 0507 0616 0658; do a=$(find old -name "f$f.png"); b=$(find new -name "f$f.png"); echo "overlap $f $(ffmpeg -hide_banner -i "$a" -i "$b" -lavfi ssim -f null - 2>&1 | grep -o 'All:[0-9.]*')" | tee -a out/times.txt; done
+          find old -name 'f*.png' -exec mv {} all/ \;
+          find new -name 'f*.png' -exec mv -f {} all/ \;
+          find new -name '*.log' -exec grep -h FRAME {} + | awk '{gsub("s","",$3); t+=$3; if($3+0>m+0)m=$3} END {print "mean", t/NR, "max", m}' | tee -a out/times.txt
+          N=$(ls all/f*.png | wc -l); echo "frames: $N" | tee -a out/times.txt
+          test "$(find new -name 'f*.png' | wc -l)" = 0; test "$N" = 855
+          ffmpeg -v error -framerate 30 -i all/f%04d.png -c:v libx264 -crf 8 -preset slow -pix_fmt yuv420p -vf "scale=out_color_matrix=bt709:out_range=tv,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709" -colorspace bt709 -color_primaries bt709 -color_trc bt709 out/full_raw.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scorpion-full-v11
+          path: out/
+          compression-level: 0
+          retention-days: 7

@@ -120,6 +120,7 @@ def build(w=1080, h=1920, spp=32, blur=False):
     IN = series(within); print('inside the hull: %.2f to %.2f s' % (IN.index(True)/FPS, (NF-1-IN[::-1].index(True))/FPS)); bake(G['nearwall'], 'hide_render', [not v for v in IN], const=True)
     for o in [*G['react'].children, *G['crush'].children]: hide(o, (0, 18.16), (20.02, 99))
     for o in (G['roomin'], G['roomlamps']): hide(o, (18.16, 20.02))
+    hide(G['roomnear'], (18.46, 19.66))
     F_ = np.maximum(RING+d+1.0, -13.3); sq = np.clip((3.6-F_)/16.9, .05, 1); bake(G['squash'], 'scale', list(sq)); blink_ = lambda t: ss(t, 18.0, 18.2)*(1. if t < 19.08 else (1.5 if int(t*30) % 3 else .3)*(1-.8*ss(t, 19.35, 19.8)))      # the lamps flicker and die as the room folds up
     bake(G['roomlamps'], '["glow"]', series(lambda t: .9*blink_(t) if 18 < t < 20.4 else 0))
     for k, (l, q) in enumerate(G['alarm']):
