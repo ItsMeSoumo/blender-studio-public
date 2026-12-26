@@ -11,6 +11,10 @@ on:
         description: "Override samples per frame (blank=auto: 12 rough / 34 proof)"
         type: string
         default: ""
+      subset:
+        description: "all | e_hero (only E 525 & E 565)"
+        type: string
+        default: "all"
 
 permissions:
   contents: read
@@ -85,21 +89,28 @@ jobs:
           - { set: A, frame: 675 }
           - { set: A, frame: 710 }
     steps:
+      - name: Skip if outside subset
+        if: (github.event.inputs.subset || 'all') == 'e_hero' && matrix.frame != 525 && matrix.frame != 565
+        run: echo "Skipping frame ${{ matrix.frame }} (subset=e_hero)"
       - uses: actions/checkout@v4
+        if: (github.event.inputs.subset || 'all') != 'e_hero' || matrix.frame == 525 || matrix.frame == 565
       - uses: actions/cache@v4
+        if: (github.event.inputs.subset || 'all') != 'e_hero' || matrix.frame == 525 || matrix.frame == 565
         id: blcache
         with:
           path: blender
           key: blender-${{ env.BLENDER }}-linux-x64
       - uses: ./.github/actions/blender
-        if: steps.blcache.outputs.cache-hit != 'true'
+        if: ((github.event.inputs.subset || 'all') != 'e_hero' || matrix.frame == 525 || matrix.frame == 565) && steps.blcache.outputs.cache-hit != 'true'
 
       - uses: actions/download-artifact@v4
+        if: (github.event.inputs.subset || 'all') != 'e_hero' || matrix.frame == 525 || matrix.frame == 565
         with:
           name: v2-opus-blends
           path: blends_dl
 
       - name: Render frame ${{ matrix.frame }} (Set ${{ matrix.set }})
+        if: (github.event.inputs.subset || 'all') != 'e_hero' || matrix.frame == 525 || matrix.frame == 565
         run: |
           set -euo pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6
@@ -121,7 +132,7 @@ jobs:
           ls -lh out/
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && ((github.event.inputs.subset || 'all') != 'e_hero' || matrix.frame == 525 || matrix.frame == 565)
         with:
           name: v2-opus-frame-${{ matrix.frame }}
           path: out/
@@ -130,7 +141,7 @@ jobs:
 
   sheet:
     needs: render
-    if: always()
+    if: always() && (github.event.inputs.subset || 'all') != 'e_hero'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

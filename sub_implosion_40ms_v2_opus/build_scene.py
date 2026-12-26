@@ -1343,8 +1343,8 @@ def water_crown_mat():
         Specular_IOR_Level=0.40,
         Coat_Weight=0.10,
         Coat_Roughness=0.25,
-        Emission_Color=(0.68, 0.90, 0.98),
-        Emission_Strength=0.05,
+        Emission_Color=(0.72, 0.92, 1.0),
+        Emission_Strength=0.10,
     )
     foam_mix = N.n("ShaderNodeMixShader", _0=0.42, _1=foam.outputs[0], _2=N.n("ShaderNodeBsdfTranslucent", Color=(0.82, 0.94, 1.0)).outputs[0]).outputs[0]
     tc = N.n("ShaderNodeTexCoord")
@@ -1371,17 +1371,23 @@ def aerofoam_vol_mat():
     pv = N.n("ShaderNodeVolumePrincipled", Color=(0.97, 0.99, 1.0), Absorption_Color=(0.82, 0.94, 1.0), Anisotropy=0.45)
     tc = N.n("ShaderNodeTexCoord").outputs["Object"]
     mp_d = N.n("ShaderNodeMapping", Vector=tc)
-    mp_d.inputs["Scale"].default_value = (1.0 / 1.95, 1.0 / 1.05, 1.0 / 1.28)
+    mp_d.inputs["Scale"].default_value = (1.0 / 2.05, 1.0 / 1.12, 1.0 / 1.32)
     nw = N.n("ShaderNodeTexNoise", Vector=tc, Scale=1.85, Detail=3.5, Roughness=0.68).outputs["Color"]
-    w_off = N.v("SCALE", N.v("ADD", nw, (-0.5, -0.5, -0.5)), scale=0.72)
+    w_off = N.v("SCALE", N.v("ADD", nw, (-0.5, -0.5, -0.5)), scale=0.62)
     ln = N.v("LENGTH", N.v("ADD", mp_d.outputs[0], w_off))
-    fall = N.n("ShaderNodeMapRange", {"clamp": True}, Value=ln, From_Min=0.08, From_Max=0.95, To_Min=1.0, To_Max=0.0).outputs[0]
+    fall = N.n("ShaderNodeMapRange", {"clamp": True}, Value=ln, From_Min=0.08, From_Max=0.88, To_Min=1.0, To_Max=0.0).outputs[0]
+    # Unwarped box-interior fade guarantees Density == 0.0 before EVERY cube wall (ZERO straight vertical seam!)
+    sep = N.n("ShaderNodeSeparateXYZ", _0=tc)
+    bx_f = N.m("SUBTRACT", 1.0, N.smooth(N.m("ABSOLUTE", sep.outputs[0]), 1.35, 2.15))
+    by_f = N.m("SUBTRACT", 1.0, N.smooth(N.m("ABSOLUTE", sep.outputs[1]), 0.78, 1.22))
+    bz_f = N.m("SUBTRACT", 1.0, N.smooth(N.m("ABSOLUTE", sep.outputs[2]), 0.90, 1.40))
+    box_env = N.m("MULTIPLY", N.m("MULTIPLY", bx_f, by_f), bz_f)
     mp_n = N.n("ShaderNodeMapping", Vector=tc)
     mp_n.inputs["Scale"].default_value = (0.76, 1.8, 2.0)
-    ns = N.n("ShaderNodeTexNoise", Vector=mp_n.outputs[0], Scale=2.2, Detail=5.5, Roughness=0.74, Distortion=1.10).outputs[0]
+    ns = N.n("ShaderNodeTexNoise", Vector=mp_n.outputs[0], Scale=2.2, Detail=5.0, Roughness=0.74, Distortion=1.10).outputs[0]
     nr = N.smooth(ns, 0.34, 0.66)
     den_scale = N.val(0.0, "Dens")
-    N.set(pv, "Density", N.m("MULTIPLY", N.m("MULTIPLY", fall, nr), den_scale))
+    N.set(pv, "Density", N.m("MULTIPLY", N.m("MULTIPLY", N.m("MULTIPLY", fall, box_env), nr), den_scale))
     N.n("ShaderNodeOutputMaterial", Volume=pv.outputs[0])
     return m
 
@@ -1419,6 +1425,7 @@ def make_liquid_finger(name, seed, p_start, dir_vec, length, r_base, r_tip, arch
 
 def set_E():
     s = reset("E", exposure=-0.42, trans_b=3)
+    s.cycles.transparent_max_bounces = 16  # eliminates black ray-termination patches on overlapping foam crowns!
     M = materials()
     lens = 42
     cam = camera(s, lens)
@@ -1630,15 +1637,15 @@ def set_E():
                 p0, dv, rng_f.uniform(0.55, 1.12), rng_f.uniform(0.065, 0.125), rng_f.uniform(0.008, 0.020),
                 rng_f.uniform(-0.22, 0.38), rng_f.uniform(-0.28, -0.06), wc_mat, crown_root,
             )
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 1.95, -0.15, 0.35))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 2.15, -0.15, 0.30))
         af = bpy.context.active_object
         af.name = f"AeroFoamVol_{'L' if side < 0 else 'R'}"
-        af.scale = (4.0, 2.2, 2.7)
+        af.scale = (4.6, 2.6, 3.0)
         bpy.ops.object.transform_apply(scale=True)
         af.data.materials.append(af_mat)
         af.visible_shadow = False
         af.parent = crown_root
-    bake_node(ensure_nt(af_mat), "Dens", fr, lambda f: 20.0 * ss(468, 520, f) * (1.0 - 0.35 * ss(595, 638, f)))
+    bake_node(ensure_nt(af_mat), "Dens", fr, lambda f: 11.5 * ss(468, 520, f) * (1.0 - 0.35 * ss(595, 638, f)))
 
     # Dense crown spray droplets riding the slamming walls (fast crisp micro-mist, ZERO giant marbles!)
     for nm, n_c, me, rad in (("CrownD", 720, ico("Drop3", 2, bubble_fast("Drop", (0.92, 0.98, 1.0), edge=0.78, alpha=0.62)), (0.006, 0.024)), ("CrownF", 3600, iff, (0.003, 0.009))):
