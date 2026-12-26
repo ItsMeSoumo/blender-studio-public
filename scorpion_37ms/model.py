@@ -40,7 +40,7 @@ def water_rgb(N, vec):
     for p, c in ((.40,(.010,.110,.235,1)), (.55,(.035,.290,.480,1)), (.74,(.075,.500,.760,1))): a = e.new(p); a.color = c
     d = N.attr('deep', 'VIEW_LAYER')
     fl = N.n('ShaderNodeVectorMath', {'operation': 'NORMALIZE'}, _0=N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=vec, _1=(1,1,.12)).outputs[0]).outputs[0]
-    sh = N.m('SUBTRACT', N.n('ShaderNodeTexNoise', _0=fl, Scale=9., Detail=3.).outputs[0], .5)
+    sh = N.m('SUBTRACT', N.n('ShaderNodeTexNoise', _0=fl, Scale=9., Detail=1.).outputs[0], .5)
     k = N.m('ADD', 1, N.m('MULTIPLY', sh, N.m('MULTIPLY', N.n('ShaderNodeMapRange', _0=z, _1=-.15, _2=.7).outputs[0], 1.7)))
     c = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=r.outputs[0]); N.set(c, 'Scale', k)
     return N.n('ShaderNodeMix', {'data_type': 'RGBA', 'blend_type': 'MULTIPLY'}, _0=d, _6=c.outputs[0], _7=(.22,.36,.55)).outputs[2]
@@ -69,12 +69,13 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
     else:
         o = N.n('ShaderNodeTexCoord').outputs['Object']; b = N.n('ShaderNodeBsdfPrincipled', Roughness=rough, Metallic=metal, Coat_Weight=coat, Coat_Roughness=.12)
         if kind == 'hull':
-            big = N.n('ShaderNodeTexNoise', _0=o, Scale=.35, Detail=8., Roughness=.62).outputs[0]; fine = N.n('ShaderNodeTexNoise', _0=o, Scale=5., Detail=6.).outputs[0]
-            strk = N.n('ShaderNodeTexNoise', _0=N.n('ShaderNodeMapping', _0=o, Scale=(1.6,1.6,.10)), Scale=1.4, Detail=5.).outputs[0]
+            big = N.n('ShaderNodeTexNoise', _0=o, Scale=.35, Detail=3., Roughness=.62).outputs[0]; fine = N.n('ShaderNodeTexNoise', _0=o, Scale=5., Detail=3.).outputs[0]
+            strk = N.n('ShaderNodeTexNoise', _0=N.n('ShaderNodeMapping', _0=o, Scale=(1.6,1.6,.10)), Scale=1.4, Detail=2.).outputs[0]
             tone = N.m('ADD', .55, N.m('ADD', N.m('MULTIPLY', big, .55), N.m('MULTIPLY', strk, .45)))
-            v = N.n('ShaderNodeTexVoronoi', {'feature': 'SMOOTH_F1', 'voronoi_dimensions': '4D'}, Scale=.42, Smoothness=.35, W=N.attr('tm', 'VIEW_LAYER')); N.set(v, 'Vector', N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=o, _1=(1,1,.3)).outputs[0])
+            v = N.n('ShaderNodeTexNoise', {'noise_dimensions': '4D'}, Scale=.62, Detail=1., W=N.attr('tm', 'VIEW_LAYER')); N.set(v, 'Vector', N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=o, _1=(1,1,.3)).outputs[0])
+            web = N.m('POWER', N.m('SUBTRACT', 1, N.m('ABSOLUTE', N.m('MULTIPLY_ADD', v.outputs[0], 2, -1))), 11.)       # thin moving light lines
             up = N.n('ShaderNodeSeparateXYZ', _0=N.n('ShaderNodeNewGeometry').outputs['Normal']).outputs[2]
-            cau = N.m('MULTIPLY', N.m('POWER', v.outputs['Distance'], 5.), N.m('MULTIPLY', N.m('MAXIMUM', up, 0), 5.))
+            cau = N.m('MULTIPLY', web, N.m('MULTIPLY', N.m('MAXIMUM', up, 0), 1.5))
             tone = N.m('ADD', tone, N.m('MULTIPLY', cau, N.m('SUBTRACT', 1, N.attr('deep', 'VIEW_LAYER'))))
             c = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=col); N.set(c, 'Scale', tone)
             N.set(b, 'Base Color', c.outputs[0]); N.set(b, 'Roughness', N.m('ADD', rough-.14, N.m('MULTIPLY', big, .3)))
