@@ -1,0 +1,72 @@
+name: scorpion_37ms (moving preview + look frames)
+on:
+  push:
+    branches: [scorpion-37ms]
+permissions:
+  contents: read
+env:
+  BLENDER: "5.2.6"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, l1, l2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+      - name: Render
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6
+          mkdir -p frames look
+          B="./blender/blender -b --factory-startup --python-exit-code 1 -P scorpion_37ms/anim.py --"
+          case "${{ matrix.part }}" in
+            l1) $B look 20,190,268 1080 1920 64 blur ;;
+            l2) $B look 345,535,612 1080 1920 64 blur ;;
+            *)  $B frames ${{ matrix.part }}:700:18 540 960 16 blur 2>&1 | tee frames/render_${{ matrix.part }}.log ;;
+          esac
+          test -n "$(find frames look -name '*.png' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-${{ matrix.part }}
+          path: |
+            frames/
+            look/
+          compression-level: 0
+          retention-days: 3
+  join:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: all
+          merge-multiple: true
+      - name: Join
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          N=$(ls all/frames/f*.png | wc -l); echo "frames: $N"; mkdir -p out; cp all/look/*.png out/ || true
+          grep -h FRAME all/frames/*.log | awk '{gsub("s","",$3); t+=$3; if($3>m)m=$3} END {print "mean", t/NR, "max", m}' | tee out/times.txt
+          test "$N" = 699
+          ffmpeg -v error -framerate 30 -i all/frames/f%04d.png -c:v libx264 -crf 12 -preset slow -pix_fmt yuv420p -vf "scale=out_color_matrix=bt709:out_range=tv" -colorspace bt709 -color_primaries bt709 -color_trc bt709 out/preview_raw.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scorpion-preview
+          path: out/
+          compression-level: 0
+          retention-days: 5
