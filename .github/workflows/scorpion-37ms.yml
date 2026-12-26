@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        part: [L1, L300, L518, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, L140, L345, L400]
+        part: [L22, L340, L500, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, L140, L225, L438, L618]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
