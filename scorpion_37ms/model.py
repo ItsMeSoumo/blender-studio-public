@@ -71,7 +71,7 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
         fr = N.n('ShaderNodeLayerWeight', Blend=.5).outputs['Facing']; c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=N.m('POWER', fr, 1.6), _6=(.10,.42,.60,1), _7=(.90,.97,1.,1)).outputs[2]
         s = haze(N, N.n('ShaderNodeBsdfPrincipled', Base_Color=c, Roughness=.12, Emission_Color=c, Emission_Strength=.34))
     elif kind == 'arrow':
-        g = N.m('MINIMUM', N.attr('["glow"]', 'OBJECT'), 1); s = N.n('ShaderNodeBsdfPrincipled', Base_Color=(.03,.18,.95), Roughness=.22, Coat_Weight=.6, Emission_Color=(.02,.16,1.), Emission_Strength=.75)
+        g = N.m('MINIMUM', N.attr('["glow"]', 'OBJECT'), 1); s = N.n('ShaderNodeBsdfPrincipled', Base_Color=(.70,.90,1.), Roughness=.25, Coat_Weight=.6, Emission_Color=(.42,.80,1.), Emission_Strength=.42)
         s = N.n('ShaderNodeMixShader', _0=g, _1=N.n('ShaderNodeBsdfTransparent'), _2=haze(N, s))
     elif kind == 'water':
         fr = N.n('ShaderNodeLayerWeight', Blend=.35).outputs['Facing']; rp = N.n('ShaderNodeBump', Strength=.75, Distance=.1, Height=N.n('ShaderNodeTexNoise', {'noise_dimensions': '4D'}, W=N.m('MULTIPLY', N.attr('tm', 'VIEW_LAYER'), 5), Scale=1.6, Detail=2.).outputs[0]).outputs[0]
@@ -87,6 +87,8 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
             dif = N.n('ShaderNodeHueSaturation', Saturation=.55, Value=3.1, Color=tex(N, 'metal_plate_02_diff_2k.jpg', P0, False)); scr = tex(N, 'green_metal_rust_disp_2k.jpg', fine.outputs[0])
             c = N.n('ShaderNodeMix', {'data_type': 'RGBA', 'blend_type': 'MULTIPLY'}, _0=1., _6=col, _7=dif).outputs[2]
             rg = tex(N, 'metal_plate_02_rough_2k.jpg', N.n('ShaderNodeMix', {'data_type': 'VECTOR'}, _0=near, _4=P0, _5=fine.outputs[0]).outputs[1]); chip = N.n('ShaderNodeMapRange', _0=rg, _1=.86, _2=.98).outputs[0]                          # chipped spots show bare steel
+            mid = N.n('ShaderNodeMapRange', _0=N.n('ShaderNodeCameraData').outputs['View Distance'], _1=4.5, _2=1.2).outputs[0]; mv = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=P0); mv.inputs['Scale'].default_value = 34.; mt = tex(N, 'green_metal_rust_disp_2k.jpg', mv.outputs[0])
+            c = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=c); N.set(c, 'Scale', N.m('ADD', 1, N.m('MULTIPLY', mid, N.m('MULTIPLY_ADD', mt, 2.4, -1.2)))); c = c.outputs[0]      # a middle size of wear for the metres in between
             torn = N.m('MULTIPLY', N.attr('["torn"]', 'OBJECT'), N.n('ShaderNodeMapRange', _0=N.m('ABSOLUTE', N.m('SUBTRACT', x, RING)), _1=1.5, _2=.1).outputs[0])
             c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=N.m('MAXIMUM', N.m('MULTIPLY', chip, N.m('MULTIPLY_ADD', near, .35, .16)), torn), _6=c, _7=(.17,.155,.14,1)).outputs[2]
             v = N.n('ShaderNodeTexNoise', {'noise_dimensions': '4D'}, Scale=.62, Detail=1., W=N.attr('tm', 'VIEW_LAYER')); N.set(v, 'Vector', N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=o, _1=(1,1,.3)).outputs[0])
@@ -96,7 +98,7 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
             k = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=c); N.set(k, 'Scale', N.m('ADD', 1, cau)); N.set(b, 'Base Color', k.outputs[0])
             N.set(b, 'Roughness', N.m('MULTIPLY_ADD', rg, .42, .10)); N.set(b, 'Metallic', N.m('MULTIPLY_ADD', torn, .35, .22))
             micro = N.n('ShaderNodeTexNoise', _0=o, Scale=260., Detail=2.).outputs[0]
-            h = N.m('ADD', N.m('MULTIPLY', tex(N, 'metal_plate_02_disp_2k.jpg', P0), .060), N.m('ADD', N.m('MULTIPLY', scr, N.m('MULTIPLY_ADD', near, -.0054, .006)), N.m('MULTIPLY', micro, .00007)))
+            h = N.m('ADD', N.m('MULTIPLY', tex(N, 'metal_plate_02_disp_2k.jpg', P0), .060), N.m('ADD', N.m('MULTIPLY', scr, N.m('MULTIPLY_ADD', near, -.0054, .006)), N.m('ADD', N.m('MULTIPLY', N.m('MULTIPLY', mt, mid), .0012), N.m('MULTIPLY', micro, .00007))))
             N.set(b, 'Normal', N.n('ShaderNodeBump', Strength=.9, Distance=1., Height=h).outputs[0])
             heat = N.m('MULTIPLY', N.attr('["heat"]', 'OBJECT'), N.m('EXPONENT', N.m('MULTIPLY', N.m('POWER', N.m('ABSOLUTE', N.m('SUBTRACT', x, RING)), 1.3), -3.1)))
             N.set(b, 'Emission Color', (*HOT, 1)); N.set(b, 'Emission Strength', N.m('MULTIPLY', heat, 1.35))
@@ -334,14 +336,14 @@ def build_sub():
     # wreckage bulldozed ahead of the tail: bent plate, pipes, cabinets
     q = random.Random(8); S = Soup()
     for i in range(150):
-        rad = 3.45*math.sqrt(q.random()); a_ = q.uniform(0, TAU); c = Vector((RING+q.uniform(.0, 1.0)+(3.5-rad)*.62*q.random(), rad*math.cos(a_), rad*math.sin(a_))); M = Matrix.Translation(c)@Euler([q.uniform(0, 6.3) for _ in range(3)]).to_matrix().to_4x4(); col = q.choice((GREEN, STEEL, CREAM, (.10,.11,.12), (.20,.028,.018), (.22,.15,.05), (.30,.30,.28), (.10,.11,.12)))
+        rad = 3.45*math.sqrt(q.random()); a_ = q.uniform(0, TAU); c = Vector((RING+q.uniform(.0, 1.0)+(3.5-rad)*.62*q.random(), rad*math.cos(a_), rad*math.sin(a_))); M = Matrix.Translation(c)@Euler([q.uniform(0, 6.3) for _ in range(3)]).to_matrix().to_4x4(); col = q.choice(((.10,.18,.14), (.17,.19,.21), (.22,.20,.15), (.07,.08,.09), (.17,.020,.012), (.16,.10,.03), (.15,.15,.14), (.07,.08,.09)))
         if i % 3 == 0:                              # bent sheet
             w, h, bend = q.uniform(.5, 1.5), q.uniform(.4, 1.0), q.uniform(-1.6, 1.6); nn = 7; V = [M@Vector((w*(k/(nn-1)-.5), sg*h/2+.1*math.sin(3*k), e+bend*w*((k/(nn-1)-.5)**2)+.10*math.sin(2.3*k+sg))) for e in (0, .04) for k in range(nn) for sg in (-1, 1)]; m2 = 2*nn
             S.add(V, [(2*k, 2*k+1, 2*k+3, 2*k+2) for k in range(nn-1)]+[(m2+2*k, m2+2*k+2, m2+2*k+3, m2+2*k+1) for k in range(nn-1)]+[(2*k, 2*k+2, m2+2*k+2, m2+2*k) for k in range(nn-1)]+[(2*k+1, m2+2*k+1, m2+2*k+3, 2*k+3) for k in range(nn-1)], col)
         elif i % 3 == 1:                            # kinked pipe
             pt = M@Vector((0, 0, 0)); d_ = M.to_3x3()@Vector((1, 0, 0)); e_ = M.to_3x3()@Vector((.5, .8, .2)).normalized(); l = q.uniform(.4, 1.3); w = q.uniform(.04, .11); S.cyl(pt-d_*l, pt, w, col, 12); S.cyl(pt, pt+e_*l*.8, w, col, 12)
         else: S.box((0, 0, 0), (q.uniform(.3, .9), q.uniform(.2, .6), q.uniform(.3, .9)), col, M)
-    G['wreck'] = empty('WRECK', (RING-.4, 0, 0), TAIL); o = S.obj('Wreck', mat('metal', .4, .6), G['wreck'], .012); o.location = (-(RING-.4), 0, 0)
+    G['wreck'] = empty('WRECK', (RING-.4, 0, 0), TAIL); o = S.obj('Wreck', mat('scrap', .5, .35, 'paint'), G['wreck'], .012); o.location = (-(RING-.4), 0, 0)
     # the sawn edge of the cutaway
     S = Soup(); xs = np.linspace(RING+3.4, 36.1, 90)
     for t in (a, b):
@@ -397,7 +399,7 @@ def build_stamp():
     return S.obj('Stamp', mat('paper', .7))
 def build_telescope():
     """Brass spyglass, three draws; same direction as the ship's tail (closes toward +X)."""
-    root = empty('SCOPE'); T = []
+    root = empty('SCOPE'); BRASS = (1.,.47,.17)
     def tube(name, x0, x1, r, body, parent):
         pr = [(x0, r*.82), (x0, r*1.10), (x0+.25, r*1.13), (x0+.5, r*1.10), (x0+.52, r), (x1-.6, r), (x1-.58, r*1.09), (x1-.3, r*1.13), (x1, r*1.09), (x1, r*.82), (x0, r*.82)]
         n = 72; V = [(x, q*math.sin(TAU*i/n), q*math.cos(TAU*i/n)) for i in range(n) for x, q in pr]; m = len(pr)
