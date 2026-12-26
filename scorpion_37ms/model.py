@@ -321,6 +321,40 @@ def build_sub():
     mesh('Liner', [(x, -float(R(x))*.945*math.sin(t), float(R(x))*.945*math.cos(t)) for x in xs for t in th], [(i*60+j, i*60+j+1, i*60+61+j, i*60+60+j) for i in range(89) for j in range(59)], (.28,.36,.31), mat('paint', .5, 0, 'paint'), SUB)
     for x in np.arange(-12.6, 29, 1.22):          # ring frames on the far wall
         r = float(R(x)); t = np.linspace(b, a+TAU, 40); D.add([(x+dx, -q*math.sin(v), q*math.cos(v)) for v in t for dx, q in ((-.05, r-.1), (-.05, r-.42), (.05, r-.42), (.05, r-.1))], [(4*i+j, 4*i+j+1, 4*i+j+5, 4*i+j+4) for i in range(39) for j in range(3)], GREEN)
+    NW = Soup(); th2 = np.linspace(a-.03, b+.03, 48); xs2 = np.linspace(-13.2, 6, 40); n2 = len(th2)      # the near half of that wall, only there while the camera is inside
+    NW.add([(x, -float(R(x))*.945*math.sin(t), float(R(x))*.945*math.cos(t)) for x in xs2 for t in th2], [(i*n2+j, i*n2+j+1, i*n2+n2+1+j, i*n2+n2+j) for i in range(39) for j in range(n2-1)], (.28,.36,.31))
+    for x in np.arange(-12.6, 6, 1.22): r = float(R(x)); NW.add([(x+dx, -q*math.sin(v), q*math.cos(v)) for v in th2 for dx, q in ((-.05, r-.1), (-.05, r-.62), (.05, r-.62), (.05, r-.1))], [(4*i+j, 4*i+j+1, 4*i+j+5, 4*i+j+4) for i in range(n2-1) for j in range(3)], GREEN)
+    for q_, w_, c_ in ((62, .11, PIPE[0]), (70, .07, PIPE[4]), (112, .13, PIPE[3]), (121, .08, PIPE[1])): q = math.radians(q_); NW.cyl((-13.1, -float(R(-13))*.83*math.sin(q), float(R(-13))*.83*math.cos(q)), (5.9, -float(R(5))*.83*math.sin(q), float(R(5))*.83*math.cos(q)), w_, c_, 12)
+    G['nearwall'] = NW.obj('NearWall', mat('paint', .5, 0, 'paint'), SUB); G['alarm'] = []
+    # the machinery room as the camera sees it from inside: a round tunnel, a walkway, machines on both sides, a row of ceiling lamps running to the torn ring
+    A = Soup(); LG = Soup(); g_ = random.Random(8); X0, X1 = -12.9, 3.6; pol = lambda x, deg, k: (x, -float(R(x))*k*math.sin(math.radians(deg)), float(R(x))*k*math.cos(math.radians(deg)))
+    for y in np.linspace(-1.05, 1.05, 9): A.box(((X0+X1)/2, y, -2.35), (X1-X0, .07, .07), STEEL)
+    for x in np.arange(X0, X1, .33): A.box((x, 0, -2.40), (.05, 2.2, .05), STEEL)
+    for sg in (-1, 1):
+        A.cyl((X0, sg*1.12, -1.35), (X1, sg*1.12, -1.35), .035, (.75,.48,.05), 10); A.cyl((X0, sg*1.12, -1.85), (X1, sg*1.12, -1.85), .025, (.75,.48,.05), 8)
+        for x in np.arange(X0, X1, 1.65): A.cyl((x, sg*1.12, -2.4), (x, sg*1.12, -1.35), .035, (.75,.48,.05), 8)
+        x = X0+.3
+        while x < X1-1:
+            k = g_.randrange(4); w = g_.uniform(1.3, 2.2)
+            if k == 0: A.cyl((x, sg*2.35, -1.35), (x+w, sg*2.35, -1.35), .72, (.16,.34,.40), 32); [A.cyl((x+q*w, sg*2.35, -1.35), (x+q*w+.12, sg*2.35, -1.35), .79, STEEL, 32) for q in (.12, .5, .84)]; A.cyl((x+w*.5, sg*2.35, -.65), (x+w*.5, sg*2.35, .9), .12, BRASS, 16)
+            elif k == 1:
+                w = 1.25; A.box((x+w/2, sg*2.75, -.35), (w, .9, 2.5), (.30,.36,.35)); A.box((x+w/2, sg*2.28, -.35), (w*.90, .05, 2.3), (.24,.30,.29))
+                for m_ in range(5): LG.box((x+.2+m_*.2, sg*2.245, .55), (.07, .02, .07), ((1.,.62,.20), (1.,.10,.03), (.2,1.,.35))[m_ % 3]); A.cyl((x+.2+m_*.2, sg*2.26, .15), (x+.2+m_*.2, sg*2.20, .15), .06, CREAM, 14)
+            elif k == 2: A.cyl((x+.7, sg*2.6, -2.3), (x+.7, sg*2.6, .7), .60, CREAM, 32); A.cyl((x+.7, sg*2.6, .7), (x+.7, sg*2.6, 1.05), .60, CREAM, 32, .2); [A.cyl((x+.7, sg*2.6, z), (x+.7, sg*2.6, z+.08), .65, STEEL, 32) for z in (-1.6, -.4, .55)]; w = 1.4
+            else: A.box((x+w/2, sg*2.5, -1.75), (w, 1.1, .9), GREEN); A.cyl((x+w*.3, sg*2.4, -1.3), (x+w*.3, sg*2.4, -.75), .30, STEEL, 24); A.cyl((x+w*.3, sg*2.4, -1.05), (x+w*.9, sg*2.4, -1.05), .14, BRASS, 16)
+            if g_.random() < .6: vx = x+w*.5; A.cyl((vx, sg*3.05, 1.35), (vx, sg*2.75, 1.35), .05, STEEL, 10); ringweb(A, vx-.02, vx+.02, .0, .0, RED, 3); [A.cyl((vx+.26*math.cos(TAU*q/16), sg*2.75, 1.35+.26*math.sin(TAU*q/16)), (vx+.26*math.cos(TAU*(q+1)/16), sg*2.75, 1.35+.26*math.sin(TAU*(q+1)/16)), .035, (.62,.04,.03), 8) for q in range(16)]
+            x += w+g_.uniform(.15, .45)
+    for d_, k_, w_, c_ in ((48, .80, .13, CREAM), (58, .82, .07, PIPE[4]), (66, .83, .10, PIPE[0]), (-44, .80, .16, STEEL), (-55, .82, .07, PIPE[1]), (-63, .83, .09, PIPE[2]), (20, .84, .06, BRASS)): A.cyl(pol(X0, d_, k_), pol(X1, d_, k_), w_, c_, 14); [A.cyl(tuple(v+(.0 if n_ else 0) for n_, v in enumerate(pol(x, d_, k_))), tuple(v+(.10 if n_ == 0 else 0) for n_, v in enumerate(pol(x, d_, k_))), w_*1.5, STEEL, 14) for x in np.arange(X0+1, X1, 3.1)]
+    for x in np.arange(X0+.5, X1, 1.5): A.box((x, 0, 3.52), (.90, .34, .10), DARK); LG.box((x, 0, 3.45), (.74, .20, .05), (1.,.80,.50))
+    G['squash'] = empty('SQUASH', (X1, 0, 0), SUB)
+    for o, k in ((A.obj('RoomIn', mat('paint', .5, 0, 'paint'), G['squash'], .008), 'roomin'), (LG.obj('RoomLamps', mat('glow', kind='glow'), G['squash'], glow=0), 'roomlamps')): o.location = (-X1, 0, 0); G[k] = o
+    def light(col, sz, par, loc): l = bpy.data.lights.new('Alarm', 'POINT'); l.color = col; l.energy = 0; l.shadow_soft_size = sz; q = bpy.data.objects.new('Alarm', l); bpy.context.scene.collection.objects.link(q); q.parent = par; q.location = loc; q.visible_glossy = False; G['alarm'].append((l, q))
+    for x in (-10.5, -6.0, -1.5, 2.4): light((1., .74, .44), .35, G['squash'], (x-X1, 0, 3.0))
+    for t in (40, 130, 220, 310): light((.22, .62, 1.), .5, SUB, pol(-12.75, t, .88))
+    q = np.random.default_rng(21); n = 420; t = q.uniform(0, TAU, n); rr = q.uniform(1.6, 3.7, n); p0 = np.stack([q.uniform(-.2, .2, n), rr*np.sin(t), rr*np.cos(t)], -1); p1 = p0+np.stack([q.uniform(1.5, 9., n), q.normal(0, 1.3, n), q.normal(-.5, 1.3, n)], -1); S = Soup()      # sparks off the tearing steel
+    for v in p0: S.box(tuple(v), (.05, .028, .028), (1., .55, .16) if q.random() < .7 else (1., .85, .55))
+    G['sparks'] = o = S.obj('Sparks', mat('glow', kind='glow'), empty('SPARK', (0, 0, 0), SUB), glow=0); G['spark0'] = o.parent; o.shape_key_add(name='Basis'); k_ = o.shape_key_add(name='out'); co = np.empty(len(o.data.vertices)*3, np.float32); o.data.vertices.foreach_get('co', co); k_.data.foreach_set('co', (co.reshape(-1, 3)+np.repeat(p1-p0, len(o.data.vertices)//n, 0)).astype(np.float32).ravel()); G['k_spark'] = k_
+    light((1., .16, .05), .4, SUB, (-9.0, -.6, 2.6)); light((1., .86, .70), .8, SUB, (0, -1.0, 1.2))
     for k in range(6): y, z = -1.3+(k % 3)*1.15, -1.9+(k//3)*1.0; D.cyl((23.9, y, z), (28.4, y, z), .27, (.10,.30,.20), 22); D.cyl((28.4, y, z), (28.9, y, z), .27, (.60,.10,.04), 22, .10); D.cyl((23.4, y, z), (23.9, y, z), .12, BRASS, 16, .27)      # torpedoes
     RX.cyl((.7, .2, -3.4), (.7, .2, .9), 1.45, CREAM, 48); RX.cyl((.7, .2, .9), (.7, .2, 1.9), 1.45, CREAM, 48, .55); [RX.cyl((.7, .2, z), (.7, .2, z+.16), 1.56, STEEL, 48) for z in (-2.6, .75)]; [RX.cyl((.7+1.5*math.cos(q), .2+1.5*math.sin(q), .85), (.7+1.5*math.cos(q), .2+1.5*math.sin(q), 1.05), .07, BRASS, 10) for q in np.linspace(0, TAU, 21)[:-1]]
     for x in (-1.5, 2.95): RX.cyl((x, .4, -2.4), (x, .4, 2.6), .52, (.30,.40,.44), 32); RX.cyl((x, .4, 2.6), (x, .4, 3.0), .52, (.30,.40,.44), 32, .15); RX.cyl((x, .4, -1.4), (.7, .2, -1.4), .20, STEEL, 18); RX.cyl((x, .4, 2.0), (.7, .2, 1.4), .15, (.55,.05,.03), 18)

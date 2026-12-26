@@ -4,7 +4,7 @@ import numpy as np
 from mathutils import Vector, Matrix, Quaternion, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import model as M
-FPS = 30; DUR = 26.4; NF = int(DUR*FPS); RING = M.RING; SL = M.SLIDE
+FPS = 30; DUR = 28.5; NF = int(DUR*FPS); RING = M.RING; SL = M.SLIDE
 def ss(t, a, b): u = min(max((t-a)/(b-a), 0), 1); return u*u*u*(u*(u*6-15)+10)
 def lin(t, a, b): return min(max((t-a)/(b-a), 0), 1)
 def snap(t, a, b): u = lin(t, a, b); return 1-(1-u)**3                    # violent start, hard stop
@@ -54,16 +54,17 @@ CAM = [
  # the weak ring, the narrowing tail
  (13.02, (RING,0,0), -44, 13, 16.0, 30, -15), (13.98, (RING,0,0), -31, 10, 14.5, 30, -13), (14.62, (-21,0,-2.6), 30, 13, 40, 32, 8), (15.74, (-21,0,-2.4), 52, 19, 36, 32, 12),
  (16.26, (RING,-2.6,2.2), 26, 12, 7.5, 32, 6), (16.92, (RING,-2.6,2.2), 13, 8, 7.0, 32, 4),
- # nothing holds it: the sea pushes from behind, then rams it in
- (17.50, (-30.0,0,-.2), -42, 11, 47, 30, -24), (18.90, (-28.5,0,0), -32, 12, 43, 30, -21),
- (19.28, (-10.5,0,.3), -28, 11, 23, 30, 2), (19.68, (-3.6,0,.3), -13, 11, 20.5, 30, 10), (20.42, (.4,0,.3), 8, 14, 19, 30, 13),
+ # nothing holds it: round the torn ring, in through the open side, and there it comes
+ (17.42, (-19.5,0,-.4), 19, 8, 41, 30, 11), (18.08, (-16.6,0,0), 41, 9, 27, 30, 6),
+ (18.60, (-13.2,-.2,.1), 85, 1.5, 11.2, 20, 3), (19.07, (-13.0,-.2,.1), 85, 1.5, 10.2, 20, -1),
+ (19.31, (-6.0,-.2,.1), 85, 2, 7.6, 20, 4), (19.62, (-3.2,-.2,.1), 82, 3, 6.0, 20, -3), (19.98, (-3.6,-.2,.2), 28, 9, 11.0, 24, 5), (20.42, (.4,0,.3), 8, 14, 19, 30, 13),
  # one whip over to the telescope, the crushed ship still behind it
  (20.98, sc_(-2.2,4.2), 50, 14, 30, 32, 13), (21.22, sc_(-1.8,4.1), 52, 15, 28.5, 32, 13), (21.66, sc_(1.6,3.3), 57, 18, 19.5, 32, 9), (21.98, sc_(1.6,3.2), 59, 19, 18.5, 32, 10),
- # rewind, and again in slow motion: the crushing front stays right of centre
- (22.50, (RING+1.5,0,1.0), -50, 2, 18.5, 26, -16), (23.20, (RING+6.4,0,1.1), -26, 11, 19, 26, -12), (24.02, (RING+12.2,0,1.0), 7, 18, 18.5, 26, 7),
+ # rewind, and again in slow motion, from above: the tail drives up the frame
+ (22.50, (RING+4.0,-.6,0), -14, 48, 25, 26, -66), (23.20, (RING+7.4,-.6,0), -5, 53, 24, 26, -74), (24.02, (RING+10.4,-.6,0), 5, 56, 22.5, 26, -81),
  # through your eyes: the blink loses
- (24.40, (-12.2,0,.4), -22, 10, 23.0, 30, -17), (24.96, (-12.0,0,.4), -26, 12, 21.5, 30, -18), wide(26.40, -50, 12, 30, -20, 0, .95)]
-CAM_FILM = [(3.90, (14.8,-1,9.0), -7, -3, 20.5, 32, 0), next(k for k in CAM if k[0] == 5.75 and k[4] > 5)]      # what the television shows: the same sea, running into the live shot
+ (24.40, (-12.2,0,.4), -22, 10, 23.0, 30, -17), (24.96, (-12.0,0,.4), -26, 12, 21.5, 30, -18), wide(26.30, -50, 12, 30, -20, 0, .95), wide(28.50, -50, 12, 30, -20, 0, .92)]
+CAM_FILM = [(3.90, (14.8,-1,21.6), -7, -3, 20.5, 32, 0), (4.88, (14.8,-1,20.6), -3, -2, 20.0, 32, 0), next(k for k in CAM if k[0] == 5.75 and k[4] > 5)]      # what the television shows: the same sea, running into the live shot
 FILM = False
 def cam_at(t):
     K_ = CAM_FILM if FILM and 3.9 <= t < 5.75 else CAM; seg = 0
@@ -94,7 +95,7 @@ def build(w=1080, h=1920, spp=32, blur=False):
     L = M.build_world(); G = M.build_sub(); snow = M.build_snow(); fish = M.build_fish(); font = bpy.data.fonts.load(os.path.join(HERE, 'Montserrat-ExtraBold.ttf'), check_existing=True)
     # --- hull state
     bake(G['tail'], 'location', series(slide)); d = np.array(series(slide)); s = np.clip(d/1.3, 0, 1); inside = lambda a, b: (lambda t: a <= t < b); hide = lambda o, *w: bake(o, 'hide_render', series(lambda t: not any(a <= t < b for a, b in w)), const=True)
-    bake(G['tail'], 'rotation_euler', series(lambda t: math.radians(1.1)*math.sin(t*9)*ss(t, 17.05, 17.4)*(1-ss(t, 18.9, 19.05))), 1); bake(G['tail'], 'rotation_euler', series(lambda t: math.radians(1.3)*math.sin(t*6.3+1)*ss(t, 17.05, 17.4)*(1-ss(t, 18.9, 19.05))), 2)
+    bake(G['tail'], 'rotation_euler', series(lambda t: math.radians(2.3)*math.sin(t*9)*ss(t, 17.05, 17.4)*(1-ss(t, 18.9, 19.05))), 1); bake(G['tail'], 'rotation_euler', series(lambda t: math.radians(2.0)*math.sin(t*6.3+1)*ss(t, 17.05, 17.4)*(1-ss(t, 18.9, 19.05))), 2)
     def dent(t):
         if t < 3.92: return .18+.30*ss(t, .28, .55)+.52*ss(t, 1.48, 1.72)+.05*math.sin(t*37)*(1-ss(t, 2.2, 2.4))
         if 16 < t < 21: return ss(t, 16.32, 16.48)*(.80+.10*math.exp(-9*max(t-16.48, 0))*math.cos((t-16.48)*38)+.20*ss(t, 16.7, 17.0))
@@ -104,9 +105,9 @@ def build(w=1080, h=1920, spp=32, blur=False):
     bake(G['react'], 'scale', list(np.clip((3.9-(RING+d+2.2))/6.4, .16, 1))); bake(G['react'], 'rotation_euler', list(.16*np.clip((d-9.5)/5, 0, 1)), 1)
     cr = np.clip((-2.5-(RING+d))/10.9, .08, 1); bake(G['crush'], 'scale', list(cr)); [bake(G['crush'], 'scale', list(1-.30*(1-cr)), i) for i in (1, 2)]; bake(G['crush'], 'location', list(np.maximum(-2.5, RING+d+1.3)))      # flattened, then carried along in front
     bake(G['prop'], 'rotation_euler', series(lambda t: -t*2.4))
-    pit = series(lambda t: math.radians(13)*(1-ss(t, 6.7, 7.8)) if t > 3.9 else 0); bake(G['sub'], 'rotation_euler', pit, 1); bake(G['sub'], 'location', series(lambda t: .12*math.sin(t*1.3)), 2)
+    pit = series(lambda t: math.radians(13)*(1-ss(t, 6.7, 7.8)) if 3.9 < t < 24 else math.radians(15)*ss(t, 25.2, 28.4)); bake(G['sub'], 'rotation_euler', pit, 1); fall = lambda t: 5.2*max(t-25.35, 0)**2; bake(G['sub'], 'location', series(lambda t: .12*math.sin(t*1.3)-fall(t)), 2)
     # --- cutaway: the near side fades to glass, then is gone
-    OPEN = ((2.42, 3.92), (18.80, 20.62), (22.24, 24.18)); glassy = lambda t: max([ss(t, a-.16, a)*(t < b) for a, b in OPEN if t < 23]+[1. if 22.24 <= t < 24.18 else 0])
+    OPEN = ((2.42, 3.92), (18.16, 20.62), (22.24, 24.18)); glassy = lambda t: max([ss(t, a-.16, a)*(t < b) for a, b in OPEN if t < 23]+[1. if 22.24 <= t < 24.18 else 0])
     ng = series(glassy); bake(G['near'], '["glass"]', ng); bake(G['near'], 'hide_render', series(lambda t: any(a <= t < b for a, b in OPEN)), const=True); bake(G['edge'], 'hide_render', [v < .5 for v in ng], const=True)
     bake(G['wreck'], 'scale', list(np.clip(s*1.05, .001, 1))); [bake(G['wreck'], 'scale', list(np.clip(.55+.45*s, .001, 1)), i) for i in (1, 2)]
     for o in G['wreck'].children: bake(o, 'hide_render', list(d <= .8), const=True)
@@ -114,6 +115,20 @@ def build(w=1080, h=1920, spp=32, blur=False):
     lit = lambda t: .7*glassy(t); bake(G['strips'], '["glow"]', series(lambda t: 1.5*lit(t)))
     for l in G['lamps']: bake(l, 'energy', series(lambda t: 520*.45*glassy(t)))
     for o in [G['level'][0], G['boil'][0], G['scum'][0]]+[q[0] for q in G['jets']]: o.hide_render = True                             # no flooding in this story any more
+    # --- the camera inside the machinery room: the near wall closes behind it, a red lamp, cold light through the torn ring
+    def within(t): tg, dr, ds, _, _ = cam_at(t); p = tg+dr*ds; return 18 < t < 20.4 and math.hypot(p.y, p.z) < float(M.R(p.x))*.93
+    IN = series(within); print('inside the hull: %.2f to %.2f s' % (IN.index(True)/FPS, (NF-1-IN[::-1].index(True))/FPS)); bake(G['nearwall'], 'hide_render', [not v for v in IN], const=True)
+    for o in [*G['react'].children, *G['crush'].children]: hide(o, (0, 18.16), (20.02, 99))
+    for o in (G['roomin'], G['roomlamps']): hide(o, (18.16, 20.02))
+    F_ = np.maximum(RING+d+1.0, -13.3); sq = np.clip((3.6-F_)/16.9, .05, 1); bake(G['squash'], 'scale', list(sq)); blink_ = lambda t: ss(t, 18.0, 18.2)*(1. if t < 19.08 else (1.5 if int(t*30) % 3 else .3)*(1-.8*ss(t, 19.35, 19.8)))      # the lamps flicker and die as the room folds up
+    bake(G['roomlamps'], '["glow"]', series(lambda t: .9*blink_(t) if 18 < t < 20.4 else 0))
+    for k, (l, q) in enumerate(G['alarm']):
+        if k < 4: bake(l, 'energy', series(lambda t: 190*blink_(t) if 18 < t < 20.4 else 0))
+        elif k < 8: bake(l, 'energy', series(lambda t: (260*ss(t, 18.0, 18.3)+190*ss(t, 19.06, 19.14))*(1-ss(t, 19.72, 19.95)) if 18 < t < 20 else 0)); bake(q, 'location', list(np.clip(F_+.4, -12.75, 2.6)))      # cold light keeps pouring in round the tail as it comes
+        elif k == 8: bake(l, 'energy', series(lambda t: (420+500*ss(t, 19.08, 19.2))*(.7+.3*math.sin(t*19))*ss(t, 18.0, 18.3)*(1-ss(t, 19.9, 20.1)) if 18 < t < 20.4 else 0)); bake(q, 'location', [min(f+5.0, 3.) for f in F_])
+        else: bake(l, 'energy', series(lambda t: 1050*ss(t, 19.06, 19.16)*(1-ss(t, 19.9, 20.1)) if 18 < t < 20.4 else 0)); bake(q, 'location', [min((cam_at(i/FPS)[0]+cam_at(i/FPS)[1]*cam_at(i/FPS)[2]).x-.6, 3.2) if 18 < i/FPS < 20.4 else 0 for i in range(NF)])
+    bake(G['k_spark'], 'key_blocks["out"].value', series(lambda t: snap(t, 19.08, 19.62)), idb=G['k_spark'].id_data); bake(G['sparks'], '["glow"]', series(lambda t: 6*(1-ss(t, 19.35, 19.72)) if 19.08 <= t < 19.72 else 0)); hide(G['sparks'], (19.10, 19.72)); bake(G['spark0'], 'location', [min(f+.6, 2.) for f in F_])
+    for i in (1, 2): bake(G['wreck'], 'scale', series(lambda t: (.55+.45*min(slide(t)/1.3, 1))*(.62+.38*ss(t, 19.72, 20.0) if 18 < t < 21 else 1)), i)      # from inside, the tail's own bulkhead shows behind the heap
     # --- weak ring, pressure arrows, burst
     def hot(t, a, b): h = ss(t, 16.12, 16.32); return ss(t, 12.72, 12.90)*((a+b*math.cos((t-13.25)*7))*(1-h)+1.15*h)      # throbs, then burns steadily from the word 'buckled' until it tears
     hook = lambda t: (.45+.35*ss(t, 1.4, 1.7)+.10*math.cos(t*9))*(1-ss(t, 2.40, 2.44))
@@ -124,7 +139,7 @@ def build(w=1080, h=1920, spp=32, blur=False):
     for k in ('near', 'far', 'aft'): bake(G[k], '["heat"]', series(lambda t: 1.1*hook(t) if t < 3 else 1.15*hot(t, .62, .38)*(1-.55*ss(t, 17.0, 17.2))*(1-ss(t, 19.1, 19.6)) if 12.7 < t < 19.6 else ss(t, 24.30, 24.40)*(1-ss(t, 24.62, 24.65)) if t > 24.2 else 0))
     bake(G['arrow_mesh'], '["glow"]', series(lambda t: .8*(ss(t, .10, .42)*(1-ss(t, 2.30, 2.42)) if t < 3 else ss(t, 14.55, 14.85)*(1-ss(t, 15.62, 15.86))))); pr = series(lambda t: 1.22-.20*((t*1.6) % 1)**.6)
     for i in (1, 2): bake(G['arrows'], 'scale', pr, i)
-    bake(G['push_mesh'], '["glow"]', series(lambda t: .8*ss(t, 17.42, 17.75)*(1-ss(t, 19.9, 20.2)) if t > 17 else 0)); bake(G['push'], 'location', series(lambda t: -1.5*(1-((t*1.7) % 1)**.6)*(1-ss(t, 18.9, 19.08))))
+    bake(G['push_mesh'], '["glow"]', series(lambda t: 0)); bake(G['push'], 'location', series(lambda t: -1.5*(1-((t*1.7) % 1)**.6)*(1-ss(t, 18.9, 19.08))))
     def boom(t):
         if t < 3.92: return .03+.09*ss(t, 1.5, 2.3)+.86*snap(t, 2.42, 4.1)
         if t < 17.0: return 0
@@ -134,6 +149,7 @@ def build(w=1080, h=1920, spp=32, blur=False):
     b = series(boom)
     bake(G['wake'][1], 'key_blocks["out"].value', list(np.clip(d/SL, 0, 1)), idb=G['wake'][1].id_data); bake(G['wake'][0], 'hide_render', list(d < .8), const=True)
     for o, k in (G['bub'], G['shard'], G['foam'], G['mist']): bake(k, 'key_blocks["out"].value', b, idb=k.id_data); bake(o, 'hide_render', [v <= 0 or (o == G['mist'][0] and (i_/FPS < 2.44 or 17 < i_/FPS < 19.1)) for i_, v in enumerate(b)], const=True)
+    for k, up in (('bub', 1.10), ('foam', .97), ('mist', .93), ('shard', .45)): bake(G[k][0], 'location', series(lambda t: up*fall(t)), 2)
     def puff(src, sc_k, loc, rot, a, z, t0, t1, amp):                        # the same burst, small, somewhere else, on its own clock
         o = bpy.data.objects.new('Puff', G[src][0].data.copy()); sc.collection.objects.link(o); o.scale = (sc_k,)*3; o.rotation_euler = rot; o.location = Vector(loc)-Euler(rot).to_matrix()@Vector((RING*sc_k, 0, 0)); hide(o, (a, z)); ky = o.data.shape_keys; kb = ky.key_blocks['out']; bake(kb, 'key_blocks["out"].value', series(lambda t: amp*snap(t, t0, t1)), idb=ky); return o
     # --- depth ruler
@@ -153,7 +169,7 @@ def build(w=1080, h=1920, spp=32, blur=False):
     bake(rl, 'rotation_euler', [v[4] for v in RP], 2)
     for o in objs: bake(o, 'hide_render', series(lambda t: not 5.75 <= t < (6.95 if o in objs[1:3] else 8.05)), const=True)      # at the end only the depth being spoken stays
     for o in objs[1:]: o.rotation_euler = (math.radians(90), 0, 0)
-    sc['deep'] = 0.; sc['tm'] = 0.; bake(sc, '["tm"]', series(lambda t: t*.55)); bake(sc, '["deep"]', series(lambda t: .22 if t < 3.92 else .06+.46*ss(t, 5.9, 7.5)-.12*ss(t, 7.95, 8.4)+.12*ss(t, 10.8, 11.3)+.26*ss(t, 18.9, 19.2)-.56*ss(t, 20.45, 20.95)-.08*ss(t, 22.0, 22.4)+.08*ss(t, 24.7, 26.3)))
+    sc['deep'] = 0.; sc['tm'] = 0.; bake(sc, '["tm"]', series(lambda t: t*.55)); bake(sc, '["deep"]', series(lambda t: .22 if t < 3.92 else .06+.46*ss(t, 5.9, 7.5)-.12*ss(t, 7.95, 8.4)+.12*ss(t, 10.8, 11.3)+.26*ss(t, 18.9, 19.2)-.56*ss(t, 20.45, 20.95)-.08*ss(t, 22.0, 22.4)+.08*ss(t, 24.7, 25.6)+.30*ss(t, 25.6, 27.8)))
     bake(snow, 'location', series(lambda t: (dep(t)*.02-30 if t > 3.9 else 0)+.35*t), 2)
     bad = set(); fz = lambda t: -12+16*(t-5.75)+2*ss(t, 5.8, 6.9); RZ = Matrix.Rotation(math.radians(200), 3, 'Z')
     for i in range(173, 212, 2):
@@ -190,17 +206,21 @@ def build(w=1080, h=1920, spp=32, blur=False):
         for ch in f'{k/1000:.3f}s':
             v_, f_, mid, wd = glyph[ch]; w_ = .80 if ch == '.' else cell; x += .55 if ch == 's' else 0; n_ = len(V); V += [(q[0]-mid+x+w_/2, q[1], q[2]) for q in v_]; F += [tuple(i_+n_ for i_ in q) for q in f_]; x += w_
         o = M.mesh(f'Clock{k}', [(q[0]-x/2, q[1], q[2]) for q in V], F, (1, 1, 1) if k < 37 else (1., .93, .90), wh, lb, smooth=False, glow=1.12); o.rotation_euler = (math.radians(90), 0, 0); bake(o, 'hide_render', series(lambda t: not (22.46 < t < 24.10 and ms(t) == k)), const=True); clock.append(o)
-    for i, f in enumerate((lambda c: c[0]+Vector((0, 0, 7.0)), )):
-        q = [f(cam_at(k/FPS)) for k in range(NF)]; az = [cam_at(k/FPS)[1] for k in range(NF)]
-        for j in range(3): bake(lb, 'location', [v[j] for v in q], j)
-        bake(lb, 'rotation_euler', [math.atan2(v.x, -v.y) for v in az], 2)
+    lb.rotation_mode = 'QUATERNION'; LQ = []; prev = None
+    for k in range(NF):
+        tg, dr, ds, ln, ro = cam_at(k/FPS); X_, Y_, Z_ = frame_axes(math.degrees(math.atan2(dr.x, -dr.y)), math.degrees(math.asin(dr.z)), math.degrees(ro)); hh = 18/ln*(ds-7)
+        q = (Matrix((X_, Y_, Z_)).transposed()@Matrix.Rotation(math.radians(-90), 3, 'X')).to_quaternion()
+        if prev and prev.dot(q) < 0: q.negate()
+        prev = q; LQ.append((*(tg+Z_*7+Y_*.60*hh), *q))
+    for j in range(3): bake(lb, 'location', [v[j] for v in LQ], j)
+    for j in range(4): bake(lb, 'rotation_quaternion', [v[3+j] for v in LQ], j)
     for o in (G['ring'], G['arrow_mesh'], G['push_mesh'], G['strips']):
         fc = next(c for c in o.animation_data.action.layers[0].strips[0].channelbags[0].fcurves if 'glow' in c.data_path); v = np.empty(2*NF, np.float32); fc.keyframe_points.foreach_get('co', v); bake(o, 'hide_render', list(v[1::2] <= .002), const=True)
     # --- camera
     cd = bpy.data.cameras.new('Cam'); cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36; cd.clip_start = .008; cd.clip_end = 900; cd.dof.use_dof = True; cam = bpy.data.objects.new('Cam', cd); sc.collection.objects.link(cam); sc.camera = cam; cam.rotation_mode = 'QUATERNION'
     X = []; last = None
     for i in range(NF):
-        t = i/FPS; tg, dr, ds, ln, ro = cam_at(t); shake = sum(k_*math.exp(-7*(t-h)) for h, k_ in ((2.46, .028), (2.62, .022), (9.46, .016), (16.36, .012), (19.12, .026), (19.30, .020), (19.70, .010), (21.58, .020), (24.66, .028)) if t >= h)
+        t = i/FPS; tg, dr, ds, ln, ro = cam_at(t); shake = sum(k_*math.exp(-7*(t-h)) for h, k_ in ((2.46, .028), (2.62, .022), (9.46, .016), (16.36, .012), (17.04, .010), (19.10, .034), (19.30, .026), (19.70, .014), (21.58, .020), (24.66, .028)) if t >= h)
         tg = tg+Vector((math.sin(t*61), math.sin(t*47+1), math.sin(t*53+2)))*ds*shake; pos = tg+dr*ds; z = dr; x = Vector((0,0,1)).cross(z).normalized(); y = z.cross(x)
         qn = (Matrix((x, y, z)).transposed()).to_quaternion()@Quaternion((0, 0, 1), ro+shake*.4*math.sin(t*70))
         if last and last.dot(qn) < 0: qn.negate()
