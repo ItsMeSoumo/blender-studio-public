@@ -1,0 +1,163 @@
+name: sub_implosion_40ms_v2_opus (Gate 1 Rough / Gate 2 Proof)
+
+on:
+  workflow_dispatch:
+    inputs:
+      gate:
+        description: "rough (270x480@12spp) | proof (1080x1920@34spp)"
+        type: string
+        default: "rough"
+      samples:
+        description: "Override samples per frame (blank=auto: 12 rough / 34 proof)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  BLENDER: "5.2.6"
+
+jobs:
+  build_blends:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+
+      - name: Copy Montserrat-ExtraBold font & compile Python scripts
+        run: |
+          set -euo pipefail
+          mkdir -p sub_implosion_40ms_v2_opus/fonts
+          cp -f sub_implosion_40ms_v2/assets/Montserrat-ExtraBold.ttf sub_implosion_40ms_v2_opus/fonts/Montserrat-ExtraBold.ttf
+          python3 -m py_compile sub_implosion_40ms_v2_opus/*.py
+
+      - name: Build Sets A..E in parallel
+        run: |
+          set -euo pipefail
+          mkdir -p blends
+          for S in A B C D E; do
+            PYTHONUNBUFFERED=1 ./blender/blender -b --factory-startup --python-exit-code 1 \
+              -P sub_implosion_40ms_v2_opus/build_scene.py -- "$S" "blends/Set_${S}.blend" \
+              > "blends/build_${S}.log" 2>&1 &
+          done
+          wait
+          for S in A B C D E; do
+            echo "=== Set ${S} ==="
+            tail -n 6 "blends/build_${S}.log"
+            test -s "blends/Set_${S}.blend"
+          done
+          ls -lh blends/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-opus-blends
+          path: |
+            blends/Set_*.blend
+            blends/build_*.log
+            sub_implosion_40ms_v2_opus/fonts/*
+          compression-level: 0
+          retention-days: 3
+
+  render:
+    needs: build_blends
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { set: A, frame: 36 }
+          - { set: B, frame: 150 }
+          - { set: C, frame: 252 }
+          - { set: D, frame: 315 }
+          - { set: D, frame: 395 }
+          - { set: E, frame: 480 }
+          - { set: E, frame: 525 }
+          - { set: E, frame: 565 }
+          - { set: A, frame: 675 }
+          - { set: A, frame: 710 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: v2-opus-blends
+          path: blends_dl
+
+      - name: Render frame ${{ matrix.frame }} (Set ${{ matrix.set }})
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6
+          mkdir -p out sub_implosion_40ms_v2_opus/fonts
+          cp -f blends_dl/sub_implosion_40ms_v2_opus/fonts/* sub_implosion_40ms_v2_opus/fonts/ 2>/dev/null || true
+          GATE="${{ github.event.inputs.gate || 'rough' }}"
+          OVR="${{ github.event.inputs.samples || '' }}"
+          if [ "$GATE" = "proof" ]; then
+            RX=1080; RY=1920; SPP="${OVR:-34}"; THR="0.030"; MB=""
+          else
+            RX=270; RY=480; SPP="${OVR:-12}"; THR="0.050"; MB="--no-mblur"
+          fi
+          PYTHONUNBUFFERED=1 ./blender/blender -b "blends_dl/blends/Set_${{ matrix.set }}.blend" \
+            --python-exit-code 1 -P sub_implosion_40ms_v2_opus/render_pipeline.py -- \
+            --frames "${{ matrix.frame }}" --out-dir out \
+            --samples "$SPP" --res-x "$RX" --res-y "$RY" \
+            --adaptive-threshold "$THR" $MB --stats "out/stats_${{ matrix.frame }}.json" \
+            2>&1 | tee "out/render_${{ matrix.frame }}.log"
+          ls -lh out/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-opus-frame-${{ matrix.frame }}
+          path: out/
+          compression-level: 0
+          retention-days: 5
+
+  sheet:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v2-opus-frame-*
+          path: all_frames
+          merge-multiple: true
+      - name: Build 10-up labelled contact sheet & proof_stats.json
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-numpy python3-pil
+          GATE="${{ github.event.inputs.gate || 'rough' }}"
+          TW=270
+          if [ "$GATE" = "proof" ]; then TW=432; fi
+          python3 sub_implosion_40ms_v2_opus/qc_metrics.py all_frames "all_frames/contact_sheet_${GATE}.jpg" all_frames/proof_stats.json "36,150,252,315,395,480,525,565,675,710" "$TW"
+          cat all_frames/proof_stats.json
+          ls -lh all_frames/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-opus-${{ github.event.inputs.gate || 'rough' }}-summary
+          path: |
+            all_frames/contact_sheet_*.jpg
+            all_frames/proof_stats.json
+            all_frames/frame_*.png
+            all_frames/stats_*.json
+            all_frames/render_*.log
+          compression-level: 0
+          retention-days: 7
