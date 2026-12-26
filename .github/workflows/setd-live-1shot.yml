@@ -1,0 +1,36 @@
+name: setd_live_1shot (one 1080x1920 still)
+on:
+  push:
+    branches: [setd-live-1shot]
+permissions:
+  contents: read
+env:
+  BLENDER: "5.2.6"
+jobs:
+  still:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: blcache
+        with:
+          path: blender
+          key: blender-${{ env.BLENDER }}-linux-x64
+      - uses: ./.github/actions/blender
+        if: steps.blcache.outputs.cache-hit != 'true'
+      - name: Render
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6
+          mkdir -p out
+          PYTHONUNBUFFERED=1 ./blender/blender -b --factory-startup --python-exit-code 1 \
+            -P setd_live_1shot/build_setd.py -- out/setd_0315_1080x1920.png CYCLES 64 1080 1920 2>&1 | tee out/render.log
+          test -s out/setd_0315_1080x1920.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: setd-live-1shot
+          path: out/
+          compression-level: 0
+          retention-days: 5
