@@ -58,7 +58,7 @@ def main():
     ap.add_argument("--samples", type=int, default=34)
     ap.add_argument("--res-x", type=int, default=1080)
     ap.add_argument("--res-y", type=int, default=1920)
-    ap.add_argument("--adaptive-threshold", type=float, default=0.030)
+    ap.add_argument("--adaptive-threshold", type=float, default=0.042)
     ap.add_argument("--no-mblur", action="store_true")
     ap.add_argument("--stats", default="")
     args = ap.parse_args(argv)

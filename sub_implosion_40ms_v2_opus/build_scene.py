@@ -30,6 +30,7 @@ from lib import (
     bake_vec,
     bolt_mesh,
     box,
+    bubble_fast,
     camera,
     camera_only,
     carbon,
@@ -104,22 +105,22 @@ def reset(k, exposure=-0.38, trans_b=4, clamp_ind=6.0):
     except Exception:
         pass
     c.use_adaptive_sampling = True
-    c.adaptive_threshold = 0.030
+    c.adaptive_threshold = 0.042
     c.adaptive_min_samples = 8
-    # Fast CPU bounce budget (beats Claude's 13.5m/f -> targets <= 2.5-3.5m/f on 4 vCPU!)
-    c.max_bounces = 6
-    c.diffuse_bounces = 2
-    c.glossy_bounces = 3
+    # Fast CPU bounce budget (targets <= 2.0h mean / 2.8h worst 20-way 720f on 4 vCPU!)
+    c.max_bounces = 5
+    c.diffuse_bounces = 1
+    c.glossy_bounces = 2
     c.transmission_bounces = trans_b
-    c.transparent_max_bounces = 8
-    c.volume_bounces = 1
-    c.volume_step_rate = 3.0
-    c.volume_max_steps = 20
+    c.transparent_max_bounces = 6
+    c.volume_bounces = 0
+    c.volume_step_rate = 4.5
+    c.volume_max_steps = 12
     c.caustics_reflective = False
     c.caustics_refractive = False
-    c.sample_clamp_direct = 24.0
+    c.sample_clamp_direct = 16.0
     c.sample_clamp_indirect = clamp_ind
-    c.blur_glossy = 0.5
+    c.blur_glossy = 0.55
     lib.MATS_T.clear()
     return s
 
@@ -211,7 +212,7 @@ def materials():
     M["dark"] = principled("DarkRubber", (0.032, 0.042, 0.052), 0.05, 0.52, caus=0.14, bump=(32, 0.18))
     M["acryl"] = glass("Acrylic", 1.49, (0.80, 0.96, 1.0), edge=0.45)
     M["cyan_ring"] = emission("SensorCyan", (0.14, 0.88, 0.94), 2.2)
-    M["carbon"] = carbon("CarbonHull", rough=0.36, caus=0.22, bands=None, scale=(6.0, 10.0), coat=0.26, yel=YEL)
+    M["carbon"] = carbon("CarbonHull", rough=0.34, caus=0.20, bands=None, scale=(12.0, 21.5), coat=0.24, yel=YEL, bump_str=0.46)
     M["port_in"] = principled("PortBacking", (0.03, 0.14, 0.20), 0.1, 0.6, emis=((0.10, 0.48, 0.62), 0.45))
     M["copper"] = principled("CopperPipe", (0.64, 0.34, 0.18), 0.94, 0.26, caus=0.12, noise_rough=0.05)
     return M
@@ -248,10 +249,10 @@ def build_sub(M, intact=True):
 
     # Stepped bolted titanium collars + rich safety-gold seal rings (BOTH ends match image.png!)
     for P, x, s in ((F, TX1, 1), (B, TX0, -1)):
-        # Safety-gold seal band right at carbon seam
-        lathe("YellowBand", [(x + s * a, r) for a, r in ((-0.12, 1.002), (-0.11, 1.032), (0.01, 1.032), (0.02, 1.002))], M["yel"], P, 128)
+        # Safety-gold seal band flush against rigid titanium collar (zero poke-through during crush!)
+        lathe("YellowBand", [(x + s * a, r) for a, r in ((-0.068, 1.001), (-0.058, 1.028), (0.018, 1.028), (0.026, 1.001))], M["yel"], P, 128)
         # Dark O-ring seal groove
-        lathe("SealGroove", [(x + s * 0.02, 0.96), (x + s * 0.02, 1.025), (x + s * 0.06, 1.025), (x + s * 0.06, 0.96)], M["dark"], P, 96)
+        lathe("SealGroove", [(x + s * 0.026, 0.96), (x + s * 0.026, 1.022), (x + s * 0.062, 1.022), (x + s * 0.062, 0.96)], M["dark"], P, 96)
         # Stepped machined titanium flange collar
         pr = [(0.055, 1.00), (0.065, 1.045), (0.09, 1.088), (0.23, 1.088), (0.25, 1.055), (0.28, 1.055), (0.30, 1.078), (0.41, 1.078), (0.43, 1.025)]
         lathe("Collar", [(x + s * a, r) for a, r in pr], M["ti"], P, 128)
@@ -370,20 +371,18 @@ def curtain(cam, lens, frames, mats):
         hide_outside(o, 599, 716)
         return o
 
-    layer("CurtFar", 2600, 2.4, 6.0, (0.012, 0.072), 0.95, 599, 716, bub, conc=2.2)
-    layer("CurtMid", 800, 1.0, 2.4, (0.014, 0.082), 1.25, 600, 716, bub, conc=2.6)
-    layer("CurtNear", 100, 0.55, 1.1, (0.016, 0.062), 1.7, 603, 712, bub, conc=2.4)
-    layer("CurtFoam", 3800, 1.2, 5.0, (0.004, 0.014), 1.05, 599, 716, foam, conc=3.0)
-    for i in (1, 2):
-        layer(f"CurtShard{i}", 4, 0.85, 2.2, (0.024, 0.058), 1.35, 606, 708, shard_mesh(carb, i), spin=True, conc=1.4, xs=0.95)
+    layer("CurtFar", 1400, 2.2, 6.2, (0.007, 0.032), 0.55, 599, 716, bub, conc=2.2)
+    layer("CurtMid", 420, 1.0, 2.4, (0.008, 0.038), 0.72, 600, 716, bub, conc=2.6)
+    layer("CurtNear", 55, 0.58, 1.1, (0.009, 0.026), 0.95, 603, 712, bub, conc=2.4)
+    layer("CurtFoam", 4800, 1.1, 5.2, (0.004, 0.015), 0.62, 599, 716, foam, conc=3.0)
     m, N = new_mat("CurtainHaze")
     a = N.val(0.0, "A")
     tc = N.n("ShaderNodeTexCoord").outputs["Object"]
     t = N.val(0.0, "Th")
-    p = N.v("SUBTRACT", tc, N.n("ShaderNodeCombineXYZ", Y=N.m("MULTIPLY", t, 9.0)).outputs[0])
-    n1 = N.n("ShaderNodeTexNoise", Vector=N.v("MULTIPLY", p, (1.0, 0.55, 1.0)), Scale=0.95, Detail=5.5, Roughness=0.62).outputs[0]
-    col = N.ramp(n1, [(0.30, (0.02, 0.22, 0.36)), (0.50, (0.09, 0.48, 0.66)), (0.68, (0.44, 0.88, 0.98))])
-    al = N.m("ADD", N.m("MULTIPLY", a, 2.0), N.m("SUBTRACT", N.m("MULTIPLY", n1, 1.5), 1.42), clampit=True)
+    p = N.v("SUBTRACT", tc, N.n("ShaderNodeCombineXYZ", Y=N.m("MULTIPLY", t, 6.5)).outputs[0])
+    n1 = N.n("ShaderNodeTexNoise", Vector=N.v("MULTIPLY", p, (1.0, 0.65, 1.0)), Scale=1.05, Detail=5.5, Roughness=0.64).outputs[0]
+    col = N.ramp(n1, [(0.28, (0.06, 0.34, 0.48)), (0.48, (0.34, 0.72, 0.86)), (0.68, (0.86, 0.96, 1.0))])
+    al = N.m("ADD", N.m("MULTIPLY", a, 2.0), N.m("SUBTRACT", N.m("MULTIPLY", n1, 1.5), 1.32), clampit=True)
     al = N.m("MULTIPLY", al, N.smooth(a, 0.0, 0.06))
     finish(m, N, N.n("ShaderNodeMixShader", _0=al, _1=N.n("ShaderNodeBsdfTransparent"), _2=N.n("ShaderNodeEmission", _0=col)), fog=False)
     z = 6.6
@@ -430,7 +429,7 @@ def set_A():
         w = np.array(pose(q))
         Q = (w @ np.c_[P, np.ones(len(P))].T).T[:, :3]
         push = 0.020 * math.sin(q * 0.06)
-        r0 = (0.12, 0.14 + push, 0.88, 0.64 - push)  # generous clearance for 3,800m pill & captions!
+        r0 = (0.08, 0.13 + push, 0.80, 0.64 - push)  # clean clearance from right ruler u=0.915 & 3,800m pill!
         r1 = (0.10, 0.24, 0.90, 0.72)
         rect = [lerp(a, b, ss(72, 100, q)) for a, b in zip(r0, r1)]
         M4 = fit(d, lens, Q, rect, roll=0.022 * math.sin(q * 0.065))
@@ -448,7 +447,7 @@ def set_A():
     sun((0.8, -0.35, 0.15), 1.4, (0.48, 0.88, 1.0), 0.35, "Rim")
     sun((-0.15, -1.0, -0.3), 1.1, (0.55, 0.90, 1.0), 0.8, "Fill")
 
-    bub = glass("Bubble", 0.75, (0.98, 1.0, 1.0), edge=0.62)
+    bub = bubble_fast("Bubble", (0.86, 0.97, 1.0), edge=0.72, alpha=0.60)
     foamm = principled("MicroFoam", (0.82, 0.96, 1.0), 0.0, 0.32, emis=((0.45, 0.88, 1.0), 0.42))
     ib3, ib2, iff = ico("Ico3", 3, bub), ico("Ico2", 2, bub), ico("Foam2", 2, foamm)
     tn = pose(0).to_3x3() @ Vector((-1, 0, 0))
@@ -459,9 +458,9 @@ def set_A():
         v = np.array(tn) * sp * (0.8 + 0.4 * rng.random(n))[:, None]
         lib.emitter(nm, Pn, v, rad[0] * (rad[1] / rad[0]) ** (rng.random(n) ** 2.4), me, fr, tf, 0.03, box_(bx))
 
-    field("FieldFar", 1100, (11, 11, 12), (0.020, 0.070), 6.2, ib2)
-    field("FieldFoam", 3200, (8, 9, 10), (0.006, 0.018), 8.2, iff)
-    field("FieldNear", 260, (5, 7, 6.5), (0.018, 0.062), 9.0, ib3)
+    field("FieldFar", 1000, (11, 11, 12), (0.014, 0.042), 4.2, ib2)
+    field("FieldFoam", 3200, (8, 9, 10), (0.005, 0.015), 5.6, iff)
+    field("FieldNear", 180, (5, 7, 6.5), (0.009, 0.028), 5.8, ib3)
     for i, x in enumerate((TX1 + 0.2, TX0 - 0.2)):
         t = rng.random(420) * 6.28
         o = np.c_[x + 0 * t, 1.09 * np.cos(t), 1.09 * np.sin(t)]
@@ -475,7 +474,7 @@ def set_A():
     cy = emission("HudCyan", (0.10, 0.85, 1.0), 2.3)
     am = emission("HudAmber", YEL, 2.4)
     nv, Nn = new_mat("HudNavyPill")
-    finish(nv, Nn, Nn.n("ShaderNodeMixShader", _0=0.82, _1=Nn.n("ShaderNodeBsdfTransparent"), _2=Nn.n("ShaderNodeEmission", _0=(0.005, 0.032, 0.065), _1=1.0)), fog=False)
+    finish(nv, Nn, Nn.n("ShaderNodeMixShader", _0=0.90, _1=Nn.n("ShaderNodeBsdfTransparent"), _2=Nn.n("ShaderNodeEmission", _0=(0.004, 0.028, 0.058), _1=1.0)), fog=False)
 
     # 3,800 m DIVE DEPTH pill (bottom-center above captions v=0.831!)
     dp = empty("DepthPill", cam)
@@ -486,8 +485,8 @@ def set_A():
     for o in d_items:
         bake_fc(o, "hide_render", None, [-5, 76, 686], [0, 1, 0], "CONSTANT")
 
-    # Right scrolling depth tick rail (u=0.885, v=0.32..0.60 — safe margin from frame edge!)
-    a_r, b_r = hp(0.885, 0.32), hp(0.885, 0.60)
+    # Right scrolling depth tick rail (u=0.915, v=0.30..0.58 — clears dome cleanly on f=0036 & f=0710!)
+    a_r, b_r = hp(0.915, 0.30), hp(0.915, 0.58)
     bar = box("RailBar", (0.0036, a_r[1] - b_r[1], 0.002), (a_r[0], (a_r[1] + b_r[1]) / 2, -1), wh, dp, 0)
     camera_only(bar)
     bake_fc(bar, "hide_render", None, [-5, 76, 686], [0, 1, 0], "CONSTANT")
@@ -569,14 +568,14 @@ def set_B():
     sun((0.8, -0.35, 0.15), 1.5, (0.45, 0.88, 1.0), 0.35, "Rim")
     sun((-0.15, -1.0, -0.25), 1.1, (0.55, 0.90, 1.0), 0.8, "Fill")
 
-    bub = glass("Bubble", 0.75, (0.98, 1.0, 1.0), edge=0.62)
+    bub = bubble_fast("Bubble", (0.86, 0.97, 1.0), edge=0.72, alpha=0.60)
     foamm = principled("MicroFoam", (0.82, 0.96, 1.0), 0.0, 0.32, emis=((0.45, 0.88, 1.0), 0.42))
     ib2, iff = ico("Ico2", 2, bub), ico("Foam2", 2, foamm)
     bx = (7.5, 6.5, 8.5)
-    Pn = (2 * rng.random((1200, 3)) - 1) * np.array(bx)
-    lib.emitter("SeaBub", Pn, np.c_[0 * Pn[:, 0], 0 * Pn[:, 0], 3.2 * (0.7 + 0.6 * rng.random(1200))], 0.016 * 4.5 ** (rng.random(1200) ** 2.3), ib2, fr, lambda f: f / FPS, 0.03, (tuple(-a for a in bx), bx))
-    Pf = (2 * rng.random((2600, 3)) - 1) * np.array(bx)
-    lib.emitter("SeaFoam", Pf, np.c_[0 * Pf[:, 0], 0 * Pf[:, 0], 3.6 * (0.7 + 0.6 * rng.random(2600))], 0.005 * 2.8 ** (rng.random(2600) ** 2.2), iff, fr, lambda f: f / FPS, 0.02, (tuple(-a for a in bx), bx))
+    Pn = (2 * rng.random((1000, 3)) - 1) * np.array(bx)
+    lib.emitter("SeaBub", Pn, np.c_[0 * Pn[:, 0], 0 * Pn[:, 0], 2.4 * (0.7 + 0.6 * rng.random(1000))], 0.010 * 3.2 ** (rng.random(1000) ** 2.3), ib2, fr, lambda f: f / FPS, 0.03, (tuple(-a for a in bx), bx))
+    Pf = (2 * rng.random((2400, 3)) - 1) * np.array(bx)
+    lib.emitter("SeaFoam", Pf, np.c_[0 * Pf[:, 0], 0 * Pf[:, 0], 2.8 * (0.7 + 0.6 * rng.random(2400))], 0.004 * 2.5 ** (rng.random(2400) ** 2.2), iff, fr, lambda f: f / FPS, 0.02, (tuple(-a for a in bx), bx))
 
     hh = 36.0 / lens
     hp = lambda u, v, z=0.0: ((u - 0.5) * hh * 9.0 / 16.0, (0.5 - v) * hh, -1.0 + z)
@@ -584,7 +583,7 @@ def set_B():
     cy = emission("HudCyan", (0.08, 0.88, 1.0), 2.5)
     am = emission("HudAmber", YEL, 2.4)
     nv, Nn = new_mat("HudNavyPill")
-    finish(nv, Nn, Nn.n("ShaderNodeMixShader", _0=0.84, _1=Nn.n("ShaderNodeBsdfTransparent"), _2=Nn.n("ShaderNodeEmission", _0=(0.005, 0.032, 0.065), _1=1.0)), fog=False)
+    finish(nv, Nn, Nn.n("ShaderNodeMixShader", _0=0.91, _1=Nn.n("ShaderNodeBsdfTransparent"), _2=Nn.n("ShaderNodeEmission", _0=(0.004, 0.028, 0.058), _1=1.0)), fog=False)
 
     pr_g = empty("PSIPill", cam)
     p_loc = hp(0.50, 0.125)
@@ -635,7 +634,7 @@ def ribbon_splinter_geo(P, width, thick, taper=None, off=0):
 
 
 def set_C():
-    s = reset("C", exposure=-0.38, trans_b=4)
+    s = reset("C", exposure=-0.38, trans_b=2)
     M = materials()
     lens = 85
     cam = camera(s, lens)
@@ -662,7 +661,7 @@ def set_C():
     for i in range(59):
         for j in range(n):
             F.append((i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j))
-    mesh_obj("CarbonMacro", V, F, carbon("CarbonM", 0.34, 0.22, bands=None, scale=(2.4, 9.2), coat=0.42, yel=YEL), uv=UV)
+    mesh_obj("CarbonMacro", V, F, carbon("CarbonM", 0.40, 0.16, bands=None, scale=(16.0, 72.0), coat=0.22, yel=YEL, bump_str=0.34, dark_mul=0.72), uv=UV)
 
     flr = lambda z: 3.165 if z <= -0.98 else (3.030 if z < 0.0 else (3.026 if z <= 0.21 else R))
     surf = lambda a, z, off=0.0: Vector(((flr(z) + off) * math.sin(a / R), -(flr(z) + off) * math.cos(a / R), z))
@@ -751,22 +750,22 @@ def set_C():
         bake_node(ensure_nt(m), "G", fr, grow)
         return m
 
-    ribbon("CrackGroove", 3.4, 0.0018, crackmat("Groove", lambda N, d: N.n("ShaderNodeBsdfPrincipled", Base_Color=(0.006, 0.005, 0.007), Roughness=0.90)), depth_v=-0.002)
-    ribbon("CrackCore", 0.36, 0.0034, crackmat("CrackRed", lambda N, d: N.n("ShaderNodeEmission", _0=(1.0, 0.018, 0.004), _1=N.m("MULTIPLY_ADD", N.m("SUBTRACT", 1.0, N.smooth(d, 0.0, 0.22)), 10.0, 2.2))), depth_v=0.001)
+    ribbon("CrackGroove", 3.6, 0.0018, crackmat("Groove", lambda N, d: N.n("ShaderNodeBsdfPrincipled", Base_Color=(0.005, 0.004, 0.006), Roughness=0.92)), depth_v=-0.0025)
+    ribbon("CrackCore", 0.30, 0.0034, crackmat("CrackRed", lambda N, d: N.n("ShaderNodeEmission", _0=(1.0, 0.085, 0.012), _1=N.m("MULTIPLY_ADD", N.m("SUBTRACT", 1.0, N.smooth(d, 0.0, 0.18)), 5.8, 1.2))), depth_v=0.001)
 
-    # Flat jagged carbon ribbon splinters (NOT round wires!)
-    fm = principled("FlatSplinter", (0.042, 0.048, 0.056), 0.08, 0.68, bump=(45, 0.45), caus=0.14)
+    # Flat jagged carbon ribbon splinters (shorter matte laminate shards, NOT black kelp!)
+    fm = principled("FlatSplinter", (0.028, 0.032, 0.038), 0.10, 0.56, bump=(36, 0.32), caus=0.10)
     for i in range(36):
         a = -1.05 + 2.1 * i / 35 + rng.normal(0, 0.015)
         ts = 228 + abs(a) * 12 + rng.random() * 6
-        wd = 0.026 + 0.018 * rng.random()
+        wd = 0.022 + 0.016 * rng.random()
         lean = rng.normal(0, 0.05)
         for sg in (-1, 1):
-            L = 0.34 * sg if sg < 0 else 0.50
-            P0 = [surf(a + lean * t * sg, L * t, 0.008 + 0.022 * (1 - t)) for t in np.linspace(0, 1, 13)]
-            cu = rng.normal(0, 0.25)
-            cz = rng.uniform(0.55, 1.15)
-            P1 = [surf(a + lean * t * sg + cu * (1 - t) ** 2, L * t + sg * 0.16 * (1 - t) ** 2 * cz, 0.010 + 0.52 * (1 - t) ** 1.65 * cz) for t in np.linspace(0, 1, 13)]
+            L = 0.30 * sg if sg < 0 else 0.44
+            P0 = [surf(a + lean * t * sg, L * t, 0.008 + 0.018 * (1 - t)) for t in np.linspace(0, 1, 13)]
+            cu = rng.normal(0, 0.18)
+            cz = rng.uniform(0.45, 0.95)
+            P1 = [surf(a + lean * t * sg + cu * (1 - t) ** 2, L * t + sg * 0.14 * (1 - t) ** 2 * cz, 0.010 + 0.34 * (1 - t) ** 1.65 * cz) for t in np.linspace(0, 1, 13)]
             V, F = ribbon_splinter_geo(P0, wd, 0.0045, lambda t: 0.18 + 0.82 * min(1, t * 4))
             V1, _ = ribbon_splinter_geo(P1, wd, 0.0045, lambda t: 0.18 + 0.82 * min(1, t * 4))
             o = mesh_obj("Splinter", V, F, fm)
@@ -808,20 +807,28 @@ def set_C():
     shank = lathe("Shank", [(-0.46, 0.001), (-0.46, 0.05), (-0.44, 0.062)] + [(-0.43 + i * 0.02, 0.062 + (0.010 if i % 2 else 0)) for i in range(20)] + [(0, 0.062)], M["steel"], hero, 48, "Z")
     hide_outside(hero, 0, 274)
     hide_outside(shank, 0, 274)
-    lathe("Hole", [(0.004, 0.001), (0.004, 0.088), (0.002, 0.105)], principled("HoleDark", (0.008, 0.010, 0.012), 0.0, 0.78), None, 40).matrix_local = Matrix.Translation(p0) @ nrm.to_track_quat("X", "Z").to_matrix().to_4x4()
+    # Chamfered threaded metallic bore hole (beats flat black disc!)
+    hole_m = principled("HoleBore", (0.10, 0.12, 0.14), 0.85, 0.38, bump=(65, 0.35))
+    lathe("Hole", [(0.002, 0.110), (-0.018, 0.094), (-0.028, 0.076), (-0.18, 0.076), (-0.20, 0.001)], hole_m, None, 48).matrix_local = Matrix.Translation(p0) @ nrm.to_track_quat("X", "Z").to_matrix().to_4x4()
 
-    # 5 pressurized water needles erupting (first 2 active by f=252!)
-    core = emission("NeedleCore", (0.82, 0.98, 1.0), 5.5)
+    # 5 turbulent pressurized water spray needles erupting (broken organic core, NOT solid rods!)
+    core, Nc = new_mat("NeedleCore")
+    tcc = Nc.n("ShaderNodeTexCoord").outputs["Object"]
+    tc_n = Nc.val(0.0, "T")
+    lib.MATS_T.append(core)
+    nc_ns = Nc.n("ShaderNodeTexNoise", Vector=Nc.v("ADD", Nc.v("MULTIPLY", tcc, (2.2, 42, 42)), Nc.n("ShaderNodeCombineXYZ", X=Nc.m("MULTIPLY", tc_n, -46.0)).outputs[0]), Scale=1.0, Detail=4.0).outputs[0]
+    nc_al = Nc.smooth(nc_ns, 0.28, 0.56)
+    finish(core, Nc, Nc.n("ShaderNodeMixShader", _0=nc_al, _1=Nc.n("ShaderNodeBsdfTransparent"), _2=Nc.n("ShaderNodeEmission", _0=(0.86, 0.98, 1.0), _1=4.8)), fog=False)
     sheath, Ns = new_mat("NeedleSheath")
     tc = Ns.n("ShaderNodeTexCoord").outputs["Object"]
     t_s = Ns.val(0.0, "T")
     lib.MATS_T.append(sheath)
-    nn_s = Ns.n("ShaderNodeTexNoise", Vector=Ns.v("ADD", Ns.v("MULTIPLY", tc, (1.6, 32, 32)), Ns.n("ShaderNodeCombineXYZ", X=Ns.m("MULTIPLY", t_s, -38.0)).outputs[0]), Scale=1.0, Detail=4.0).outputs[0]
+    nn_s = Ns.n("ShaderNodeTexNoise", Vector=Ns.v("ADD", Ns.v("MULTIPLY", tc, (1.8, 36, 36)), Ns.n("ShaderNodeCombineXYZ", X=Ns.m("MULTIPLY", t_s, -42.0)).outputs[0]), Scale=1.0, Detail=4.5).outputs[0]
     lw = Ns.n("ShaderNodeLayerWeight", Blend=0.5).outputs["Facing"]
-    al = Ns.m("MULTIPLY", Ns.smooth(nn_s, 0.36, 0.66), Ns.m("SUBTRACT", 1.0, Ns.m("POWER", lw, 1.6)))
-    finish(sheath, Ns, Ns.n("ShaderNodeMixShader", _0=Ns.m("MULTIPLY", al, 0.85), _1=Ns.n("ShaderNodeBsdfTransparent"), _2=Ns.n("ShaderNodeEmission", _0=(0.45, 0.88, 1.0), _1=1.8)), fog=False)
-    dm = ico("NDrop", 3, glass("NeedleDrop", 1.333, edge=0.85))
-    fom = ico("NFoam", 2, principled("NFoamM", (0.86, 0.98, 1.0), 0.0, 0.30, emis=((0.55, 0.92, 1.0), 0.65)))
+    al = Ns.m("MULTIPLY", Ns.smooth(nn_s, 0.40, 0.70), Ns.m("SUBTRACT", 1.0, Ns.m("POWER", lw, 1.5)))
+    finish(sheath, Ns, Ns.n("ShaderNodeMixShader", _0=Ns.m("MULTIPLY", al, 0.65), _1=Ns.n("ShaderNodeBsdfTransparent"), _2=Ns.n("ShaderNodeEmission", _0=(0.60, 0.92, 1.0), _1=1.6)), fog=False)
+    dm = ico("NDrop", 2, bubble_fast("NeedleDrop", (0.90, 0.98, 1.0), edge=0.85, alpha=0.68))
+    fom = ico("NFoam", 2, principled("NFoamM", (0.88, 0.98, 1.0), 0.0, 0.32, emis=((0.60, 0.92, 1.0), 0.62)))
     for i, (o0, d, t0, w) in enumerate((
         ((0.02, 0.015), (0.58, -0.78, 0.52), 242, 1.0),
         ((-0.42, 0.01), (0.10, -0.80, 0.72), 246, 0.72),
@@ -834,13 +841,13 @@ def set_C():
         g = empty("Jet")
         bake_matrix(g, fr, lambda f, p=p, d=d, i=i: Matrix.Translation(p) @ (d + shake(f, 0.020, i * 3.0, 2.0)).to_track_quat("X", "Z").to_matrix().to_4x4())
         xs = np.linspace(0, 5.2, 56)
-        c = lathe("Core", [(x, 0.011 * w * (1 + 0.24 * math.sin(x * 23 + i)) * (1 + 0.12 * x)) for x in xs], core, g, 14, angle=None)
-        h = lathe("Sheath", [(x, w * (0.022 + 0.028 * x)) for x in xs], sheath, g, 32, angle=None)
+        c = lathe("Core", [(x, 0.006 * w * (1 + 0.30 * math.sin(x * 29 + i)) * (1 + 0.16 * x)) for x in xs], core, g, 14, angle=None)
+        h = lathe("Sheath", [(x, w * (0.018 + 0.042 * x)) for x in xs], sheath, g, 28, angle=None)
         for q in (c, h):
             bake_fc(q, "scale", 0, fr, [clamp((f - t0) / 3.0) + 0.001 for f in fr])
             hide_outside(q, t0, 400)
             q.visible_shadow = False
-        for me, nn_, rr, sp, spr in ((dm, 180, (0.006, 0.032), 13, 0.055), (fom, 620, (0.003, 0.010), 16, 0.045)):
+        for me, nn_, rr, sp, spr in ((dm, 160, (0.005, 0.024), 13, 0.075), (fom, 520, (0.003, 0.010), 16, 0.065)):
             v = np.c_[sp * (0.7 + 0.6 * rng.random(nn_)), rng.normal(0, spr * sp, nn_), rng.normal(0, spr * sp, nn_)]
             e = lib.emitter("JetD", 0 * v, v, rr[0] * w ** 0.5 * (rr[1] / rr[0]) ** (rng.random(nn_) ** 2), me, fr, lambda f, t0=t0: (f - t0) / FPS, 0, parent=g, grow=(rng.random(nn_) * 0.5, 0.5, True))
             hide_outside(e, t0 + 2, 400)
@@ -850,19 +857,19 @@ def set_C():
     vc = np.array(nrm) * 3.2 * (0.4 + rng.random(n_c))[:, None] + rng.normal(0, 1.1, (n_c, 3))
     ec = lib.emitter("Chips", np.tile(np.array(p0 + nrm * 0.05), (n_c, 1)), vc, 0.010 * 3.8 ** (rng.random(n_c) ** 2), shard_mesh(M["ti"], 6), fr, lambda f: (f - FB) / FPS, 0, spin=True, grow=(0 * rng.random(n_c), 1.6))
     hide_outside(ec, FB, 400)
-    aa, zz = (rng.random(950) - 0.5) * 5.2, rng.random(950) * 4.0 - 2.0
+    aa, zz = (rng.random(460) - 0.5) * 5.2, rng.random(460) * 4.0 - 2.0
     Pw = np.array([tuple(surf(a, z, 0.001)) for a, z in zip(aa, zz)])
-    Pw = np.array([p for p in Pw if min((Vector(p) - b.location).length for _, b in bolts) > 0.19])
-    lib.emitter("Wet", Pw, 0 * Pw, 0.006 * 6.0 ** (rng.random(len(Pw)) ** 2.6), ico("WetDrop", 2, glass("WetDropM", 1.333, edge=0.25)), fr, lambda f: 0, 0, stretch=(1, 1, 1.2))
+    Pw = np.array([p for p in Pw if min((Vector(p) - b.location).length for _, b in bolts) > 0.22])
+    lib.emitter("Wet", Pw, 0 * Pw, 0.005 * 5.0 ** (rng.random(len(Pw)) ** 2.6), ico("WetDrop", 2, glass("WetDropM", 1.333, edge=0.25)), fr, lambda f: 0, 0, stretch=(1, 1, 1.2))
     bx = (6.0, 4.0, 6.0)
-    Pb = (2 * rng.random((420, 3)) - 1) * np.array(bx)
+    Pb = (2 * rng.random((200, 3)) - 1) * np.array(bx)
     gb = empty("BB")
     gb.location = (3.0, 5.0, 0.0)
-    lib.emitter("BackBub", Pb, np.c_[0 * Pb[:, 0], 0 * Pb[:, 0], 2.8 * (0.7 + 0.6 * rng.random(420))], 0.025 * 4.5 ** (rng.random(420) ** 2), ico("BackB", 2, glass("Bubble", 0.75, (1, 1, 1), edge=0.6)), fr, lambda f: f / FPS, 0.03, (tuple(-a for a in bx), bx), parent=gb)
+    lib.emitter("BackBub", Pb, np.c_[0 * Pb[:, 0], 0 * Pb[:, 0], 2.4 * (0.7 + 0.6 * rng.random(200))], 0.018 * 3.6 ** (rng.random(200) ** 2), ico("BackB", 2, bubble_fast("Bubble", (0.86, 0.97, 1.0), edge=0.65, alpha=0.58)), fr, lambda f: f / FPS, 0.03, (tuple(-a for a in bx), bx), parent=gb)
 
     bake_matrix(cam, fr, cm)
     cam.data.dof.use_dof = True
-    cam.data.dof.aperture_fstop = 1.6
+    cam.data.dof.aperture_fstop = 3.0
     ft = empty("Focus")
     ft.location = (0.05, -3.03, 0.0)
     cam.data.dof.focus_object = ft
@@ -894,8 +901,8 @@ def star(th, n, ph, tip, val):
 
 def crumple(x, th, amt, x0=TX0, x1=TX1, side=None, twist=0.95, short=0.52, val=0.22, seed=0.0):
     s = (x - x0) / (x1 - x0)
-    jit = 0.035 * np.sin(3 * th + 1 + seed) + 0.03 * np.sin(7 * th + 2.0)
-    w = np.clip(np.minimum((s - 0.04) / (0.28 + jit), (0.96 - s) / (0.26 - jit)), 0, 1)
+    jit = 0.032 * np.sin(3 * th + 1 + seed) + 0.026 * np.sin(7 * th + 2.0)
+    w = np.clip(np.minimum((s - 0.085) / (0.24 + jit), (0.915 - s) / (0.24 - jit)), 0, 1)
     tri = np.abs(((s * 3.2 + 0.1) % 1) * 2 - 1)
     ph = twist * (0.50 * tri + 0.32 * s) + 0.4
     ya, za = star(th, 4, ph + 0.5, 1.03, val + 0.10 * np.sin(2 * th + seed))
@@ -915,8 +922,87 @@ def crumple(x, th, amt, x0=TX0, x1=TX1, side=None, twist=0.95, short=0.52, val=0
 # SET D : Dramatic Cool Steel-Blue Cutaway Cabin + Leak Jets +
 #         Dark-Backed Navy 40 ms vs 150 ms Blink Cards (292-413)
 # ======================================================================
+def dial_face_image():
+    """512px crisp dark-navy submarine gauge dial texture (radial ticks + cyan/amber/red zones)."""
+    if "dial_tex" in bpy.data.images:
+        return bpy.data.images["dial_tex"]
+    sz = 512
+    yy, xx = np.mgrid[0:sz, 0:sz].astype(np.float32)
+    dx = (xx - sz * 0.5) / (sz * 0.5)
+    dy = (yy - sz * 0.5) / (sz * 0.5)
+    rr = np.hypot(dx, dy)
+    ang = (np.degrees(np.arctan2(dy, dx)) + 360.0) % 360.0  # 0..360 CCW from +X
+    # Gauge sweep: 225 deg (bottom-left) clockwise 270 deg -> -45/315 (bottom-right)
+    sweep = (225.0 - ang) % 360.0
+    in_arc = sweep <= 270.0
+    px = np.zeros((sz, sz, 4), np.float32)
+    px[..., 0] = 0.024
+    px[..., 1] = 0.052
+    px[..., 2] = 0.082
+    px[..., 3] = 1.0
+    # Subtle radial vignette
+    vig = np.clip(1.0 - rr * 0.45, 0.55, 1.0)
+    px[..., :3] *= vig[..., None]
+    # Thin outer ring
+    ring = (rr >= 0.88) & (rr <= 0.92)
+    px[ring, :3] = (0.28, 0.48, 0.62)
+    # Colored pressure zone band (cyan -> amber -> red danger)
+    band = in_arc & (rr >= 0.72) & (rr <= 0.79)
+    px[band & (sweep <= 165.0), :3] = (0.08, 0.78, 0.95)
+    px[band & (sweep > 165.0) & (sweep <= 220.0), :3] = (0.98, 0.55, 0.05)
+    px[band & (sweep > 220.0), :3] = (1.0, 0.12, 0.06)
+    # Minor (every 9 deg) & major (every 27 deg) radial ticks
+    mod9 = np.abs(((sweep + 4.5) % 9.0) - 4.5)
+    mod27 = np.abs(((sweep + 13.5) % 27.0) - 13.5)
+    t_min = in_arc & (rr >= 0.62) & (rr <= 0.70) & (mod9 < 0.75)
+    t_maj = in_arc & (rr >= 0.54) & (rr <= 0.71) & (mod27 < 1.35)
+    px[t_min, :3] = (0.68, 0.84, 0.92)
+    px[t_maj, :3] = (0.95, 0.98, 1.0)
+    # Center boss circle
+    boss = rr <= 0.11
+    px[boss, :3] = (0.16, 0.22, 0.28)
+    im = bpy.data.images.new("dial_tex", sz, sz, float_buffer=True, is_data=False)
+    im.pixels.foreach_set(px.ravel())
+    im.pack()
+    return im
+
+
+def iris_image():
+    """512px striated steel-blue/aqua iris texture for medical-grade Zack D. eye card."""
+    if "iris_tex" in bpy.data.images:
+        return bpy.data.images["iris_tex"]
+    sz = 512
+    yy, xx = np.mgrid[0:sz, 0:sz].astype(np.float32)
+    dx = (xx - sz * 0.5) / (sz * 0.5)
+    dy = (yy - sz * 0.5) / (sz * 0.5)
+    rr = np.hypot(dx, dy)
+    ang = np.arctan2(dy, dx)
+    # Radial organic iris fibers
+    fib = (
+        0.5
+        + 0.24 * np.sin(ang * 44.0 + 1.8 * np.sin(rr * 9.0))
+        + 0.16 * np.sin(ang * 83.0 - 2.4 * rr)
+        + 0.10 * np.cos(ang * 131.0 + 3.0 * np.cos(rr * 11.0))
+    )
+    fib = np.clip(fib, 0.0, 1.0)
+    # Dark limbal outer ring + bright mid-iris + warm subtle pupil collar
+    limbal = np.clip((0.98 - rr) / 0.18, 0.0, 1.0)
+    inner = np.clip((rr - 0.36) / 0.22, 0.0, 1.0)
+    r_c = (0.04 + 0.14 * fib * inner) * limbal + 0.02
+    g_c = (0.28 + 0.52 * fib * (0.55 + 0.45 * inner)) * limbal + 0.04
+    b_c = (0.42 + 0.54 * fib * (0.65 + 0.35 * inner)) * limbal + 0.08
+    px = np.ones((sz, sz, 4), np.float32)
+    px[..., 0] = np.clip(r_c, 0.0, 1.0)
+    px[..., 1] = np.clip(g_c, 0.0, 1.0)
+    px[..., 2] = np.clip(b_c, 0.0, 1.0)
+    im = bpy.data.images.new("iris_tex", sz, sz, float_buffer=True, is_data=False)
+    im.pixels.foreach_set(px.ravel())
+    im.pack()
+    return im
+
+
 def set_D():
-    s = reset("D", exposure=-0.58, trans_b=4, clamp_ind=4.0)
+    s = reset("D", exposure=-0.52, trans_b=1, clamp_ind=4.0)
     M = materials()
     lens = 26
     cam = camera(s, lens)
@@ -971,24 +1057,42 @@ def set_D():
     lathe("EndRing", [(0, R + 0.05), (-0.05, R - 0.02), (-0.05, PR + 0.16), (-0.12, PR + 0.14), (-0.12, PR + 0.02), (-0.05, PR - 0.01), (0.3, PR - 0.01)], M["ti"], e, 112)
     ring_bolts(bolt_mesh("VB", M["steel"], 0.048, 0.048), e, -0.05, PR + 0.30, 20, radial=False, face=-1)
     lathe("VpY", [(-0.05, PR + 0.19), (-0.075, PR + 0.19), (-0.075, PR + 0.24), (-0.05, PR + 0.24)], M["yel"], e, 112)
-    lathe("VpGlass", cap_ellipse(0.08, 0.65, PR - 0.01, 0.001, 20), glass("VpAcr", 1.02, (0.82, 0.96, 1.0), edge=0.25, fog=False), e, 80, angle=None)
+    # Thin clear ocean viewport window (eliminates black lens-dot artifact & reveals royal cerulean ocean!)
+    vp_m, Nvp = new_mat("VpAcr")
+    vp_lw = Nvp.n("ShaderNodeLayerWeight", Blend=0.32).outputs["Facing"]
+    vp_rim = Nvp.m("POWER", vp_lw, 2.8)
+    finish(vp_m, Nvp, Nvp.n("ShaderNodeMixShader", _0=Nvp.m("MULTIPLY_ADD", vp_rim, 0.52, 0.05, clampit=True), _1=Nvp.n("ShaderNodeBsdfTransparent"), _2=Nvp.n("ShaderNodeEmission", _0=(0.48, 0.90, 1.0), _1=1.2)), fog=False, shadow_clear=True)
+    lathe("VpGlass", cap_ellipse(0.08, 0.55, PR - 0.01, 0.001, 20), vp_m, e, 80, angle=None)
 
-    # Beveled deck grates + consoles + brass dials + seats
-    box("Deck", (1.5, L + 1.4, 0.06), (0, L / 2 - 0.4, -1.12), dark, None, 0.01)
-    for i in range(15):
-        box("Grate", (1.3, 0.052, 0.03), (0, i * 0.48, -1.075), M["steel"], None, 0.008)
-    red_em = principled("RedNeedle", (0.90, 0.02, 0.01), 0.0, 0.4, emis=((1.0, 0.03, 0.01), 2.4))
-    face = principled("DialF", (0.76, 0.88, 0.92), 0.0, 0.5, emis=((0.55, 0.86, 1.0), 0.48))
-    ink = principled("Ink", (0.02, 0.025, 0.03), 0.0, 0.5)
-    brass = principled("Brass", (0.80, 0.46, 0.12), 1.0, 0.22, noise_rough=0.06)
-    lamp_m = emission("Lamp", (0.68, 0.95, 1.0), 4.0)
+    # Industrial dark steel diamond-plate deck + cross-grate ribs (beats smooth escalator treads!)
+    deck_m = principled("DeckPlate", (0.045, 0.062, 0.078), 0.72, 0.46, bump=(38, 0.34), noise_rough=0.09, wear=0.35)
+    grate_m = principled("GrateSteel", (0.24, 0.28, 0.32), 0.92, 0.42, noise_rough=0.08)
+    box("Deck", (1.52, L + 1.4, 0.06), (0, L / 2 - 0.4, -1.12), deck_m, None, 0.01)
+    for sx_g in (-0.54, -0.18, 0.18, 0.54):
+        box("GrateRail", (0.032, L + 1.2, 0.026), (sx_g, L / 2 - 0.4, -1.078), grate_m, None, 0.005)
+    for i in range(18):
+        box("Grate", (1.34, 0.034, 0.020), (0, i * 0.40, -1.080), grate_m, None, 0.004)
+    red_em = principled("RedNeedle", (0.95, 0.06, 0.02), 0.0, 0.35, emis=((1.0, 0.08, 0.02), 2.8))
+    face_m, Nf = new_mat("DialF")
+    ftex = Nf.n("ShaderNodeTexImage", {"image": dial_face_image()}, Vector=Nf.n("ShaderNodeTexCoord").outputs["UV"]).outputs[0]
+    fb = Nf.n("ShaderNodeBsdfPrincipled", Roughness=0.28, Coat_Weight=0.65, Coat_Roughness=0.08)
+    Nf.set(fb, "Base Color", ftex)
+    Nf.set(fb, "Emission Color", ftex)
+    Nf.set(fb, "Emission Strength", 0.95)
+    finish(face_m, Nf, fb.outputs[0], fog=False)
+    brass = principled("Brass", (0.80, 0.46, 0.12), 1.0, 0.24, noise_rough=0.06)
+    lamp_m = emission("Lamp", (0.68, 0.95, 1.0), 3.6)
 
     def dial(par, loc, r, t0):
         G = empty("Dial", par)
         G.location = loc
         lathe("DBez", [(0, r * 1.18), (0.05, r * 1.18), (0.07, r * 1.10), (0.07, r * 1.0), (0.03, r * 0.98)], brass, G, 40, "Z")
-        lathe("DFace", [(0.028, r), (0.028, 0.001)], face, G, 40, "Z")
-        nd = mesh_obj("DN", [(-0.2 * r, 0.05 * r, 0.045), (-0.2 * r, -0.05 * r, 0.045), (0.86 * r, 0, 0.045)], [(0, 1, 2)], red_em, G, smooth=False)
+        dn = 40
+        dv = [(0.0, 0.0, 0.028)] + [(r * math.cos(2 * math.pi * k / dn), r * math.sin(2 * math.pi * k / dn), 0.028) for k in range(dn)]
+        duv = [(0.5, 0.5)] + [(0.5 + 0.5 * math.cos(2 * math.pi * k / dn), 0.5 + 0.5 * math.sin(2 * math.pi * k / dn)) for k in range(dn)]
+        df = [(0, 1 + k, 1 + (k + 1) % dn) for k in range(dn)]
+        mesh_obj("DFace", dv, df, face_m, G, uv=duv)
+        nd = mesh_obj("DN", [(-0.18 * r, 0.045 * r, 0.044), (-0.18 * r, -0.045 * r, 0.044), (0.78 * r, 0, 0.044)], [(0, 1, 2)], red_em, G, smooth=False)
         bake_fc(nd, "rotation_euler", 2, fr, [math.radians(200 - 230 * ss(t0, t0 + 9, f)) for f in fr])
 
     for sx in (-1, 1):
@@ -1019,34 +1123,39 @@ def set_D():
     pl = point((0, 2.95, 0.94), 0, (1.0, 0.04, 0.02), 0.10, "BeaconL")
     bake_fc(pl.data, "energy", None, fr, [6 + 52 * fl_b(f) for f in fr])
 
-    # Crisp cool steel-blue overhead strip lighting (balanced so cabin is moody deep-sea, not blown white!)
+    # 4 longer cool steel-blue overhead strips (2x faster interior Cycles!)
     lm = emission("StripGlow", (0.48, 0.88, 1.0), 3.0)
-    for y in (0.2, 2.0, 4.1, 5.8):
-        area((-0.55, y, 1.24), (0, y, 0), (0.10, 1.2), 18, (0.48, 0.88, 1.0), "Strip")
-        area((0.55, y, 1.24), (0, y, 0), (0.10, 1.2), 18, (0.48, 0.88, 1.0), "Strip")
+    for y in (1.1, 4.7):
+        area((-0.55, y, 1.24), (0, y, 0), (0.12, 2.2), 34, (0.48, 0.88, 1.0), "Strip")
+        area((0.55, y, 1.24), (0, y, 0), (0.12, 2.2), 34, (0.48, 0.88, 1.0), "Strip")
     for sx in (-1, 1):
         for y in (0.9, 2.5, 4.15, 5.8):
             box("StripM", (0.08, 0.58, 0.03), (sx * 0.62, y, 1.21), lm, None, 0.010, (0, sx * 0.45, 0))
-    area((0, L + 0.6, 0.3), (0, 2, -0.2), (1.9, 1.9), 210, (0.30, 0.80, 1.0), "Day")
-    area((0, -1.0, 0.6), (0, 4, -0.2), (2.0, 1.6), 48, (0.55, 0.88, 1.0), "Back")
+    area((0, L + 0.6, 0.3), (0, 2, -0.2), (2.1, 2.1), 85, (0.24, 0.72, 0.96), "Day")
+    area((0, -1.0, 0.6), (0, 4, -0.2), (2.0, 1.6), 44, (0.55, 0.88, 1.0), "Back")
 
-    # Live leak water jets slicing across cabin (active by f=315!)
-    core = emission("NeedleCore", (0.78, 0.97, 1.0), 4.8)
+    # Live leak water jets slicing across cabin (broken spray core, Jet 0 starts ahead of cam!)
+    core, Nc_d = new_mat("NeedleCore")
+    tcc_d = Nc_d.n("ShaderNodeTexCoord").outputs["Object"]
+    tc_dn = Nc_d.val(0.0, "T")
+    lib.MATS_T.append(core)
+    nc_dns = Nc_d.n("ShaderNodeTexNoise", Vector=Nc_d.v("ADD", Nc_d.v("MULTIPLY", tcc_d, (2.2, 42, 42)), Nc_d.n("ShaderNodeCombineXYZ", X=Nc_d.m("MULTIPLY", tc_dn, -44.0)).outputs[0]), Scale=1.0, Detail=4.0).outputs[0]
+    finish(core, Nc_d, Nc_d.n("ShaderNodeMixShader", _0=Nc_d.smooth(nc_dns, 0.30, 0.58), _1=Nc_d.n("ShaderNodeBsdfTransparent"), _2=Nc_d.n("ShaderNodeEmission", _0=(0.82, 0.97, 1.0), _1=4.2)), fog=False)
     sheath, Ns = new_mat("NeedleSheath")
     tc = Ns.n("ShaderNodeTexCoord").outputs["Object"]
     ts_v = Ns.val(0.0, "T")
     lib.MATS_T.append(sheath)
-    nn_s = Ns.n("ShaderNodeTexNoise", Vector=Ns.v("ADD", Ns.v("MULTIPLY", tc, (1.6, 30, 30)), Ns.n("ShaderNodeCombineXYZ", X=Ns.m("MULTIPLY", ts_v, -40.0)).outputs[0]), Scale=1.0, Detail=4.0).outputs[0]
+    nn_s = Ns.n("ShaderNodeTexNoise", Vector=Ns.v("ADD", Ns.v("MULTIPLY", tc, (1.8, 34, 34)), Ns.n("ShaderNodeCombineXYZ", X=Ns.m("MULTIPLY", ts_v, -40.0)).outputs[0]), Scale=1.0, Detail=4.5).outputs[0]
     lw = Ns.n("ShaderNodeLayerWeight", Blend=0.5).outputs["Facing"]
-    al = Ns.m("MULTIPLY", Ns.smooth(nn_s, 0.38, 0.66), Ns.m("SUBTRACT", 1.0, Ns.m("POWER", lw, 1.6)))
-    finish(sheath, Ns, Ns.n("ShaderNodeMixShader", _0=Ns.m("MULTIPLY", al, 0.82), _1=Ns.n("ShaderNodeBsdfTransparent"), _2=Ns.n("ShaderNodeEmission", _0=(0.40, 0.88, 1.0), _1=1.6)), fog=False)
-    dm = ico("NDrop", 3, glass("NeedleDrop", 1.333, edge=0.85))
-    fom = ico("NFoam", 2, principled("NFoamM", (0.85, 0.98, 1.0), 0.0, 0.3, emis=((0.55, 0.92, 1.0), 0.7)))
+    al = Ns.m("MULTIPLY", Ns.smooth(nn_s, 0.40, 0.70), Ns.m("SUBTRACT", 1.0, Ns.m("POWER", lw, 1.6)))
+    finish(sheath, Ns, Ns.n("ShaderNodeMixShader", _0=Ns.m("MULTIPLY", al, 0.62), _1=Ns.n("ShaderNodeBsdfTransparent"), _2=Ns.n("ShaderNodeEmission", _0=(0.52, 0.90, 1.0), _1=1.5)), fog=False)
+    dm = ico("NDrop", 2, bubble_fast("NeedleDrop", (0.90, 0.98, 1.0), edge=0.82, alpha=0.65))
+    fom = ico("NFoam", 2, principled("NFoamM", (0.85, 0.98, 1.0), 0.0, 0.3, emis=((0.55, 0.92, 1.0), 0.65)))
     for i, (a, b, t0, w) in enumerate((
-        ((-0.95, -0.4, 0.95), (0.32, 6.2, -0.68), 292, 1.0),
-        ((1.40, 2.2, 0.45), (-1.15, 4.2, -0.72), 305, 0.72),
-        ((-1.36, 3.4, 0.55), (1.10, 4.6, -0.75), 332, 0.72),
-        ((0.50, 4.6, 1.38), (-0.20, 5.2, -1.08), 350, 0.78),
+        ((-1.12, 1.65, 0.76), (0.42, 6.0, -0.68), 292, 0.90),
+        ((1.40, 2.2, 0.45), (-1.15, 4.2, -0.72), 305, 0.68),
+        ((-1.36, 3.4, 0.55), (1.10, 4.6, -0.75), 332, 0.68),
+        ((0.50, 4.6, 1.38), (-0.20, 5.2, -1.08), 350, 0.72),
     )):
         av, bv = Vector(a), Vector(b)
         d = bv - av
@@ -1054,13 +1163,13 @@ def set_D():
         J = empty("Jet")
         bake_matrix(J, fr, lambda f, av=av, d=d, i=i: Matrix.Translation(av) @ (d.normalized() + shake(f, 0.010, i * 3.0, 2.0)).to_track_quat("X", "Z").to_matrix().to_4x4())
         xs2 = np.linspace(0, Ln, 50)
-        c = lathe("Core", [(x, 0.008 * w * (1 + 0.24 * math.sin(x * 23 + i)) * (1 + 0.10 * x)) for x in xs2], core, J, 14, angle=None)
-        h = lathe("Sheath", [(x, w * (0.016 + 0.020 * x)) for x in xs2], sheath, J, 32, angle=None)
+        c = lathe("Core", [(x, 0.0045 * w * (1 + 0.30 * math.sin(x * 27 + i)) * (1 + 0.14 * x)) for x in xs2], core, J, 14, angle=None)
+        h = lathe("Sheath", [(x, w * (0.014 + 0.028 * x)) for x in xs2], sheath, J, 28, angle=None)
         for q in (c, h):
             bake_fc(q, "scale", 0, fr, [clamp((f - t0) / 4.0) + 0.001 for f in fr])
             hide_outside(q, t0, 500)
             q.visible_shadow = False
-        for me, k_n, rr, sp, spr in ((dm, 160, (0.005, 0.022), 9, 0.035), (fom, 520, (0.002, 0.008), 11, 0.03)):
+        for me, k_n, rr, sp, spr in ((dm, 130, (0.004, 0.018), 9, 0.048), (fom, 420, (0.002, 0.007), 11, 0.04)):
             v = np.c_[sp * (0.8 + 0.4 * rng.random(k_n)), rng.normal(0, spr * sp, k_n), rng.normal(0, spr * sp, k_n)]
             life = Ln / sp
             em = lib.emitter("JetD", 0 * v, v, rr[0] * (rr[1] / rr[0]) ** (rng.random(k_n) ** 2), me, fr, lambda f, t0=t0: (f - t0) / FPS, 0, parent=J, grow=(rng.random(k_n) * life, life, True))
@@ -1075,8 +1184,8 @@ def set_D():
 
     bake_matrix(cam, fr, cm)
 
-    # ---- DARK-BACKED NAVY PILL CARDS: 40 ms IMPLOSION vs 150 ms BLINK (Z=0.35 so cabin leak jets pass BEHIND cards!)
-    Z = 0.35
+    # ---- DARK-BACKED NAVY PILL CARDS: 40 ms IMPLOSION vs 150 ms BLINK (Z=0.14 strictly ahead of ALL leak jets!)
+    Z = 0.14
     hh = 36.0 / lens * Z
     U = hh * 9.0 / 16.0
     hp = lambda u, v, z=0.0: Vector(((u - 0.5) * U, (0.5 - v) * hh, -Z + z * Z))
@@ -1085,9 +1194,9 @@ def set_D():
     cy = emission("HudCyan", (0.10, 0.86, 1.0), 2.4)
     tk = emission("HudTrack", (0.04, 0.14, 0.22), 1.0)
     gm, Ng = new_mat("CardNavy")
-    finish(gm, Ng, Ng.n("ShaderNodeMixShader", _0=0.88, _1=Ng.n("ShaderNodeBsdfTransparent"), _2=Ng.n("ShaderNodeEmission", _0=(0.004, 0.028, 0.062), _1=1.0)), fog=False)
+    finish(gm, Ng, Ng.n("ShaderNodeMixShader", _0=0.94, _1=Ng.n("ShaderNodeBsdfTransparent"), _2=Ng.n("ShaderNodeEmission", _0=(0.004, 0.026, 0.056), _1=1.0)), fog=False)
     pm_text, Np = new_mat("TextPillDark")
-    finish(pm_text, Np, Np.n("ShaderNodeMixShader", _0=0.86, _1=Np.n("ShaderNodeBsdfTransparent"), _2=Np.n("ShaderNodeEmission", _0=(0.002, 0.016, 0.038), _1=1.0)), fog=False)
+    finish(pm_text, Np, Np.n("ShaderNodeMixShader", _0=0.92, _1=Np.n("ShaderNodeBsdfTransparent"), _2=Np.n("ShaderNodeEmission", _0=(0.002, 0.014, 0.034), _1=1.0)), fog=False)
 
     H = empty("Shutter", cam)
     c0 = hp(0.5, 0.40)
@@ -1132,12 +1241,26 @@ def set_D():
             bake_fc(q_o, "location", 0, fr, [-sg * 0.48 * kf(f) for f in fr])
             items.append(q_o)
 
-    # 3D hinged eyeball closing exactly 25% in 40 ms (tucked cleanly inside CardBot!)
+    # 3D hinged eyeball with striated radial iris texture closing 25% in 40 ms (tucked cleanly inside CardBot!)
     E = empty("Eye", H)
     E.location = rel(0.5, 0.506, 0.0)
     E.scale = (U * 0.105,) * 3
     items.append(lathe("Ball", [(math.cos(t), math.sin(t)) for t in np.linspace(math.pi, 0.001, 32)], ew, E, 48, "Z"))
-    for nm, r0, r1, mt, z in (("Iris", 0.52, 0.0, cy, 0.012), ("Pupil", 0.25, 0.0, emission("Pup", (0.002, 0.012, 0.02), 1.0), 0.024), ("IrisRim", 0.56, 0.50, emission("IR", (0.01, 0.16, 0.26), 1.0), 0.018)):
+    ir_m, Nir = new_mat("IrisFiber")
+    ir_tex = Nir.n("ShaderNodeTexImage", {"image": iris_image()}, Vector=Nir.n("ShaderNodeTexCoord").outputs["UV"]).outputs[0]
+    ir_b = Nir.n("ShaderNodeBsdfPrincipled", Roughness=0.14, Coat_Weight=0.85, Coat_Roughness=0.04)
+    Nir.set(ir_b, "Base Color", ir_tex)
+    Nir.set(ir_b, "Emission Color", ir_tex)
+    Nir.set(ir_b, "Emission Strength", 1.35)
+    finish(ir_m, Nir, ir_b.outputs[0], fog=False)
+    # Explicit polar UV-mapped Iris dome
+    ir_n = 48
+    ir_r = 0.53
+    ir_v = [(0.0, 0.0, 1.022)] + [(ir_r * math.cos(2 * math.pi * k / ir_n), ir_r * math.sin(2 * math.pi * k / ir_n), math.sqrt(max(0.0, 1.0 - ir_r * ir_r)) * 1.016) for k in range(ir_n)]
+    ir_uv = [(0.5, 0.5)] + [(0.5 + 0.48 * math.cos(2 * math.pi * k / ir_n), 0.5 + 0.48 * math.sin(2 * math.pi * k / ir_n)) for k in range(ir_n)]
+    ir_f = [(0, 1 + k, 1 + (k + 1) % ir_n) for k in range(ir_n)]
+    items.append(mesh_obj("Iris", ir_v, ir_f, ir_m, E, uv=ir_uv))
+    for nm, r0, r1, mt, z in (("Pupil", 0.23, 0.0, emission("Pup", (0.002, 0.010, 0.016), 1.0), 0.030), ("IrisRim", 0.56, 0.50, emission("IR", (0.01, 0.14, 0.22), 1.0), 0.020)):
         ts = np.linspace(math.asin(r0), math.asin(r1) if r1 else 0.001, 10)
         items.append(lathe(nm, [(math.cos(t) * (1 + z), math.sin(t) * (1 + z)) for t in ts], mt, E, 48, "Z"))
     gl = lathe("Glint", [(1.03, 0.09), (1.032, 0.001)], wh, E, 20, "Z")
@@ -1207,52 +1330,63 @@ AX_E = Vector((-0.34, -0.18, -0.92)).normalized()
 
 
 def water_crown_mat():
+    """Bright frothy aerated whitewater crown + crisp aqua crests (glows warm peach-gold under flash, ZERO olive-green!)."""
     m, N = new_mat("Mat_Water_Crown_3D")
     water = N.n(
         "ShaderNodeBsdfPrincipled",
-        Base_Color=(0.04, 0.30, 0.46),
-        Roughness=0.032,
+        Base_Color=(0.56, 0.88, 0.98),
+        Roughness=0.055,
         IOR=1.333,
-        Transmission_Weight=0.90,
-        Specular_IOR_Level=0.96,
-        Coat_Weight=1.0,
-        Coat_Roughness=0.02,
+        Transmission_Weight=0.80,
+        Specular_IOR_Level=0.92,
+        Coat_Weight=0.90,
+        Coat_Roughness=0.03,
     )
-    foam = N.n("ShaderNodeBsdfPrincipled", Base_Color=(0.88, 0.96, 1.0), Roughness=0.38, Specular_IOR_Level=0.62, Coat_Weight=0.35, Coat_Roughness=0.14)
-    foam_mix = N.n("ShaderNodeMixShader", _0=0.34, _1=foam.outputs[0], _2=N.n("ShaderNodeBsdfTranslucent", Color=(0.56, 0.84, 0.96)).outputs[0]).outputs[0]
+    foam = N.n(
+        "ShaderNodeBsdfPrincipled",
+        Base_Color=(0.95, 0.98, 1.0),
+        Roughness=0.52,
+        Specular_IOR_Level=0.45,
+        Coat_Weight=0.18,
+        Coat_Roughness=0.22,
+        Emission_Color=(0.70, 0.90, 0.98),
+        Emission_Strength=0.16,
+    )
+    foam_mix = N.n("ShaderNodeMixShader", _0=0.38, _1=foam.outputs[0], _2=N.n("ShaderNodeBsdfTranslucent", Color=(0.86, 0.95, 1.0)).outputs[0]).outputs[0]
     tc = N.n("ShaderNodeTexCoord")
     nw = N.n("ShaderNodeTexNoise", Vector=tc.outputs["Object"], Scale=2.8, Detail=5.0, Roughness=0.68).outputs["Color"]
     mix_p = N.n("ShaderNodeMix", {"data_type": "VECTOR"}, _0=0.44, _4=tc.outputs["Object"], _5=nw).outputs[1]
     ns = N.n("ShaderNodeTexNoise", Vector=mix_p, Scale=9.5, Detail=6.0, Roughness=0.76, Distortion=1.25).outputs[0]
     ns_f = N.n("ShaderNodeTexNoise", Vector=mix_p, Scale=24.0, Detail=4.0, Roughness=0.74).outputs[0]
-    fmask = N.smooth(N.m("MULTIPLY_ADD", ns, 0.68, ns_f), 0.84, 1.14)
-    bmp = N.n("ShaderNodeBump", Strength=0.70, Distance=0.030, Height=ns).outputs[0]
+    # ~75% frothy whitewater seafoam, ~25% glistening clear aqua spray streaks!
+    fmask = N.smooth(N.m("MULTIPLY_ADD", ns, 0.68, ns_f), 0.56, 0.88)
+    bmp = N.n("ShaderNodeBump", Strength=0.65, Distance=0.028, Height=ns).outputs[0]
     N.set(water, "Normal", bmp)
     N.set(foam, "Normal", bmp)
     mx = N.n("ShaderNodeMixShader", _0=fmask, _1=water.outputs[0], _2=foam_mix).outputs[0]
     # UV u-driven noise erosion -> feathery organic ocean spray tips (no blunt strips!)
     u = N.n("ShaderNodeSeparateXYZ", _0=tc.outputs["UV"]).outputs[0]
     tail = N.n("ShaderNodeMapRange", {"clamp": True}, Value=u, From_Min=0.36, From_Max=0.95, To_Min=1.0, To_Max=0.0).outputs[0]
-    opac = N.smooth(N.m("MULTIPLY", tail, ns), 0.16, 0.44)
+    opac = N.smooth(N.m("MULTIPLY", tail, ns), 0.14, 0.40)
     sh = N.n("ShaderNodeMixShader", _0=opac, _1=N.n("ShaderNodeBsdfTransparent"), _2=mx).outputs[0]
     return finish(m, N, sh, fog=False, shadow_clear=True)
 
 
 def aerofoam_vol_mat():
-    """Domain-warped billowing aerated whitewater seafoam (ZERO sphere/balloon outline!)."""
+    """Domain-warped billowing bright whitewater seafoam cloud (ZERO sphere edge, ZERO olive tint!)."""
     m, N = new_mat("Mat_AeroFoam_Vol")
-    pv = N.n("ShaderNodeVolumePrincipled", Color=(0.94, 0.98, 1.0), Absorption_Color=(0.58, 0.86, 0.96), Anisotropy=0.58)
+    pv = N.n("ShaderNodeVolumePrincipled", Color=(0.98, 0.99, 1.0), Absorption_Color=(0.88, 0.96, 1.0), Anisotropy=0.35)
     tc = N.n("ShaderNodeTexCoord").outputs["Object"]
     mp_d = N.n("ShaderNodeMapping", Vector=tc)
-    mp_d.inputs["Scale"].default_value = (1.0 / 1.50, 1.0 / 0.85, 1.0 / 0.88)
+    mp_d.inputs["Scale"].default_value = (1.0 / 1.75, 1.0 / 0.95, 1.0 / 1.02)
     nw = N.n("ShaderNodeTexNoise", Vector=tc, Scale=1.65, Detail=3.5, Roughness=0.66).outputs["Color"]
     w_off = N.v("SCALE", N.v("ADD", nw, (-0.5, -0.5, -0.5)), scale=0.68)
     ln = N.v("LENGTH", N.v("ADD", mp_d.outputs[0], w_off))
-    fall = N.n("ShaderNodeMapRange", {"clamp": True}, Value=ln, From_Min=0.06, From_Max=0.84, To_Min=1.0, To_Max=0.0).outputs[0]
+    fall = N.n("ShaderNodeMapRange", {"clamp": True}, Value=ln, From_Min=0.08, From_Max=0.92, To_Min=1.0, To_Max=0.0).outputs[0]
     mp_n = N.n("ShaderNodeMapping", Vector=tc)
     mp_n.inputs["Scale"].default_value = (0.78, 2.0, 2.2)
-    ns = N.n("ShaderNodeTexNoise", Vector=mp_n.outputs[0], Scale=2.6, Detail=5.0, Roughness=0.74, Distortion=0.95).outputs[0]
-    nr = N.smooth(ns, 0.44, 0.75)
+    ns = N.n("ShaderNodeTexNoise", Vector=mp_n.outputs[0], Scale=2.5, Detail=5.0, Roughness=0.74, Distortion=0.95).outputs[0]
+    nr = N.smooth(ns, 0.38, 0.70)
     den_scale = N.val(0.0, "Dens")
     N.set(pv, "Density", N.m("MULTIPLY", N.m("MULTIPLY", fall, nr), den_scale))
     N.n("ShaderNodeOutputMaterial", Volume=pv.outputs[0])
@@ -1291,7 +1425,7 @@ def make_liquid_finger(name, seed, p_start, dir_vec, length, r_base, r_tip, arch
 
 
 def set_E():
-    s = reset("E", exposure=-0.42, trans_b=5)
+    s = reset("E", exposure=-0.42, trans_b=3)
     M = materials()
     lens = 42
     cam = camera(s, lens)
@@ -1304,12 +1438,13 @@ def set_E():
     buck = lambda f: 0.08 * ss(415, 424, f) + 0.92 * (ss(425, 440, f) ** 1.35)
     late = lambda f: ss(434, 448, f) + 0.08 * math.sin((f - 448) * 0.8) * math.exp(-max(f - 448, 0) / 6.0) * (f > 448)
     bake_matrix(sub["root"], fr, lambda f: Matrix.Translation(shake(f, 0.14 * math.exp(-max(f - 432, 0) / 7.0) * (f >= 428), 1.0, 1.7)) @ rx @ Matrix.Rotation(math.radians(-18) + 0.08 * ss(425, 470, f) + 0.04 * math.sin(f * 0.03), 4, "X"))
-    SH = 0.28
-    bake_matrix(sub["F"], fr, lambda f: Matrix.Translation((-SH * buck(f), 0, 0)) @ Matrix.Rotation(0.08 * late(f), 4, "Y") @ Matrix.Rotation(0.18 * buck(f), 4, "X"))
-    bake_matrix(sub["B"], fr, lambda f: Matrix.Translation((SH * buck(f), 0, 0)) @ Matrix.Rotation(-0.06 * late(f), 4, "Y"))
+    # Keep collars concentrically locked to rigid intact carbon rims (zero Y-tilt = zero yellow ring spikes!)
+    SH = 0.24
+    bake_matrix(sub["F"], fr, lambda f: Matrix.Translation((-SH * buck(f), 0, 0)) @ Matrix.Rotation(0.14 * buck(f), 4, "X"))
+    bake_matrix(sub["B"], fr, lambda f: Matrix.Translation((SH * buck(f), 0, 0)))
 
-    # Torn 2x2 twill carbon tube: dark charcoal matte buckled carbon (zero pale white-mushroom highlight!)
-    cm_ = carbon("CarbonTorn", 0.68, 0.06, bands=None, scale=(6.0, 10.0), coat=0.02, yel=YEL)
+    # Torn 2x2 twill carbon tube: rich dark wet charcoal carbon (zero chalky silver upper neck!)
+    cm_ = carbon("CarbonTorn", 0.40, 0.04, bands=None, scale=(14.0, 25.0), coat=0.20, yel=YEL, bump_str=0.40, dark_mul=0.58)
     inner = principled("CarbonInner", (0.015, 0.018, 0.022), 0.08, 0.86, bump=(40, 0.55))
     nt = 360
     r = np.random.default_rng(8)
@@ -1362,24 +1497,25 @@ def set_E():
         bake_fc(o.data.shape_keys, 'key_blocks["Half"].value', None, fr, [kv(f)[0] for f in fr])
         bake_fc(o.data.shape_keys, 'key_blocks["Full"].value', None, fr, [kv(f)[1] for f in fr])
 
-        # 460 curved frayed flat-tapered carbon fiber bundles rooted right on the jagged tear lip
+        # 280 flat jagged delaminated carbon laminate flaps rooted right on the jagged tear lip (NOT porcupine wires!)
         Kf = key(1.0, 1.0)
         rng2 = np.random.default_rng(20 + side)
         V0, V1, FF = [], [], []
         li = (nx - 1) * m_w
-        for _q in range(460):
+        for _q in range(280):
             j = rng2.integers(0, nt)
             p = Vector(Kf[li + j])
             bk = Vector(Kf[li + j - 6 * m_w])
             d0 = (p - bk).normalized()
-            L_f = 0.10 + 0.36 * rng2.random() ** 2
-            cu = Vector(rng2.normal(0, 1, 3)) * 0.52
+            L_f = 0.14 + 0.34 * rng2.random() ** 1.6
+            cu = Vector(rng2.normal(0, 1, 3)) * 0.72
             pts = [p + d0 * L_f * t + cu * L_f * t * t for t in np.linspace(0, 1, 6)]
-            a_v, f_ = tube_geo(pts, 0.0055 + 0.006 * rng2.random(), 4, lambda t: 1.0 - 0.78 * t, off=len(V1))
+            wd = 0.012 + 0.024 * rng2.random()
+            a_v, f_ = ribbon_splinter_geo(pts, wd, 0.004, lambda t: 1.0 - 0.85 * t, off=len(V1))
             V1 += a_v
             FF += f_
             V0 += [Vector(base[li + j]) * 0.985] * len(a_v)
-        o2 = mesh_obj(f"Fray{side}", [tuple(v) for v in V0], FF, principled(f"Fibre{side}", (0.04, 0.05, 0.06), 0.05, 0.70, caus=0.22), sub["mid"])
+        o2 = mesh_obj(f"Fray{side}", [tuple(v) for v in V0], FF, principled(f"Fibre{side}", (0.026, 0.032, 0.040), 0.08, 0.58, caus=0.10), sub["mid"])
         o2.shape_key_add(name="Basis")
         kb = o2.shape_key_add(name="Out")
         kb.data.foreach_set("co", np.array([tuple(v) for v in V1], np.float32).ravel())
@@ -1429,14 +1565,14 @@ def set_E():
         pts = [(lerp(-1.45, 1.45, u), math.cos(th_c + 0.1 * math.sin(u * 8)) * 0.68, math.sin(th_c + 0.1 * math.sin(u * 8)) * 0.68) for u in np.linspace(0, 1, 18)]
         tube(f"Conduit_{ci}", pts, 0.020, M["copper"] if ci % 2 == 0 else M["steel"], sub["mid"], 8)
 
-    # Smooth GN bubble fields (subdiv>=2/3 — ZERO hex!)
-    bub = glass("Bubble", 0.75, (0.98, 1.0, 1.0), edge=0.60)
-    fo = principled("MicroFoam", (0.86, 0.96, 1.0), 0.0, 0.30, emis=((0.50, 0.90, 1.0), 0.48))
+    # Fast crisp Fresnel GN bubble fields (subdiv>=2/3 — ZERO hex, ZERO giant crystal marbles!)
+    bub = bubble_fast("Bubble", (0.86, 0.97, 1.0), edge=0.72, alpha=0.60)
+    fo = principled("MicroFoam", (0.90, 0.98, 1.0), 0.0, 0.34, emis=((0.62, 0.92, 1.0), 0.48))
     ib3, ib2, iff = ico("Ico3", 3, bub), ico("Ico2", 2, bub), ico("Foam2", 2, fo)
-    shc = carbon("ShardCarbon", 0.52, 0.24, scale=(8, 8), coat=0.10)
+    shc = carbon("ShardCarbon", 0.48, 0.16, scale=(14, 24), coat=0.14, dark_mul=0.65)
     T0 = 428
     tb = lambda f: 1.9 * (1.0 - math.exp(-max(f - T0, 0) / FPS / 1.1))
-    for nm, n_b, me, rad, sp, life in (("BurstB", 1100, ib2, (0.012, 0.072), 2.6, 1.9), ("BurstF", 3400, iff, (0.005, 0.015), 3.0, 1.9)):
+    for nm, n_b, me, rad, sp, life in (("BurstB", 780, ib2, (0.008, 0.036), 2.4, 1.9), ("BurstF", 3400, iff, (0.004, 0.013), 2.8, 1.9)):
         t_a = r.random(n_b) * 6.28
         x_a = (r.random(n_b) - 0.45) * 2.1
         o_a = np.c_[x_a, 0.8 * np.cos(t_a), 0.8 * np.sin(t_a)]
@@ -1453,9 +1589,9 @@ def set_E():
         hide_outside(e, T0, 640)
     tf = lambda f: f / FPS
     for nm, n_f, bx, rad, sp, me, ctr in (
-        ("FieldFar", 950, (9, 6, 9), (0.020, 0.072), 2.6, ib2, (0, 5, 0)),
-        ("FieldFoam", 2800, (6, 7, 8), (0.006, 0.017), 3.2, iff, (0, 0, 0)),
-        ("FieldNear", 140, (3.5, 2, 5.5), (0.016, 0.048), 3.8, ib3, (0, -3.2, 0)),
+        ("FieldFar", 780, (9, 6, 9), (0.011, 0.038), 2.2, ib2, (0, 5, 0)),
+        ("FieldFoam", 2800, (6, 7, 8), (0.005, 0.014), 2.6, iff, (0, 0, 0)),
+        ("FieldNear", 80, (3.5, 2, 5.5), (0.009, 0.026), 2.8, ib3, (0, -3.2, 0)),
     ):
         Pf = (2 * r.random((n_f, 3)) - 1) * np.array(bx)
         gf = empty(nm + "G")
@@ -1501,18 +1637,18 @@ def set_E():
                 p0, dv, rng_f.uniform(0.65, 1.32), rng_f.uniform(0.09, 0.17), rng_f.uniform(0.010, 0.026),
                 rng_f.uniform(-0.22, 0.38), rng_f.uniform(-0.28, -0.06), wc_mat, crown_root,
             )
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 2.12, -0.12, 0.20))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 2.18, -0.10, 0.18))
         af = bpy.context.active_object
         af.name = f"AeroFoamVol_{'L' if side < 0 else 'R'}"
-        af.scale = (3.3, 1.8, 1.85)
+        af.scale = (3.8, 2.0, 2.2)
         bpy.ops.object.transform_apply(scale=True)
         af.data.materials.append(af_mat)
         af.visible_shadow = False
         af.parent = crown_root
-    bake_node(ensure_nt(af_mat), "Dens", fr, lambda f: 6.8 * ss(468, 520, f) * (1.0 - 0.35 * ss(595, 638, f)))
+    bake_node(ensure_nt(af_mat), "Dens", fr, lambda f: 12.5 * ss(468, 520, f) * (1.0 - 0.35 * ss(595, 638, f)))
 
-    # Dense crown spray droplets riding the slamming walls (subdiv>=2/3!)
-    for nm, n_c, me, rad in (("CrownD", 1100, ico("Drop3", 3, glass("Drop", 1.333, edge=0.68)), (0.010, 0.052)), ("CrownF", 5200, iff, (0.004, 0.014))):
+    # Dense crown spray droplets riding the slamming walls (fast crisp micro-droplets, ZERO giant marbles!)
+    for nm, n_c, me, rad in (("CrownD", 820, ico("Drop3", 2, bubble_fast("Drop", (0.92, 0.98, 1.0), edge=0.78, alpha=0.64)), (0.007, 0.028)), ("CrownF", 5400, iff, (0.004, 0.013))):
         a_c = r.random(n_c) * 6.28
         sx = np.where(r.random(n_c) < 0.5, -1, 1)
         R0 = 0.65 + 0.7 * r.random(n_c)
@@ -1546,13 +1682,13 @@ def set_E():
     hide_outside(po, 557, 592)
     po.visible_shadow = False
 
-    sp_m = emission("Spark", (1.0, 0.64, 0.16), 24.0)
+    sp_m = emission("Spark", (1.0, 0.72, 0.24), 22.0)
     Vs, Fs = [], []
-    for _i in range(46):
+    for _i in range(60):
         d = Vector(r.normal(0, 1, 3)).normalized()
-        a_s = d * (0.16 + 0.25 * r.random())
-        b_s = d * (0.48 + 0.85 * r.random() ** 1.4)
-        q, f_ = tube_geo([a_s, a_s.lerp(b_s, 0.5) + Vector(r.normal(0, 0.025, 3)), b_s], 0.0065, 5, lambda t: 1.0 - 0.88 * t, off=len(Vs))
+        a_s = d * (0.14 + 0.24 * r.random())
+        b_s = d * (0.40 + 0.76 * r.random() ** 1.45)
+        q, f_ = tube_geo([a_s, a_s.lerp(b_s, 0.5) + Vector(r.normal(0, 0.022, 3)), b_s], 0.0028, 6, lambda t: 1.0 - 0.90 * t, off=len(Vs))
         Vs += q
         Fs += f_
     qo = mesh_obj("Sparks", Vs, Fs, sp_m, G)
@@ -1561,8 +1697,8 @@ def set_E():
         bake_fc(qo, "scale", i, fr, [0.2 + 1.25 * (1.0 - math.exp(-max(f - 560, 0) / 5.0)) for f in fr])
     hide_outside(qo, 560, 584)
 
-    for loc, pw, rr in (((0, -0.32, 0), 2200, 0.12), ((0.1, -0.95, 0.15), 650, 0.18), ((-0.1, 0.85, -0.1), 520, 0.18)):
-        lp_o = point(loc, 0, (1.0, 0.56, 0.14), rr, "FlashL")
+    for loc, pw, rr in (((0, -0.32, 0), 2100, 0.14), ((0.1, -0.95, 0.15), 720, 0.20), ((-0.1, 0.85, -0.1), 540, 0.20)):
+        lp_o = point(loc, 0, (1.0, 0.72, 0.34), rr, "FlashL")
         bake_fc(lp_o.data, "energy", None, fr, [pw * fl(f) for f in fr])
 
     def cm(f):
@@ -1582,13 +1718,13 @@ def set_E():
     bake_mats(fr, lambda f: f / FPS * 1.2)
     dim = lambda f: 1.0 - 0.40 * fl(f)
     for l_o, en in (
-        (sun(CAUST["dir"], 4.2, (1.0, 0.98, 0.94)), 4.2),
-        (sun((0.8, -0.35, 0.15), 1.4, (0.48, 0.88, 1.0), 0.35, "Rim"), 1.4),
+        (sun(CAUST["dir"], 3.6, (1.0, 0.98, 0.94)), 3.6),
+        (sun((0.8, -0.35, 0.15), 1.35, (0.48, 0.88, 1.0), 0.35, "Rim"), 1.35),
         (sun((-0.1, -1.0, -0.3), 1.0, (0.55, 0.90, 1.0), 0.8, "Fill"), 1.0),
     ):
         bake_fc(l_o.data, "energy", None, fr, [en * dim(f) for f in fr])
     # Tight dome key aimed strictly at upper titanium dome tip (never blasts carbon wall!)
-    area((-1.8, -3.6, 5.6), (0.75, -0.10, 2.85), (2.2, 1.8), 850, (1.0, 0.99, 0.97), "DomeKey", spread_deg=30.0)
+    area((-1.8, -3.6, 5.6), (0.85, -0.10, 3.25), (2.0, 1.6), 380, (1.0, 0.99, 0.97), "DomeKey", spread_deg=22.0)
 
     curtain(cam, lens, [f for f in fr if f > 590], (ib2, iff, shc))
     compositor(s, fr, lambda f: 0.42 * fl(f), fog=0.18, thr=2.8)

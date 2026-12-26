@@ -108,7 +108,7 @@ jobs:
           GATE="${{ github.event.inputs.gate || 'rough' }}"
           OVR="${{ github.event.inputs.samples || '' }}"
           if [ "$GATE" = "proof" ]; then
-            RX=1080; RY=1920; SPP="${OVR:-34}"; THR="0.030"; MB=""
+            RX=1080; RY=1920; SPP="${OVR:-34}"; THR="0.042"; MB=""
           else
             RX=270; RY=480; SPP="${OVR:-12}"; THR="0.050"; MB="--no-mblur"
           fi
