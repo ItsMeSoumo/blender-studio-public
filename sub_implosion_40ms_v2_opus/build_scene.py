@@ -114,8 +114,8 @@ def reset(k, exposure=-0.38, trans_b=4, clamp_ind=6.0):
     c.transmission_bounces = trans_b
     c.transparent_max_bounces = 6
     c.volume_bounces = 0
-    c.volume_step_rate = 4.5
-    c.volume_max_steps = 12
+    c.volume_step_rate = 5.0
+    c.volume_max_steps = 10
     c.caustics_reflective = False
     c.caustics_refractive = False
     c.sample_clamp_direct = 16.0
@@ -371,18 +371,18 @@ def curtain(cam, lens, frames, mats):
         hide_outside(o, 599, 716)
         return o
 
-    layer("CurtFar", 1400, 2.2, 6.2, (0.007, 0.032), 0.55, 599, 716, bub, conc=2.2)
-    layer("CurtMid", 420, 1.0, 2.4, (0.008, 0.038), 0.72, 600, 716, bub, conc=2.6)
-    layer("CurtNear", 55, 0.58, 1.1, (0.009, 0.026), 0.95, 603, 712, bub, conc=2.4)
-    layer("CurtFoam", 4800, 1.1, 5.2, (0.004, 0.015), 0.62, 599, 716, foam, conc=3.0)
+    layer("CurtFar", 1200, 2.2, 6.2, (0.005, 0.024), 0.52, 599, 716, bub, conc=2.2)
+    layer("CurtMid", 320, 1.0, 2.4, (0.006, 0.028), 0.68, 600, 716, bub, conc=2.6)
+    layer("CurtNear", 35, 0.58, 1.1, (0.006, 0.018), 0.90, 603, 712, bub, conc=2.4)
+    layer("CurtFoam", 3200, 1.1, 5.2, (0.0020, 0.0055), 0.58, 599, 716, foam, conc=3.0)
     m, N = new_mat("CurtainHaze")
     a = N.val(0.0, "A")
     tc = N.n("ShaderNodeTexCoord").outputs["Object"]
     t = N.val(0.0, "Th")
     p = N.v("SUBTRACT", tc, N.n("ShaderNodeCombineXYZ", Y=N.m("MULTIPLY", t, 6.5)).outputs[0])
-    n1 = N.n("ShaderNodeTexNoise", Vector=N.v("MULTIPLY", p, (1.0, 0.65, 1.0)), Scale=1.05, Detail=5.5, Roughness=0.64).outputs[0]
-    col = N.ramp(n1, [(0.28, (0.06, 0.34, 0.48)), (0.48, (0.34, 0.72, 0.86)), (0.68, (0.86, 0.96, 1.0))])
-    al = N.m("ADD", N.m("MULTIPLY", a, 2.0), N.m("SUBTRACT", N.m("MULTIPLY", n1, 1.5), 1.32), clampit=True)
+    n1 = N.n("ShaderNodeTexNoise", Vector=N.v("MULTIPLY", p, (1.0, 0.65, 1.0)), Scale=1.15, Detail=6.0, Roughness=0.66).outputs[0]
+    col = N.ramp(n1, [(0.26, (0.05, 0.34, 0.50)), (0.48, (0.38, 0.76, 0.88)), (0.68, (0.90, 0.97, 1.0))])
+    al = N.m("ADD", N.m("MULTIPLY", a, 2.0), N.m("SUBTRACT", N.m("MULTIPLY", n1, 1.5), 1.24), clampit=True)
     al = N.m("MULTIPLY", al, N.smooth(a, 0.0, 0.06))
     finish(m, N, N.n("ShaderNodeMixShader", _0=al, _1=N.n("ShaderNodeBsdfTransparent"), _2=N.n("ShaderNodeEmission", _0=col)), fog=False)
     z = 6.6
@@ -634,7 +634,8 @@ def ribbon_splinter_geo(P, width, thick, taper=None, off=0):
 
 
 def set_C():
-    s = reset("C", exposure=-0.38, trans_b=2)
+    s = reset("C", exposure=-0.38, trans_b=1)
+    s.cycles.max_bounces = 4
     M = materials()
     lens = 85
     cam = camera(s, lens)
@@ -737,6 +738,8 @@ def set_C():
         at = o.data.attributes.new("dist", "FLOAT", "POINT")
         at.data.foreach_set("value", np.array(D, np.float32))
         o.visible_shadow = False
+        o.visible_diffuse = False
+        o.visible_glossy = False
         return o
 
     grow = lambda f: 1.05 * ss(206, 224, f) + 0.55 * ss(224, 236, f) + 0.65 * ss(238, 252, f)
@@ -811,19 +814,13 @@ def set_C():
     hole_m = principled("HoleBore", (0.10, 0.12, 0.14), 0.85, 0.38, bump=(65, 0.35))
     lathe("Hole", [(0.002, 0.110), (-0.018, 0.094), (-0.028, 0.076), (-0.18, 0.076), (-0.20, 0.001)], hole_m, None, 48).matrix_local = Matrix.Translation(p0) @ nrm.to_track_quat("X", "Z").to_matrix().to_4x4()
 
-    # 5 turbulent pressurized water spray needles erupting (broken organic core, NOT solid rods!)
-    core, Nc = new_mat("NeedleCore")
-    tcc = Nc.n("ShaderNodeTexCoord").outputs["Object"]
-    tc_n = Nc.val(0.0, "T")
-    lib.MATS_T.append(core)
-    nc_ns = Nc.n("ShaderNodeTexNoise", Vector=Nc.v("ADD", Nc.v("MULTIPLY", tcc, (2.2, 42, 42)), Nc.n("ShaderNodeCombineXYZ", X=Nc.m("MULTIPLY", tc_n, -46.0)).outputs[0]), Scale=1.0, Detail=4.0).outputs[0]
-    nc_al = Nc.smooth(nc_ns, 0.28, 0.56)
-    finish(core, Nc, Nc.n("ShaderNodeMixShader", _0=nc_al, _1=Nc.n("ShaderNodeBsdfTransparent"), _2=Nc.n("ShaderNodeEmission", _0=(0.86, 0.98, 1.0), _1=4.8)), fog=False)
+    # 5 fast pressurized water spray needles (solid bright core + noisy mist sheath -> 4x faster CPU!)
+    core = emission("NeedleCore", (0.86, 0.98, 1.0), 4.6)
     sheath, Ns = new_mat("NeedleSheath")
     tc = Ns.n("ShaderNodeTexCoord").outputs["Object"]
     t_s = Ns.val(0.0, "T")
     lib.MATS_T.append(sheath)
-    nn_s = Ns.n("ShaderNodeTexNoise", Vector=Ns.v("ADD", Ns.v("MULTIPLY", tc, (1.8, 36, 36)), Ns.n("ShaderNodeCombineXYZ", X=Ns.m("MULTIPLY", t_s, -42.0)).outputs[0]), Scale=1.0, Detail=4.5).outputs[0]
+    nn_s = Ns.n("ShaderNodeTexNoise", Vector=Ns.v("ADD", Ns.v("MULTIPLY", tc, (1.6, 30, 30)), Ns.n("ShaderNodeCombineXYZ", X=Ns.m("MULTIPLY", t_s, -40.0)).outputs[0]), Scale=1.0, Detail=2.0).outputs[0]
     lw = Ns.n("ShaderNodeLayerWeight", Blend=0.5).outputs["Facing"]
     al = Ns.m("MULTIPLY", Ns.smooth(nn_s, 0.40, 0.70), Ns.m("SUBTRACT", 1.0, Ns.m("POWER", lw, 1.5)))
     finish(sheath, Ns, Ns.n("ShaderNodeMixShader", _0=Ns.m("MULTIPLY", al, 0.65), _1=Ns.n("ShaderNodeBsdfTransparent"), _2=Ns.n("ShaderNodeEmission", _0=(0.60, 0.92, 1.0), _1=1.6)), fog=False)
@@ -841,35 +838,36 @@ def set_C():
         g = empty("Jet")
         bake_matrix(g, fr, lambda f, p=p, d=d, i=i: Matrix.Translation(p) @ (d + shake(f, 0.020, i * 3.0, 2.0)).to_track_quat("X", "Z").to_matrix().to_4x4())
         xs = np.linspace(0, 5.2, 56)
-        c = lathe("Core", [(x, 0.006 * w * (1 + 0.30 * math.sin(x * 29 + i)) * (1 + 0.16 * x)) for x in xs], core, g, 14, angle=None)
-        h = lathe("Sheath", [(x, w * (0.018 + 0.042 * x)) for x in xs], sheath, g, 28, angle=None)
+        c = lathe("Core", [(x, 0.005 * w * (1 + 0.32 * math.sin(x * 29 + i)) * (1 + 0.16 * x)) for x in xs], core, g, 12, angle=None)
+        h = lathe("Sheath", [(x, w * (0.018 + 0.044 * x)) for x in xs], sheath, g, 24, angle=None)
         for q in (c, h):
             bake_fc(q, "scale", 0, fr, [clamp((f - t0) / 3.0) + 0.001 for f in fr])
             hide_outside(q, t0, 400)
             q.visible_shadow = False
-        for me, nn_, rr, sp, spr in ((dm, 160, (0.005, 0.024), 13, 0.075), (fom, 520, (0.003, 0.010), 16, 0.065)):
+            q.visible_diffuse = False
+        for me, nn_, rr, sp, spr in ((dm, 90, (0.005, 0.022), 13, 0.075), (fom, 260, (0.003, 0.010), 16, 0.065)):
             v = np.c_[sp * (0.7 + 0.6 * rng.random(nn_)), rng.normal(0, spr * sp, nn_), rng.normal(0, spr * sp, nn_)]
             e = lib.emitter("JetD", 0 * v, v, rr[0] * w ** 0.5 * (rr[1] / rr[0]) ** (rng.random(nn_) ** 2), me, fr, lambda f, t0=t0: (f - t0) / FPS, 0, parent=g, grow=(rng.random(nn_) * 0.5, 0.5, True))
             hide_outside(e, t0 + 2, 400)
 
-    # Standing wet droplets + shear chips + distant ocean bubbles
+    # Standing wet droplets (fast specular beads!) + shear chips + distant ocean bubbles
     n_c = 65
     vc = np.array(nrm) * 3.2 * (0.4 + rng.random(n_c))[:, None] + rng.normal(0, 1.1, (n_c, 3))
     ec = lib.emitter("Chips", np.tile(np.array(p0 + nrm * 0.05), (n_c, 1)), vc, 0.010 * 3.8 ** (rng.random(n_c) ** 2), shard_mesh(M["ti"], 6), fr, lambda f: (f - FB) / FPS, 0, spin=True, grow=(0 * rng.random(n_c), 1.6))
     hide_outside(ec, FB, 400)
-    aa, zz = (rng.random(460) - 0.5) * 5.2, rng.random(460) * 4.0 - 2.0
+    aa, zz = (rng.random(380) - 0.5) * 5.2, rng.random(380) * 4.0 - 2.0
     Pw = np.array([tuple(surf(a, z, 0.001)) for a, z in zip(aa, zz)])
     Pw = np.array([p for p in Pw if min((Vector(p) - b.location).length for _, b in bolts) > 0.22])
-    lib.emitter("Wet", Pw, 0 * Pw, 0.005 * 5.0 ** (rng.random(len(Pw)) ** 2.6), ico("WetDrop", 2, glass("WetDropM", 1.333, edge=0.25)), fr, lambda f: 0, 0, stretch=(1, 1, 1.2))
+    lib.emitter("Wet", Pw, 0 * Pw, 0.005 * 4.8 ** (rng.random(len(Pw)) ** 2.6), ico("WetDrop", 2, bubble_fast("WetDropM", (0.90, 0.98, 1.0), edge=0.75, alpha=0.68)), fr, lambda f: 0, 0, stretch=(1, 1, 1.2))
     bx = (6.0, 4.0, 6.0)
-    Pb = (2 * rng.random((200, 3)) - 1) * np.array(bx)
+    Pb = (2 * rng.random((160, 3)) - 1) * np.array(bx)
     gb = empty("BB")
     gb.location = (3.0, 5.0, 0.0)
-    lib.emitter("BackBub", Pb, np.c_[0 * Pb[:, 0], 0 * Pb[:, 0], 2.4 * (0.7 + 0.6 * rng.random(200))], 0.018 * 3.6 ** (rng.random(200) ** 2), ico("BackB", 2, bubble_fast("Bubble", (0.86, 0.97, 1.0), edge=0.65, alpha=0.58)), fr, lambda f: f / FPS, 0.03, (tuple(-a for a in bx), bx), parent=gb)
+    lib.emitter("BackBub", Pb, np.c_[0 * Pb[:, 0], 0 * Pb[:, 0], 2.4 * (0.7 + 0.6 * rng.random(160))], 0.018 * 3.6 ** (rng.random(160) ** 2), ico("BackB", 2, bubble_fast("Bubble", (0.86, 0.97, 1.0), edge=0.65, alpha=0.58)), fr, lambda f: f / FPS, 0.03, (tuple(-a for a in bx), bx), parent=gb)
 
     bake_matrix(cam, fr, cm)
     cam.data.dof.use_dof = True
-    cam.data.dof.aperture_fstop = 3.0
+    cam.data.dof.aperture_fstop = 4.0
     ft = empty("Focus")
     ft.location = (0.05, -3.03, 0.0)
     cam.data.dof.focus_object = ft
@@ -988,9 +986,9 @@ def iris_image():
     # Dark limbal outer ring + bright mid-iris + warm subtle pupil collar
     limbal = np.clip((0.98 - rr) / 0.18, 0.0, 1.0)
     inner = np.clip((rr - 0.36) / 0.22, 0.0, 1.0)
-    r_c = (0.04 + 0.14 * fib * inner) * limbal + 0.02
-    g_c = (0.28 + 0.52 * fib * (0.55 + 0.45 * inner)) * limbal + 0.04
-    b_c = (0.42 + 0.54 * fib * (0.65 + 0.35 * inner)) * limbal + 0.08
+    r_c = (0.02 + 0.16 * fib * inner) * limbal + 0.01
+    g_c = (0.16 + 0.48 * fib * (0.50 + 0.50 * inner)) * limbal + 0.02
+    b_c = (0.28 + 0.56 * fib * (0.60 + 0.40 * inner)) * limbal + 0.04
     px = np.ones((sz, sz, 4), np.float32)
     px[..., 0] = np.clip(r_c, 0.0, 1.0)
     px[..., 1] = np.clip(g_c, 0.0, 1.0)
@@ -1003,6 +1001,7 @@ def iris_image():
 
 def set_D():
     s = reset("D", exposure=-0.52, trans_b=1, clamp_ind=4.0)
+    s.cycles.max_bounces = 4
     M = materials()
     lens = 26
     cam = camera(s, lens)
@@ -1078,7 +1077,7 @@ def set_D():
     fb = Nf.n("ShaderNodeBsdfPrincipled", Roughness=0.28, Coat_Weight=0.65, Coat_Roughness=0.08)
     Nf.set(fb, "Base Color", ftex)
     Nf.set(fb, "Emission Color", ftex)
-    Nf.set(fb, "Emission Strength", 0.95)
+    Nf.set(fb, "Emission Strength", 0.72)
     finish(face_m, Nf, fb.outputs[0], fog=False)
     brass = principled("Brass", (0.80, 0.46, 0.12), 1.0, 0.24, noise_rough=0.06)
     lamp_m = emission("Lamp", (0.68, 0.95, 1.0), 3.6)
@@ -1123,32 +1122,26 @@ def set_D():
     pl = point((0, 2.95, 0.94), 0, (1.0, 0.04, 0.02), 0.10, "BeaconL")
     bake_fc(pl.data, "energy", None, fr, [6 + 52 * fl_b(f) for f in fr])
 
-    # 4 longer cool steel-blue overhead strips (2x faster interior Cycles!)
+    # 2 long cool steel-blue overhead strips (2x faster interior Cycles, clean even illumination!)
     lm = emission("StripGlow", (0.48, 0.88, 1.0), 3.0)
-    for y in (1.1, 4.7):
-        area((-0.55, y, 1.24), (0, y, 0), (0.12, 2.2), 34, (0.48, 0.88, 1.0), "Strip")
-        area((0.55, y, 1.24), (0, y, 0), (0.12, 2.2), 34, (0.48, 0.88, 1.0), "Strip")
+    area((-0.55, 2.9, 1.24), (0, 2.9, 0), (0.14, 5.0), 66, (0.48, 0.88, 1.0), "StripL")
+    area((0.55, 2.9, 1.24), (0, 2.9, 0), (0.14, 5.0), 66, (0.48, 0.88, 1.0), "StripR")
     for sx in (-1, 1):
         for y in (0.9, 2.5, 4.15, 5.8):
             box("StripM", (0.08, 0.58, 0.03), (sx * 0.62, y, 1.21), lm, None, 0.010, (0, sx * 0.45, 0))
     area((0, L + 0.6, 0.3), (0, 2, -0.2), (2.1, 2.1), 85, (0.24, 0.72, 0.96), "Day")
     area((0, -1.0, 0.6), (0, 4, -0.2), (2.0, 1.6), 44, (0.55, 0.88, 1.0), "Back")
 
-    # Live leak water jets slicing across cabin (broken spray core, Jet 0 starts ahead of cam!)
-    core, Nc_d = new_mat("NeedleCore")
-    tcc_d = Nc_d.n("ShaderNodeTexCoord").outputs["Object"]
-    tc_dn = Nc_d.val(0.0, "T")
-    lib.MATS_T.append(core)
-    nc_dns = Nc_d.n("ShaderNodeTexNoise", Vector=Nc_d.v("ADD", Nc_d.v("MULTIPLY", tcc_d, (2.2, 42, 42)), Nc_d.n("ShaderNodeCombineXYZ", X=Nc_d.m("MULTIPLY", tc_dn, -44.0)).outputs[0]), Scale=1.0, Detail=4.0).outputs[0]
-    finish(core, Nc_d, Nc_d.n("ShaderNodeMixShader", _0=Nc_d.smooth(nc_dns, 0.30, 0.58), _1=Nc_d.n("ShaderNodeBsdfTransparent"), _2=Nc_d.n("ShaderNodeEmission", _0=(0.82, 0.97, 1.0), _1=4.2)), fog=False)
+    # Fast live leak water jets slicing across cabin (solid thin core + fast Detail=2 sheath!)
+    core = emission("NeedleCore", (0.82, 0.97, 1.0), 4.0)
     sheath, Ns = new_mat("NeedleSheath")
     tc = Ns.n("ShaderNodeTexCoord").outputs["Object"]
     ts_v = Ns.val(0.0, "T")
     lib.MATS_T.append(sheath)
-    nn_s = Ns.n("ShaderNodeTexNoise", Vector=Ns.v("ADD", Ns.v("MULTIPLY", tc, (1.8, 34, 34)), Ns.n("ShaderNodeCombineXYZ", X=Ns.m("MULTIPLY", ts_v, -40.0)).outputs[0]), Scale=1.0, Detail=4.5).outputs[0]
+    nn_s = Ns.n("ShaderNodeTexNoise", Vector=Ns.v("ADD", Ns.v("MULTIPLY", tc, (1.6, 30, 30)), Ns.n("ShaderNodeCombineXYZ", X=Ns.m("MULTIPLY", ts_v, -38.0)).outputs[0]), Scale=1.0, Detail=2.0).outputs[0]
     lw = Ns.n("ShaderNodeLayerWeight", Blend=0.5).outputs["Facing"]
     al = Ns.m("MULTIPLY", Ns.smooth(nn_s, 0.40, 0.70), Ns.m("SUBTRACT", 1.0, Ns.m("POWER", lw, 1.6)))
-    finish(sheath, Ns, Ns.n("ShaderNodeMixShader", _0=Ns.m("MULTIPLY", al, 0.62), _1=Ns.n("ShaderNodeBsdfTransparent"), _2=Ns.n("ShaderNodeEmission", _0=(0.52, 0.90, 1.0), _1=1.5)), fog=False)
+    finish(sheath, Ns, Ns.n("ShaderNodeMixShader", _0=Ns.m("MULTIPLY", al, 0.60), _1=Ns.n("ShaderNodeBsdfTransparent"), _2=Ns.n("ShaderNodeEmission", _0=(0.52, 0.90, 1.0), _1=1.4)), fog=False)
     dm = ico("NDrop", 2, bubble_fast("NeedleDrop", (0.90, 0.98, 1.0), edge=0.82, alpha=0.65))
     fom = ico("NFoam", 2, principled("NFoamM", (0.85, 0.98, 1.0), 0.0, 0.3, emis=((0.55, 0.92, 1.0), 0.65)))
     for i, (a, b, t0, w) in enumerate((
@@ -1163,13 +1156,14 @@ def set_D():
         J = empty("Jet")
         bake_matrix(J, fr, lambda f, av=av, d=d, i=i: Matrix.Translation(av) @ (d.normalized() + shake(f, 0.010, i * 3.0, 2.0)).to_track_quat("X", "Z").to_matrix().to_4x4())
         xs2 = np.linspace(0, Ln, 50)
-        c = lathe("Core", [(x, 0.0045 * w * (1 + 0.30 * math.sin(x * 27 + i)) * (1 + 0.14 * x)) for x in xs2], core, J, 14, angle=None)
-        h = lathe("Sheath", [(x, w * (0.014 + 0.028 * x)) for x in xs2], sheath, J, 28, angle=None)
+        c = lathe("Core", [(x, 0.0040 * w * (1 + 0.30 * math.sin(x * 27 + i)) * (1 + 0.14 * x)) for x in xs2], core, J, 12, angle=None)
+        h = lathe("Sheath", [(x, w * (0.014 + 0.028 * x)) for x in xs2], sheath, J, 24, angle=None)
         for q in (c, h):
             bake_fc(q, "scale", 0, fr, [clamp((f - t0) / 4.0) + 0.001 for f in fr])
             hide_outside(q, t0, 500)
             q.visible_shadow = False
-        for me, k_n, rr, sp, spr in ((dm, 130, (0.004, 0.018), 9, 0.048), (fom, 420, (0.002, 0.007), 11, 0.04)):
+            q.visible_diffuse = False
+        for me, k_n, rr, sp, spr in ((dm, 80, (0.004, 0.018), 9, 0.048), (fom, 240, (0.002, 0.007), 11, 0.04)):
             v = np.c_[sp * (0.8 + 0.4 * rng.random(k_n)), rng.normal(0, spr * sp, k_n), rng.normal(0, spr * sp, k_n)]
             life = Ln / sp
             em = lib.emitter("JetD", 0 * v, v, rr[0] * (rr[1] / rr[0]) ** (rng.random(k_n) ** 2), me, fr, lambda f, t0=t0: (f - t0) / FPS, 0, parent=J, grow=(rng.random(k_n) * life, life, True))
@@ -1251,7 +1245,7 @@ def set_D():
     ir_b = Nir.n("ShaderNodeBsdfPrincipled", Roughness=0.14, Coat_Weight=0.85, Coat_Roughness=0.04)
     Nir.set(ir_b, "Base Color", ir_tex)
     Nir.set(ir_b, "Emission Color", ir_tex)
-    Nir.set(ir_b, "Emission Strength", 1.35)
+    Nir.set(ir_b, "Emission Strength", 0.55)
     finish(ir_m, Nir, ir_b.outputs[0], fog=False)
     # Explicit polar UV-mapped Iris dome
     ir_n = 48
@@ -1330,63 +1324,62 @@ AX_E = Vector((-0.34, -0.18, -0.92)).normalized()
 
 
 def water_crown_mat():
-    """Bright frothy aerated whitewater crown + crisp aqua crests (glows warm peach-gold under flash, ZERO olive-green!)."""
+    """Lacy noise-eroded translucent aqua-white seafoam streaks (ZERO stiff paper-feather blades!)."""
     m, N = new_mat("Mat_Water_Crown_3D")
     water = N.n(
         "ShaderNodeBsdfPrincipled",
-        Base_Color=(0.56, 0.88, 0.98),
-        Roughness=0.055,
+        Base_Color=(0.48, 0.86, 0.98),
+        Roughness=0.06,
         IOR=1.333,
-        Transmission_Weight=0.80,
+        Transmission_Weight=0.84,
         Specular_IOR_Level=0.92,
-        Coat_Weight=0.90,
-        Coat_Roughness=0.03,
+        Coat_Weight=0.85,
+        Coat_Roughness=0.04,
     )
     foam = N.n(
         "ShaderNodeBsdfPrincipled",
-        Base_Color=(0.95, 0.98, 1.0),
-        Roughness=0.52,
-        Specular_IOR_Level=0.45,
-        Coat_Weight=0.18,
-        Coat_Roughness=0.22,
-        Emission_Color=(0.70, 0.90, 0.98),
-        Emission_Strength=0.16,
+        Base_Color=(0.94, 0.98, 1.0),
+        Roughness=0.58,
+        Specular_IOR_Level=0.40,
+        Coat_Weight=0.10,
+        Coat_Roughness=0.25,
+        Emission_Color=(0.68, 0.90, 0.98),
+        Emission_Strength=0.05,
     )
-    foam_mix = N.n("ShaderNodeMixShader", _0=0.38, _1=foam.outputs[0], _2=N.n("ShaderNodeBsdfTranslucent", Color=(0.86, 0.95, 1.0)).outputs[0]).outputs[0]
+    foam_mix = N.n("ShaderNodeMixShader", _0=0.42, _1=foam.outputs[0], _2=N.n("ShaderNodeBsdfTranslucent", Color=(0.82, 0.94, 1.0)).outputs[0]).outputs[0]
     tc = N.n("ShaderNodeTexCoord")
-    nw = N.n("ShaderNodeTexNoise", Vector=tc.outputs["Object"], Scale=2.8, Detail=5.0, Roughness=0.68).outputs["Color"]
-    mix_p = N.n("ShaderNodeMix", {"data_type": "VECTOR"}, _0=0.44, _4=tc.outputs["Object"], _5=nw).outputs[1]
-    ns = N.n("ShaderNodeTexNoise", Vector=mix_p, Scale=9.5, Detail=6.0, Roughness=0.76, Distortion=1.25).outputs[0]
-    ns_f = N.n("ShaderNodeTexNoise", Vector=mix_p, Scale=24.0, Detail=4.0, Roughness=0.74).outputs[0]
-    # ~75% frothy whitewater seafoam, ~25% glistening clear aqua spray streaks!
-    fmask = N.smooth(N.m("MULTIPLY_ADD", ns, 0.68, ns_f), 0.56, 0.88)
-    bmp = N.n("ShaderNodeBump", Strength=0.65, Distance=0.028, Height=ns).outputs[0]
+    nw = N.n("ShaderNodeTexNoise", Vector=tc.outputs["Object"], Scale=3.2, Detail=5.0, Roughness=0.70).outputs["Color"]
+    mix_p = N.n("ShaderNodeMix", {"data_type": "VECTOR"}, _0=0.48, _4=tc.outputs["Object"], _5=nw).outputs[1]
+    ns = N.n("ShaderNodeTexNoise", Vector=mix_p, Scale=10.5, Detail=5.0, Roughness=0.76, Distortion=1.35).outputs[0]
+    ns_f = N.n("ShaderNodeTexNoise", Vector=mix_p, Scale=26.0, Detail=3.5, Roughness=0.74).outputs[0]
+    fmask = N.smooth(N.m("MULTIPLY_ADD", ns, 0.65, ns_f), 0.66, 0.94)
+    bmp = N.n("ShaderNodeBump", Strength=0.55, Distance=0.024, Height=ns).outputs[0]
     N.set(water, "Normal", bmp)
     N.set(foam, "Normal", bmp)
     mx = N.n("ShaderNodeMixShader", _0=fmask, _1=water.outputs[0], _2=foam_mix).outputs[0]
-    # UV u-driven noise erosion -> feathery organic ocean spray tips (no blunt strips!)
+    # Aggressive noise erosion along length & edges so crowns dissolve seamlessly into billowing AeroFoamVol!
     u = N.n("ShaderNodeSeparateXYZ", _0=tc.outputs["UV"]).outputs[0]
-    tail = N.n("ShaderNodeMapRange", {"clamp": True}, Value=u, From_Min=0.36, From_Max=0.95, To_Min=1.0, To_Max=0.0).outputs[0]
-    opac = N.smooth(N.m("MULTIPLY", tail, ns), 0.14, 0.40)
+    tail = N.n("ShaderNodeMapRange", {"clamp": True}, Value=u, From_Min=0.18, From_Max=0.80, To_Min=1.0, To_Max=0.0).outputs[0]
+    opac = N.smooth(N.m("MULTIPLY", tail, ns), 0.24, 0.56)
     sh = N.n("ShaderNodeMixShader", _0=opac, _1=N.n("ShaderNodeBsdfTransparent"), _2=mx).outputs[0]
     return finish(m, N, sh, fog=False, shadow_clear=True)
 
 
 def aerofoam_vol_mat():
-    """Domain-warped billowing bright whitewater seafoam cloud (ZERO sphere edge, ZERO olive tint!)."""
+    """Hero billowing bright whitewater seafoam plume (soft cyan shadow depth, ZERO olive, ZERO sphere edge!)."""
     m, N = new_mat("Mat_AeroFoam_Vol")
-    pv = N.n("ShaderNodeVolumePrincipled", Color=(0.98, 0.99, 1.0), Absorption_Color=(0.88, 0.96, 1.0), Anisotropy=0.35)
+    pv = N.n("ShaderNodeVolumePrincipled", Color=(0.97, 0.99, 1.0), Absorption_Color=(0.82, 0.94, 1.0), Anisotropy=0.45)
     tc = N.n("ShaderNodeTexCoord").outputs["Object"]
     mp_d = N.n("ShaderNodeMapping", Vector=tc)
-    mp_d.inputs["Scale"].default_value = (1.0 / 1.75, 1.0 / 0.95, 1.0 / 1.02)
-    nw = N.n("ShaderNodeTexNoise", Vector=tc, Scale=1.65, Detail=3.5, Roughness=0.66).outputs["Color"]
-    w_off = N.v("SCALE", N.v("ADD", nw, (-0.5, -0.5, -0.5)), scale=0.68)
+    mp_d.inputs["Scale"].default_value = (1.0 / 1.95, 1.0 / 1.05, 1.0 / 1.28)
+    nw = N.n("ShaderNodeTexNoise", Vector=tc, Scale=1.85, Detail=3.5, Roughness=0.68).outputs["Color"]
+    w_off = N.v("SCALE", N.v("ADD", nw, (-0.5, -0.5, -0.5)), scale=0.72)
     ln = N.v("LENGTH", N.v("ADD", mp_d.outputs[0], w_off))
-    fall = N.n("ShaderNodeMapRange", {"clamp": True}, Value=ln, From_Min=0.08, From_Max=0.92, To_Min=1.0, To_Max=0.0).outputs[0]
+    fall = N.n("ShaderNodeMapRange", {"clamp": True}, Value=ln, From_Min=0.08, From_Max=0.95, To_Min=1.0, To_Max=0.0).outputs[0]
     mp_n = N.n("ShaderNodeMapping", Vector=tc)
-    mp_n.inputs["Scale"].default_value = (0.78, 2.0, 2.2)
-    ns = N.n("ShaderNodeTexNoise", Vector=mp_n.outputs[0], Scale=2.5, Detail=5.0, Roughness=0.74, Distortion=0.95).outputs[0]
-    nr = N.smooth(ns, 0.38, 0.70)
+    mp_n.inputs["Scale"].default_value = (0.76, 1.8, 2.0)
+    ns = N.n("ShaderNodeTexNoise", Vector=mp_n.outputs[0], Scale=2.2, Detail=5.5, Roughness=0.74, Distortion=1.10).outputs[0]
+    nr = N.smooth(ns, 0.34, 0.66)
     den_scale = N.val(0.0, "Dens")
     N.set(pv, "Density", N.m("MULTIPLY", N.m("MULTIPLY", fall, nr), den_scale))
     N.n("ShaderNodeOutputMaterial", Volume=pv.outputs[0])
@@ -1626,7 +1619,7 @@ def set_E():
             p0 = Vector((side * rng_f.uniform(0.30, 0.52), rng_f.uniform(-0.46, 0.12), rng_f.uniform(-0.26, 0.26)))
             make_liquid_finger(
                 f"LiquidJet3D_{'L' if side < 0 else 'R'}_{i:02d}", 2000 + i * 37 + (0 if side < 0 else 900),
-                p0, dv, rng_f.uniform(lmin, lmax), rng_f.uniform(0.14, 0.30), rng_f.uniform(0.010, 0.028),
+                p0, dv, rng_f.uniform(lmin, lmax) * 0.85, rng_f.uniform(0.10, 0.21), rng_f.uniform(0.008, 0.022),
                 rng_f.uniform(-0.32, 0.62), rng_f.uniform(-0.56, -0.10), wc_mat, crown_root,
             )
         for j in range(6):
@@ -1634,21 +1627,21 @@ def set_E():
             dv = Vector((side * 0.80, -0.58, rng_f.uniform(-0.38, 0.56)))
             make_liquid_finger(
                 f"LiquidCrestFwd_{'L' if side < 0 else 'R'}_{j}", 4100 + j * 29 + (0 if side < 0 else 200),
-                p0, dv, rng_f.uniform(0.65, 1.32), rng_f.uniform(0.09, 0.17), rng_f.uniform(0.010, 0.026),
+                p0, dv, rng_f.uniform(0.55, 1.12), rng_f.uniform(0.065, 0.125), rng_f.uniform(0.008, 0.020),
                 rng_f.uniform(-0.22, 0.38), rng_f.uniform(-0.28, -0.06), wc_mat, crown_root,
             )
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 2.18, -0.10, 0.18))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(side * 1.95, -0.15, 0.35))
         af = bpy.context.active_object
         af.name = f"AeroFoamVol_{'L' if side < 0 else 'R'}"
-        af.scale = (3.8, 2.0, 2.2)
+        af.scale = (4.0, 2.2, 2.7)
         bpy.ops.object.transform_apply(scale=True)
         af.data.materials.append(af_mat)
         af.visible_shadow = False
         af.parent = crown_root
-    bake_node(ensure_nt(af_mat), "Dens", fr, lambda f: 12.5 * ss(468, 520, f) * (1.0 - 0.35 * ss(595, 638, f)))
+    bake_node(ensure_nt(af_mat), "Dens", fr, lambda f: 20.0 * ss(468, 520, f) * (1.0 - 0.35 * ss(595, 638, f)))
 
-    # Dense crown spray droplets riding the slamming walls (fast crisp micro-droplets, ZERO giant marbles!)
-    for nm, n_c, me, rad in (("CrownD", 820, ico("Drop3", 2, bubble_fast("Drop", (0.92, 0.98, 1.0), edge=0.78, alpha=0.64)), (0.007, 0.028)), ("CrownF", 5400, iff, (0.004, 0.013))):
+    # Dense crown spray droplets riding the slamming walls (fast crisp micro-mist, ZERO giant marbles!)
+    for nm, n_c, me, rad in (("CrownD", 720, ico("Drop3", 2, bubble_fast("Drop", (0.92, 0.98, 1.0), edge=0.78, alpha=0.62)), (0.006, 0.024)), ("CrownF", 3600, iff, (0.003, 0.009))):
         a_c = r.random(n_c) * 6.28
         sx = np.where(r.random(n_c) < 0.5, -1, 1)
         R0 = 0.65 + 0.7 * r.random(n_c)
