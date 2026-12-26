@@ -197,11 +197,11 @@ def build_sub():
     for x in (-10.4, 24.5): z = float(R(x)); S.cyl((x, 0, z-.1), (x, 0, z+.10), .42, (.05,.055,.06), 28); S.cyl((x, 0, z+.1), (x, 0, z+.14), .34, (.07,.075,.08), 28)
     for i in range(16): x = -9+i*.62+(12 if i > 9 else 0); S.box((x, -.55 if i % 2 else .55, float(R(x))-.02), (.34, .16, .08), (.05,.055,.06))
     S.obj('DeckFit', mat('metal', .4, .6), SUB, .02)
-    # tail fins + propeller (shaft stays behind when the tail is driven forward: that is what the wreck shows)
+    # tail fins + propeller (driven forward with the tail; on the wreck the shaft came away, but a loose propeller reads as a mistake at this size)
     S = Soup()
     for sg in (1, -1): fin(S, (-39.2, -35.2), (-38.4, -36.2), sg*.6, sg*5.4, .5, BLACK if sg > 0 else RED); fin(S, (-39.2, -35.2), (-38.4, -36.2), sg*.6, sg*5.2, .5, BLACK, 'y')
     G['fins'] = S.obj('TailFins', hull, TAIL, .04, glass=0)
-    PROP = G['prop'] = empty('PROP', (-41, 0, 0), SUB); S = Soup()
+    PROP = G['prop'] = empty('PROP', (-41, 0, 0), TAIL); S = Soup()
     S.cyl((-.55,0,0), (.65,0,0), .30, BRASS, 32, .47); S.cyl((-1.7,0,0), (-.55,0,0), .02, BRASS, 32, .30); S.cyl((.6,0,0), (15,0,0), .19, (.5,.52,.55), 24)
     for k in range(5):
         V = []; nr, nc = 14, 9

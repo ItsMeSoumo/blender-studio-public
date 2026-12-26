@@ -51,7 +51,7 @@ CAM = [
  # "slowly fill with water"
  (10.58, (11.5,0,1.9), 40, 10, 24, 30, 13), (11.98, (12.3,0,1.0), 14, 5, 18.5, 30, 9),
  # the weak ring
- (12.58, (RING,0,0), -44, 13, 15.5, 30, -15), (13.10, (RING,0,0), -30, 10, 14.5, 30, -13), (13.80, (-21,0,0), 30, 13, 40, 32, 8), (14.95, (-21,0,0), 54, 19, 36, 32, 12),
+ (12.58, (RING,0,0), -44, 13, 15.5, 30, -15), (13.10, (RING,0,0), -30, 10, 14.5, 30, -13), (13.80, (-21,0,-2.6), 30, 13, 40, 32, 8), (14.95, (-21,0,-2.4), 54, 19, 36, 32, 12),
  (15.45, (RING,-2.6,2.2), 26, 12, 7.5, 32, 6), (16.10, (RING,-2.6,2.2), 12, 8, 7.0, 32, 4),
  (16.42, (-9.5,0,.3), -30, 11, 21, 30, 17), (16.70, (-5.6,0,.3), -14, 11, 20, 30, 16), (17.45, (-2.4,0,.3), 6, 14, 17.5, 30, 15), (18.20, (-.4,0,.3), 24, 18, 14, 30, 17),
  # closing telescope (own little set, same framing as the ship)
@@ -132,13 +132,13 @@ def build(w=1080, h=1920, spp=32, blur=False):
         c = bpy.data.curves.new(txt, 'FONT'); c.body = txt; c.font = font; c.size = size; c.extrude = size*.05; c.align_y = 'CENTER'; q = bpy.data.objects.new('t', c); sc.collection.objects.link(q)
         me = bpy.data.meshes.new_from_object(q.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(q)
         o = M.mesh('L'+txt, [v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons], col, wh, par, smooth=False, glow=g); o.location = loc; return o
-    for f in (500, 1000, 1500): objs.append(label(f'{f:,} ft', (2.6, 0, -f*K), 4.4, rl, g=.45))
+    for f in (500, 1000, 1500): objs.append(label(f'{f:,} ft', (2.6, 0, -f*K), 4.4 if f < 1500 else 6.4, rl, g=.45 if f < 1500 else .9))
     RP = []
     for i in range(NF):
-        t = i/FPS; tg, dr, ds, _, _ = cam_at(t); hz = Vector((dr.x, dr.y, 0)).normalized(); rt = Vector((-hz.y, hz.x, 0)); k = ds/70*.85; q = tg+rt*.05*ds-hz*.22*ds; RP.append((q.x, q.y, tg.z+dep(t)*K*k+.02*ds, k, math.atan2(rt.y, rt.x)))
+        t = i/FPS; tg, dr, ds, _, _ = cam_at(t); hz = Vector((dr.x, dr.y, 0)).normalized(); rt = Vector((-hz.y, hz.x, 0)); k = ds/70*.85; mv = ss(t, 5.25, 5.85); q = tg+rt*(.05-.40*mv)*ds-hz*.22*ds; RP.append((q.x, q.y, tg.z+dep(t)*K*k+(.02-.25*mv)*ds, k, math.atan2(rt.y, rt.x)))
     for i in range(3): bake(rl, 'location', [v[i] for v in RP], i); bake(rl, 'scale', [v[3] for v in RP], i)
     bake(rl, 'rotation_euler', [v[4] for v in RP], 2)
-    for o in objs: bake(o, 'hide_render', series(lambda t: not 2.76 <= t < 6.72), const=True)
+    for o in objs: bake(o, 'hide_render', series(lambda t: not 2.76 <= t < (5.55 if o in objs[1:3] else 6.50)), const=True)      # at the end only the depth being spoken stays
     for o in objs[1:]: o.rotation_euler = (math.radians(90), 0, 0)
     sc['deep'] = 0.; sc['tm'] = 0.; bake(sc, '["tm"]', series(lambda t: t*.55)); bake(sc, '["deep"]', series(lambda t: .55*ss(t, 2.9, 6.2) if t > 2.76 else .25))
     bake(snow, 'location', series(lambda t: (dep(t)*.02-30 if t > 2.76 else 0)+.35*t), 2)
