@@ -11,9 +11,9 @@ def snap(t, a, b): u = lin(t, a, b); return 1-(1-u)**3                    # viol
 
 CUTS = [2.76, 18.2, 19.52, 21.46]                                          # only four hard cuts
 def slide(t):
-    if t < 2.76: return 1.1+1.5*lin(t, 0, .84)+(SL-2.6)*snap(t, .84, 1.12)
+    if t < 2.76: return 1.1+1.5*lin(t, 0, .84)+8.6*snap(t, .84, 1.02)+(SL-11.2)*ss(t, .98, 1.75)
     if t < 15.55: return 0
-    if t < 18.2: return SL*snap(t, 16.40, 16.70)
+    if t < 18.2: return 8.4*snap(t, 16.40, 16.60)+(SL-8.4)*ss(t, 16.54, 17.62)+.10*math.sin(t*70)*ss(t, 16.5, 16.6)*(1-ss(t, 17.4, 17.6))      # breaks loose, then grinds forward
     if t < 19.52: return SL
     if t < 21.46: return 5.6+2.6*lin(t, 19.52, 21.46)                       # time almost frozen
     return SL*snap(t, 22.0, 22.10)
@@ -45,17 +45,17 @@ CAM = [
  # stamp -> piano lands on it -> hundreds of pianos
  (6.88, top, 20, 40, .125, 40, 0), (7.55, top, 44, 34, .105, 40, 3), (8.28, top, 58, 30, .125, 40, 4),
  (8.62, (top[0],0,top[2]+1.0), 62, 5, 4.6, 34, 0), (9.32, (top[0],0,top[2]+.85), 78, 9, 3.9, 34, 0),
- wide(9.84, 64, 22, 32, 13), wide(10.04, 60, 20, 32, 11),
+ (9.86, (-3,-1.2,2.2), 68, 17, 29, 32, 9), (10.06, (-3,-1.2,2.2), 65, 16, 28, 32, 8),
  # "slowly fill with water"
- (10.58, (12,0,1.2), 40, 9, 37, 30, 4), (11.98, (13,0,1.0), 16, 4, 33, 30, 2),
+ (10.58, (11.5,0,1.6), 38, 9, 29, 30, 5), (11.98, (12.5,0,1.3), 10, 4, 23.5, 30, 2),
  # the weak ring
  (12.58, (RING,0,0), -40, 10, 17, 30, 6), (13.10, (RING,0,0), -28, 8, 16, 30, 4), (13.80, (-21,0,0), 30, 13, 40, 32, 8), (14.95, (-21,0,0), 54, 19, 36, 32, 12),
  (15.45, (RING,-2.6,2.2), 26, 12, 7.5, 32, 6), (16.10, (RING,-2.6,2.2), 12, 8, 7.0, 32, 4),
- (16.42, (-15,0,0), -16, 8, 22, 30, 7), (16.74, (-4,0,0), 2, 7, 22, 30, 4), (17.40, (-2.5,0,0), 28, 12, 20, 30, 8), (18.20, (-1.5,0,0), 42, 16, 18.5, 30, 10),
+ (16.42, (-13.5,0,.3), -36, 9, 20, 30, 8), (16.66, (-6.5,0,.3), -20, 9, 19, 30, 6), (17.45, (-.6,0,.3), 2, 12, 17.5, 30, 5), (18.20, (.6,0,.3), 15, 15, 15.5, 30, 6),
  # closing telescope (own little set, same framing as the ship)
  (18.20, (-3.0,300,-.6), 46, 14, 35, 32, 14), (18.52, (-3.0,300,-.6), 49, 15, 34, 32, 15), (18.92, (2.5,300,0), 54, 18, 17, 32, 10), (19.52, (2.5,300,0), 62, 20, 15.5, 32, 12),
  # frozen moment
- (19.52, (RING+2,0,.8), -64, -4, 20, 26, -10), (20.20, (RING+2.5,0,.8), -30, 8, 21, 26, -4), (21.46, (RING+4,0,.6), 36, 24, 23, 26, 8),
+ (19.52, (RING+2,0,.8), -64, -4, 20, 26, -10), (20.20, (RING+2.5,0,.8), -30, 8, 21, 26, -4), (21.46, (RING+5,0,.6), 22, 20, 20, 26, 7),
  # through your eyes: the blink loses
  (21.46, (-12,0,.5), -30, 7, 27, 30, 4), (22.00, (-12,0,.5), -33, 7, 26, 30, 4), (22.45, (-11,0,.5), -36, 8, 25, 30, 5), (23.30, (-13,0,.8), -46, 11, 20, 30, 2)]
 def cam_at(t):
@@ -85,32 +85,38 @@ def build(w=1080, h=1920, spp=32, blur=False):
     for db in (bpy.data.meshes, bpy.data.materials, bpy.data.actions, bpy.data.lights, bpy.data.cameras, bpy.data.worlds, bpy.data.node_groups, bpy.data.curves):
         for x in list(db): db.remove(x)
     M._M.clear(); sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, NF; sc.render.fps = FPS
-    L = M.build_world(); G = M.build_sub(); snow = M.build_snow(); font = bpy.data.fonts.load(os.path.join(HERE, 'Montserrat-ExtraBold.ttf'), check_existing=True)
+    L = M.build_world(); G = M.build_sub(); snow = M.build_snow(); fish = M.build_fish(); font = bpy.data.fonts.load(os.path.join(HERE, 'Montserrat-ExtraBold.ttf'), check_existing=True)
     # --- hull state
     bake(G['tail'], 'location', series(slide)); d = np.array(series(slide)); s = np.clip(d/1.3, 0, 1)
     for k, v in (('k_burst', s), ('k_crush', s), ('k_dent', np.array(series(lambda t: (ss(t, 15.58, 15.80)*(.75+.25*ss(t, 15.95, 16.3))) if 15 < t < 18.2 else 0))*(1-s))):
         for kb in G[k]: bake(kb, f'key_blocks["{kb.name}"].value', list(v), idb=kb.id_data)
+    bake(G['react'], 'scale', list(np.clip((3.9-(RING+d+2.2))/6.4, .16, 1))); bake(G['react'], 'rotation_euler', list(.16*np.clip((d-9.5)/5, 0, 1)), 1)
     bake(G['crush'], 'scale', list(np.clip((-2.5-(RING+d))/10.9, .08, 1)))
     bake(G['prop'], 'rotation_euler', series(lambda t: -t*(5 if t < 15 else 2.2)))
     pit = series(lambda t: math.radians(13)*(ss(t, 2.7, 2.77)-ss(t, 5.4, 6.6)) if t > 2.76 else 0); bake(G['sub'], 'rotation_euler', pit, 1); bake(G['sub'], 'location', series(lambda t: .12*math.sin(t*1.3)*(0 if 6.7 < t < 9.2 else 1)), 2)
     # --- glass hull: water-filling thought, then the cutaway
     fillg = lambda t: ss(t, 10.15, 10.55)*(1-ss(t, 12.0, 12.12))
     cut = lambda t: ss(t, 16.15, 16.38) if 16 < t < 18.2 else (1. if t < 2.76 and False else 0.)
-    for k in ('far', 'bow', 'aft', 'sail', 'fins'): bake(G[k], '["glass"]', series(fillg))
-    bake(G['near'], '["glass"]', series(lambda t: max(fillg(t), cut(t), 1. if 19.5 < t < 21.46 else 0)))
-    far = [o for o in bpy.data.objects if o.name.startswith('Num') and o.location.y > 0]
+    for k in ('bow', 'sail'): bake(G[k], '["glass"]', series(fillg))
+    ng = series(lambda t: max(fillg(t), cut(t), 1. if 19.5 < t < 21.46 else 0)); bake(G['near'], '["glass"]', ng); bake(G['edge'], 'hide_render', [v < .5 for v in ng], const=True)
+    bake(G['wreck'], 'scale', list(np.clip(s*1.05, .001, 1))); bake(G['wreck'], 'hide_render', [False]*NF, const=True); [bake(G['wreck'], 'scale', list(np.clip(.55+.45*s, .001, 1)), i) for i in (1, 2)]
+    for o in G['wreck'].children: bake(o, 'hide_render', list(s <= .02), const=True)
+    for k in ('near', 'far', 'aft'): bake(G[k], '["torn"]', list(s))
+    far = [o for o in bpy.data.objects if o.name.startswith('Num')]
     for o in far: bake(o, 'hide_render', series(lambda t: fillg(t) > .05), const=True)
     W, md, sid = G['level']; bake(W, f'modifiers["Level"].properties.inputs.{sid}.value', series(lambda t: -4.6+6.9*lin(t, 10.62, 11.95))); bake(W, 'hide_render', series(lambda t: not 10.6 < t < 12.08), const=True)
     lit = lambda t: max(fillg(t), .7*cut(t), .7 if 19.52 <= t < 21.46 else 0); bake(G['strips'], '["glow"]', series(lambda t: 1.5*lit(t)))
-    for l in G['lamps']: bake(l, 'energy', series(lambda t: 900*lit(t)))
+    for l in G['lamps']: bake(l, 'energy', series(lambda t: 520*lit(t)))
     # --- weak ring, pressure arrows, burst
     for i in (1, 2): bake(G['ring'], 'scale', series(lambda t: 1-.055*ss(t, 15.58, 15.80) if t < 17 else 1), i)
     bake(G['ring'], '["glow"]', series(lambda t: (ss(t, 12.45, 12.65)*(.65+.35*math.cos((t-12.6)*7)) if 12.4 < t < 16.4 else .8*ss(t, 21.46, 21.6)*(1-ss(t, 21.98, 22.04)) if t > 21.46 else 0)))
+    for k in ('near', 'far', 'aft'): bake(G[k], '["heat"]', series(lambda t: 1.15*(ss(t, 12.45, 12.65)*(.62+.38*math.cos((t-12.6)*7)) if 12.4 < t < 16.4 else .5*(1-ss(t, 16.4, 16.8)) if 16.4 <= t < 18.2 else 1.*ss(t, 21.46, 21.6)*(1-ss(t, 21.98, 22.04)) if t > 21.46 else 0)))
     bake(G['arrow_mesh'], '["glow"]', series(lambda t: .8*ss(t, 13.75, 14.05)*(1-ss(t, 14.95, 15.2)) if 13.5 < t < 15.3 else 0)); pr = series(lambda t: 1.22-.20*((t*1.6) % 1)**.6)
     for i in (1, 2): bake(G['arrows'], 'scale', pr, i)
     def boom(t): return .22+.10*lin(t,0,.84)+.68*snap(t,.84,2.2) if t < 2.76 else snap(t, 16.40, 17.9)*.95 if 16.4 < t < 18.2 else .30+.12*lin(t,19.52,21.46) if 19.5 < t < 21.46 else snap(t, 22.0, 23.4) if t > 22 else 0
     b = series(boom)
-    for o, k in (G['bub'], G['shard']): bake(k, 'key_blocks["out"].value', b, idb=k.id_data); bake(o, 'hide_render', [v <= 0 for v in b], const=True)
+    bake(G['wake'][1], 'key_blocks["out"].value', list(np.clip(d/SL, 0, 1)), idb=G['wake'][1].id_data); bake(G['wake'][0], 'hide_render', list(d < .3), const=True)
+    for o, k in (G['bub'], G['shard'], G['foam']): bake(k, 'key_blocks["out"].value', b, idb=k.id_data); bake(o, 'hide_render', [v <= 0 for v in b], const=True)
     # --- depth ruler
     rl = M.empty('RULER'); dep = lambda t: 1540*(.25*lin(t, 2.76, 6.3)+.75*ss(t, 2.9, 6.05)); wh = M.mat('label', kind='glow'); S = M.Soup(); K = .062
     S.box((0,0,-800*K), (.30,.30,1600*K), (.75,.9,1))
@@ -130,6 +136,7 @@ def build(w=1080, h=1920, spp=32, blur=False):
     for o in objs[1:]: o.rotation_euler = (math.radians(90), 0, 0)
     sc['deep'] = 0.; sc['tm'] = 0.; bake(sc, '["tm"]', series(lambda t: t*.55)); bake(sc, '["deep"]', series(lambda t: .55*ss(t, 2.9, 6.2) if t > 2.76 else .25))
     bake(snow, 'location', series(lambda t: (dep(t)*.02-30 if t > 2.76 else 0)+.35*t), 2)
+    fish.rotation_euler = (0, 0, math.radians(200)); bake(fish, 'location', series(lambda t: 30-3.0*t), 0); bake(fish, 'location', [16]*NF, 1); bake(fish, 'location', series(lambda t: -14+16*(t-2.76)+2*ss(t, 2.8, 4.2)), 2); bake(fish, 'hide_render', series(lambda t: not 2.76 <= t < 5.8), const=True)
     # --- stamp, red frame, pianos
     st = M.build_stamp(); st.location = STAMP; bake(st, 'location', series(lambda t: STAMP.z+.0015+.09*(1-snap(t, 6.86, 7.02))), 2); bake(st, 'hide_render', series(lambda t: not 6.6 < t < 9.6), const=True)
     fr = M.Soup(); a, c, e = .0135, .0155, .0009
@@ -138,21 +145,21 @@ def build(w=1080, h=1920, spp=32, blur=False):
     P = M.build_piano(); P.rotation_euler = (0, 0, math.radians(75)); P.location = STAMP
     bake(P, 'location', series(lambda t: STAMP.z+.002+4.6*(1-lin(t, 8.48, 8.90)**2)+.05*math.exp(-9*max(t-8.9, 0))*abs(math.sin((t-8.9)*26))*(t > 8.9)), 2); bake(P, 'hide_render', series(lambda t: not 8.45 < t < 10.25), const=True)
     rnd = np.random.default_rng(4); n = 0
-    for x in np.arange(-35.5, 35.6, 2.15):
-        r = float(M.R(x)); m = max(3, int(math.tau*r/2.15))
+    for x in np.arange(-35.6, 35.6, 3.05):
+        r = float(M.R(x)); m = max(3, int(math.tau*r/2.75))
         for j in range(m):
             th = math.tau*(j+.5*(n % 2))/m; nrm = Vector((-(float(M.R(x+.1))-float(M.R(x-.1)))/.2, -math.sin(th), math.cos(th))).normalized(); p = Vector((x, -r*math.sin(th), r*math.cos(th)))
-            if (p-STAMP).length < 1.9 or (abs(p.y) < 1.7 and p.z > 0 and -6 < x < 20): continue
-            o = bpy.data.objects.new('P', P.data); sc.collection.objects.link(o); o.location = p; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = nrm.to_track_quat('Z', 'Y')@Quaternion((0, 0, 1), rnd.uniform(0, 6.28))
+            if (p-STAMP).length < 2.6 or (abs(p.y) < 1.7 and p.z > 0 and -6 < x < 20): continue
+            o = bpy.data.objects.new('P', P.data); sc.collection.objects.link(o); o.location = p; y_ = (Vector((-1, 0, 0))-nrm*(-nrm.x)).normalized(); x_ = y_.cross(nrm); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Matrix((x_, y_, nrm)).transposed().to_quaternion()@Quaternion((0, 0, 1), rnd.normal(-.10, .07))
             t0 = 9.55+min((p-STAMP).length/130, .28); f0 = t0*FPS+1
-            for f, v in ((f0, .001), (f0+3, 1.22), (f0+5, 1), (304, 1), (310, .001)): o.scale = (v, v, v); o.keyframe_insert('scale', frame=f)
+            for f, v in ((f0, .001), (f0+3, 1.45), (f0+5, 1.2), (304, 1.2), (310, .001)): o.scale = (v, v, v); o.keyframe_insert('scale', frame=f)
             for f, v in ((1, True), (f0, False), (311, True)): o.hide_render = v; o.keyframe_insert('hide_render', frame=f)
         n += 1
     # --- telescope
     root, d1, d2 = M.build_telescope(); root.location = (0, 300, 0); q = series(lambda t: snap(t, 18.50, 18.90)); bake(d1, 'location', [7.0*v for v in q]); bake(d2, 'location', [7.0*v for v in q])
     # --- "37 ms" hanging in the frozen water
     lb = label('0.037 s', (0, 0, 0), 2.6, None, (1, 1, 1), 0); lb.data.transform(Matrix.Translation((-sum(v.co.x for v in lb.data.vertices)/len(lb.data.vertices), 0, 0))); lb.rotation_euler = (math.radians(90), 0, 0); bake(lb, '["glow"]', series(lambda t: .62*ss(t, 20.0, 20.15) if 19.6 < t < 21.46 else 0))
-    for i, f in enumerate((lambda c: c[0]+Vector((0, 0, 5.6)), )):
+    for i, f in enumerate((lambda c: c[0]+Vector((0, 0, 6.6)), )):
         q = [f(cam_at(k/FPS)) for k in range(NF)]; az = [cam_at(k/FPS)[1] for k in range(NF)]
         for j in range(3): bake(lb, 'location', [v[j] for v in q], j)
         bake(lb, 'rotation_euler', [math.atan2(v.x, -v.y) for v in az], 2)
@@ -162,7 +169,7 @@ def build(w=1080, h=1920, spp=32, blur=False):
     cd = bpy.data.cameras.new('Cam'); cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36; cd.clip_start = .008; cd.clip_end = 900; cd.dof.use_dof = True; cam = bpy.data.objects.new('Cam', cd); sc.collection.objects.link(cam); sc.camera = cam; cam.rotation_mode = 'QUATERNION'
     X = []; last = None
     for i in range(NF):
-        t = i/FPS; tg, dr, ds, ln, ro = cam_at(t); shake = sum(.028*math.exp(-7*(t-h)) for h in (.95, 1.12, 8.9, 16.5, 16.7, 18.9, 22.08) if t >= h)
+        t = i/FPS; tg, dr, ds, ln, ro = cam_at(t); shake = sum(.028*math.exp(-7*(t-h)) for h in (.95, 1.12, 16.5, 16.7, 17.0, 17.3, 18.9, 22.08) if t >= h)+(.009*math.exp(-8*(t-8.9)) if t >= 8.9 else 0)
         tg = tg+Vector((math.sin(t*61), math.sin(t*47+1), math.sin(t*53+2)))*ds*shake; pos = tg+dr*ds; z = dr; x = Vector((0,0,1)).cross(z).normalized(); y = z.cross(x)
         qn = (Matrix((x, y, z)).transposed()).to_quaternion()@Quaternion((0, 0, 1), ro+shake*.4*math.sin(t*70))
         if last and last.dot(qn) < 0: qn.negate()
@@ -183,7 +190,12 @@ def build(w=1080, h=1920, spp=32, blur=False):
     r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100; c = sc.cycles; c.device = 'CPU'; c.samples = spp; c.use_adaptive_sampling = spp > 16; c.adaptive_threshold = .04
     c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 4; c.diffuse_bounces = 1; c.use_light_tree = False; sc.world.cycles.sampling_method = 'NONE'; c.glossy_bounces = 2; c.transmission_bounces = 2; c.transparent_max_bounces = 8; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 4
     r.use_persistent_data = True; r.use_motion_blur = blur; r.motion_blur_shutter = .5; r.motion_blur_position = 'START'; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGB'
-    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = 0
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - High Contrast'; sc.view_settings.exposure = .15
+    g = bpy.data.node_groups.new('Post', 'CompositorNodeTree'); g.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor'); a = g.nodes.new('CompositorNodeRLayers'); gl = g.nodes.new('CompositorNodeGlare'); z = g.nodes.new('NodeGroupOutput')
+    def put(k, v):
+        if k in gl.inputs: gl.inputs[k].default_value = v
+    put('Type', 'Bloom'); put('Quality', 'High'); put('Threshold', 1.0); put('Smoothness', .4); put('Strength', .55); put('Size', .45); put('Saturation', 1.); put('Clamp', True); put('Maximum', 4.)
+    g.links.new(a.outputs['Image'], gl.inputs['Image']); g.links.new(gl.outputs['Image'], z.inputs[0]); sc.compositing_node_group = g; r.use_compositing = True
     return G
 
 if __name__ == '__main__':

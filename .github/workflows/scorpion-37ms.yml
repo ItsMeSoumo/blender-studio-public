@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        part: [L20, L268, L345, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, L190, L435, L535]
+        part: [L1, L300, L518, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, L140, L345, L400]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -34,8 +34,8 @@ jobs:
           mkdir -p frames look
           B="./blender/blender -b --factory-startup --python-exit-code 1 -P scorpion_37ms/anim.py --"
           case "${{ matrix.part }}" in
-            L*) F="${{ matrix.part }}"; $B look "${F#L}" 1080 1920 40 blur ;;
-            *)  $B frames ${{ matrix.part }}:700:17 432 768 10 blur 2>&1 | tee frames/render_${{ matrix.part }}.log ;;
+            L*) F="${{ matrix.part }}"; $B look "${F#L}" 1080 1920 32 blur ;;
+            *)  $B frames ${{ matrix.part }}:700:17 540 960 12 blur 2>&1 | tee frames/render_${{ matrix.part }}.log ;;
           esac
           test -n "$(find frames look -name '*.png' -print -quit)"
       - uses: actions/upload-artifact@v4
