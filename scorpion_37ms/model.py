@@ -81,6 +81,10 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
         g = N.n('ShaderNodeNewGeometry'); f_ = N.n('ShaderNodeVectorMath', {'operation': 'DOT_PRODUCT'}, _0=N.n('ShaderNodeVectorMath', {'operation': 'NORMALIZE'}, _0=N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=g.outputs['Position'], _1=(0, 1, 1)).outputs[0]).outputs[0], _1=g.outputs['Incoming']).outputs['Value']
         s = N.n('ShaderNodeEmission', _0=(.10,.52,.86), _1=N.m('MULTIPLY', N.attr('["glow"]', 'OBJECT'), N.n('ShaderNodeMapRange', _0=f_, _1=-.6, _2=.7, _3=.10, _4=1.).outputs[0]))
         s = N.n('ShaderNodeMixShader', _0=N.m('MINIMUM', N.m('MULTIPLY', N.attr('["glow"]', 'OBJECT'), 1.4), 1), _1=N.n('ShaderNodeBsdfTransparent'), _2=haze(N, s))
+    elif kind == 'screen':                         # old picture tube: a flip-book of black and white film frames behind curved glass
+        uv = N.n('ShaderNodeSeparateXYZ', _0=N.attr('P0', out='Vector')); fr = N.attr('["fr"]', 'OBJECT'); row = N.m('FLOOR', N.m('DIVIDE', fr, 7.)); cl = N.m('SUBTRACT', fr, N.m('MULTIPLY', row, 7.))
+        q = N.n('ShaderNodeCombineXYZ', _0=N.m('DIVIDE', N.m('ADD', uv.outputs[0], cl), 7.), _1=N.m('DIVIDE', N.m('ADD', uv.outputs[1], N.m('SUBTRACT', 3., row)), 4.))
+        s = N.n('ShaderNodeEmission', _0=tex(N, 'tv_film.jpg', q.outputs[0], False), _1=N.m('MULTIPLY', N.attr('["glow"]', 'OBJECT'), 1.55)); s = N.n('ShaderNodeMixShader', _0=N.m('MULTIPLY', N.n('ShaderNodeFresnel', IOR=1.45).outputs[0], N.attr('["gloss"]', 'OBJECT')), _1=s, _2=N.n('ShaderNodeBsdfAnisotropic', Color=(.9,.9,.9), Roughness=.06))
     elif kind == 'arrow':
         g = N.m('MINIMUM', N.attr('["glow"]', 'OBJECT'), 1); s = N.n('ShaderNodeBsdfPrincipled', Base_Color=(.70,.90,1.), Roughness=.25, Coat_Weight=.6, Emission_Color=(.42,.80,1.), Emission_Strength=.42)
         s = N.n('ShaderNodeMixShader', _0=g, _1=N.n('ShaderNodeBsdfTransparent'), _2=haze(N, s))
@@ -107,14 +111,20 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
             crk = N.n('ShaderNodeTexVoronoi', {'feature': 'DISTANCE_TO_EDGE'}, Scale=5.2, Randomness=1.); N.set(crk, 'Vector', N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=P0, _1=(5., 2.2, 0)).outputs[0])
             far_ = N.n('ShaderNodeMapRange', _0=N.m('ABSOLUTE', N.m('SUBTRACT', x, RING)), _1=2.6, _2=.2).outputs[0]; crack = N.m('MULTIPLY', N.attr('["torn"]', 'OBJECT'), N.m('LESS_THAN', crk.outputs['Distance'], N.m('MULTIPLY', far_, .040)))
             c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=N.m('MAXIMUM', N.m('MULTIPLY', chip, N.m('MULTIPLY_ADD', near, .35, .16)), torn), _6=c, _7=(.15,.145,.14,1)).outputs[2]; c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=crack, _6=c, _7=(.004,.005,.006,1)).outputs[2]
+            fo = N.n('ShaderNodeSeparateXYZ', _0=N.attr('fold', out='Vector')); ta, tb = (N.m('MULTIPLY', N.m('PINGPONG', fo.outputs[i], .5), 2) for i in (0, 1)); fh = N.m('MINIMUM', ta, tb); tw = N.m('MULTIPLY', fo.outputs[2], N.attr('["torn"]', 'OBJECT'))
+            uv_ = N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=P0, _1=(1, 1, 0)).outputs[0]; n1 = N.n('ShaderNodeTexNoise', Scale=30., Detail=6., Roughness=.75); N.set(n1, 'Vector', uv_); n2 = N.n('ShaderNodeTexNoise', Scale=9., Detail=3., Roughness=.6); N.set(n2, 'Vector', uv_); br = N.n('ShaderNodeMapRange', _0=n2.outputs[0], _1=.47, _2=.62).outputs[0]
+            ridge = N.m('MULTIPLY', tw, N.m('MULTIPLY', N.m('MULTIPLY_ADD', br, .80, .08), N.n('ShaderNodeMapRange', _0=N.m('MULTIPLY_ADD', N.m('SUBTRACT', n1.outputs[0], .5), .30, fh), _1=.045, _2=.012).outputs[0])); vall = N.m('MULTIPLY', tw, N.n('ShaderNodeMapRange', _0=N.m('ABSOLUTE', N.m('SUBTRACT', ta, tb)), _1=.09, _2=.0).outputs[0])
+            flake = N.m('MULTIPLY', tw, N.n('ShaderNodeMapRange', _0=N.m('ADD', n1.outputs[0], N.m('MULTIPLY', N.m('SUBTRACT', .25, fh), .20)), _1=.64, _2=.67).outputs[0]); bare = N.m('MAXIMUM', ridge, N.m('MULTIPLY', flake, .8))
+            split = N.m('MULTIPLY', N.m('GREATER_THAN', tw, .35), N.m('LESS_THAN', fh, N.m('MULTIPLY', N.m('SUBTRACT', n2.outputs[0], .575), .42)))
+            c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=N.m('MULTIPLY', vall, .55), _6=c, _7=(.012,.014,.017,1)).outputs[2]; c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=bare, _6=c, _7=(.15,.155,.16,1)).outputs[2]; c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=split, _6=c, _7=(.002,.002,.003,1)).outputs[2]
             v = N.n('ShaderNodeTexNoise', {'noise_dimensions': '4D'}, Scale=.62, Detail=1., W=N.attr('tm', 'VIEW_LAYER')); N.set(v, 'Vector', N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=o, _1=(1,1,.3)).outputs[0])
             web = N.m('POWER', N.m('SUBTRACT', 1, N.m('ABSOLUTE', N.m('MULTIPLY_ADD', v.outputs[0], 2, -1))), 12.)       # thin moving light lines
             up = N.n('ShaderNodeSeparateXYZ', _0=N.n('ShaderNodeNewGeometry').outputs['Normal']).outputs[2]
             cau = N.m('MULTIPLY', N.m('MULTIPLY', web, N.m('MAXIMUM', up, 0)), N.m('MULTIPLY', N.m('SUBTRACT', 1, deep), 2.6))
             k = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=c); N.set(k, 'Scale', N.m('ADD', 1, cau)); N.set(b, 'Base Color', k.outputs[0])
-            N.set(b, 'Roughness', N.m('MULTIPLY_ADD', rg, .42, .10)); N.set(b, 'Metallic', N.m('MULTIPLY_ADD', torn, .35, .22))
+            N.set(b, 'Roughness', N.m('ADD', N.m('MULTIPLY_ADD', rg, .42, .10), N.m('MULTIPLY', tw, N.m('MULTIPLY_ADD', bare, -.08, .17)))); N.set(b, 'Metallic', N.m('MULTIPLY', N.m('SUBTRACT', 1, split), N.m('MAXIMUM', N.m('MULTIPLY_ADD', torn, .35, .22), N.m('MULTIPLY', bare, .85)))); N.set(b, 'Coat Weight', N.m('MULTIPLY', coat, N.m('SUBTRACT', 1, tw)))
             micro = N.n('ShaderNodeTexNoise', _0=o, Scale=260., Detail=2.).outputs[0]
-            h = N.m('ADD', N.m('MULTIPLY', tex(N, 'metal_plate_02_disp_2k.jpg', P0), .060), N.m('ADD', N.m('MULTIPLY', scr, N.m('MULTIPLY_ADD', near, -.0054, .006)), N.m('ADD', N.m('MULTIPLY', N.m('MULTIPLY', mt, mid), .0012), N.m('MULTIPLY', micro, .00007))))
+            h = N.m('ADD', N.m('MULTIPLY', tex(N, 'metal_plate_02_disp_2k.jpg', P0), .060), N.m('ADD', N.m('MULTIPLY', scr, N.m('MULTIPLY_ADD', near, -.0054, .006)), N.m('ADD', N.m('MULTIPLY', N.m('MULTIPLY', mt, mid), .0012), N.m('ADD', N.m('MULTIPLY', micro, .00007), N.m('ADD', N.m('MULTIPLY', bare, -.0016), N.m('MULTIPLY', split, -.03))))))
             N.set(b, 'Normal', N.n('ShaderNodeBump', Strength=.9, Distance=1., Height=h).outputs[0])
             heat = N.m('MULTIPLY', N.attr('["heat"]', 'OBJECT'), N.m('EXPONENT', N.m('MULTIPLY', N.m('POWER', N.m('ABSOLUTE', N.m('SUBTRACT', x, RING)), 1.3), -3.1)))
             N.set(b, 'Emission Color', (*HOT, 1)); N.set(b, 'Emission Strength', N.m('MULTIPLY', heat, 1.35))
@@ -122,6 +132,9 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
             uv = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=o); uv.inputs['Scale'].default_value = .30
             c = N.n('ShaderNodeMix', {'data_type': 'RGBA', 'blend_type': 'MULTIPLY'}, _0=.85, _6=col, _7=N.n('ShaderNodeHueSaturation', Saturation=.6, Value=3.0, Color=tex(N, 'metal_plate_02_diff_2k.jpg', uv, False, True))).outputs[2]
             N.set(b, 'Base Color', c); N.set(b, 'Roughness', N.m('MULTIPLY_ADD', tex(N, 'metal_plate_02_rough_2k.jpg', uv, box=True), .55, .10)); N.set(b, 'Normal', N.n('ShaderNodeBump', Strength=.5, Distance=1., Height=N.m('MULTIPLY', tex(N, 'metal_plate_02_disp_2k.jpg', uv, box=True), .012)).outputs[0])
+        elif kind in ('wood', 'wall'):
+            uv = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=o); uv.inputs['Scale'].default_value = 1.35 if kind == 'wood' else 1.9; im_ = tex(N, 'walnut_1k.jpg' if kind == 'wood' else 'wall_60s.jpg', uv, False, True)
+            N.set(b, 'Base Color', N.n('ShaderNodeMix', {'data_type': 'RGBA', 'blend_type': 'MULTIPLY'}, _0=1., _6=col, _7=N.n('ShaderNodeHueSaturation', Saturation=1.15 if kind == 'wood' else .9, Value=2.0 if kind == 'wood' else .9, Color=im_)).outputs[2])
         elif kind == 'leather':
             uv = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=N.attr('P0', out='Vector')); uv.inputs['Scale'].default_value = 2.6; c = N.n('ShaderNodeMix', {'data_type': 'RGBA', 'blend_type': 'MULTIPLY'}, _0=1., _6=col, _7=N.n('ShaderNodeHueSaturation', Saturation=.9, Value=3.2, Color=tex(N, 'brown_leather_albedo_1k.jpg', uv, False))).outputs[2]
             N.set(b, 'Base Color', c); N.set(b, 'Normal', N.n('ShaderNodeBump', Strength=.8, Distance=1., Height=N.m('MULTIPLY', tex(N, 'brown_leather_disp_1k.jpg', uv), .06)).outputs[0])
@@ -207,18 +220,20 @@ def build_sub():
     G = {}; SUB = G['sub'] = empty('SUB'); TAIL = G['tail'] = empty('TAIL', parent=SUB); hull = mat('hull', .42, .15, 'hull', .18)
     a, b = math.radians(8), math.radians(172)
     G['near'] = shell('HullNear', RING, 14, a, b, SUB, 160, 130, bias=1.7); G['far'] = shell('HullFar', RING, 14, b, a+TAU, SUB, 160, 150, bias=1.7)
-    G['bow'] = shell('HullBow', 14, 36.4, 0, TAU, SUB, 90, 160); G['aft'] = shell('HullTail', -40.3, RING, 0, TAU, TAIL, 250, 230, bias=-1.35)
+    G['bow'] = shell('HullBow', 14, 36.4, 0, TAU, SUB, 90, 160); G['aft'] = shell('HullTail', -40.3, RING, 0, TAU, TAIL, 400, 400, bias=-1.35)
     tooth, flare, star, star2 = knots(3, 26, 0, 1, .75), knots(4, 15, 0, 1, .6), knots(5, 13, 0, 1, .8), knots(6, 21, 0, 1, .5)
     def burst(c):                                 # the joint's lip is torn into sharp plates and forced outward
         t = np.arctan2(-c[:,1], c[:,2]); s = np.clip((RING+3.0-c[:,0])/3.0, 0, 1); u = np.maximum(s-.18, 0)/.82; q = 1+u*(.05+.40*flare(t)**1.4)+.05*np.sin(np.pi*s)*diamond(c[:,0], t, 1.5, 11); c[:,1] *= q; c[:,2] *= q
         c[:,0] += s**2*(.15+2.1*tooth(t)); return c
     def crush(c):                                 # the tail's mouth folds inward in a star; behind it the plate buckles in diamonds
         t = np.arctan2(-c[:,1], c[:,2]); u = np.clip((c[:,0]-RING+5)/5, 0, 1); w = np.clip((c[:,0]-RING+16)/12, 0, 1)**1.3
-        q = 1-u**1.2*(.12+.26*star(t))-u*.05*star2(t)-w*(.095-.045*u)*diamond(c[:,0]+.4*star2(t), t, 2.9, 8)-w*.018*tri(c[:,0]/.95+.3*star(t)); c[:,1] *= q; c[:,2] *= q; return c
+        q = 1-u**1.2*(.12+.26*star(t))-u*.05*star2(t)-w*(.165-.075*u)*(.55+.45*star(t+1.1))*diamond(c[:,0]+1.0*star2(t), t, 2.9, 8)-w*.022*diamond(c[:,0]+1.0*star2(t), t, 1.45, 16); c[:,1] *= q; c[:,2] *= q; return c
+    co = np.empty(len(G['aft'].data.vertices)*3, np.float32); G['aft'].data.vertices.foreach_get('co', co); co = co.reshape(-1, 3); nt_ = 400; t = np.tile(np.linspace(0, TAU, nt_), len(co)//nt_); xs_ = (co[:,0]+1.0*star2(t))/2.9; w = np.clip(np.clip((co[:,0]-RING+16)/12, 0, 1)**1.3*1.6, 0, 1)
+    G['aft'].data.attributes.new('fold', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.stack([xs_+8*t/TAU, xs_-8*t/TAU, w], -1).astype(np.float32).ravel())      # the two crease phases, so the shader can draw them razor sharp
     G['k_burst'] = [key_shape(G[k], 'burst', burst) for k in ('near', 'far')]; G['k_crush'] = [key_shape(G['aft'], 'crush', crush)]
     def dent(c):                                  # first buckle, before it lets go
-        t = np.arctan2(-c[:,1], c[:,2]); u = np.exp(-((c[:,0]-RING)/1.5)**2); q = 1-u*(.07+.07*np.maximum(lobes(t), 0)); c[:,1] *= q; c[:,2] *= q; return c
-    G['k_dent'] = [key_shape(G[k], 'dent', dent) for k in ('near', 'far', 'aft')]
+        t = np.arctan2(-c[:,1], c[:,2]); a_ = np.abs(c[:,0]-RING+.35*(tooth(t)-.5)); u = np.clip(1-a_/2.3, 0, 1)**1.25; top_ = np.clip(np.cos(t+.35), 0, 1)**1.5; q = 1-u*(.055+.075*star(t)+.17*top_)+.030*np.clip(1-np.abs(a_-2.5)/1.1, 0, 1)*top_; c[:,1] *= q; c[:,2] *= q; return c
+    G['k_dent'] = [key_shape(G[k], 'dent', dent) for k in ('near', 'far', 'aft')]; G['dent'] = dent
     # sail, planes, fairing, hatches
     S = Soup(); fin(S, (8.5, 19.2), (9.6, 18.7), 4.3, 11.9, 2.1, BLACK, n=40); PL = Soup(); fin(PL, (14.4, 17.6), (14.9, 17.1), -4.7, 0, .34, BLACK, 'y'); fin(PL, (14.4, 17.6), (14.9, 17.1), 4.7, 0, .34, BLACK, 'y')
     PL.V = [(x, y, z+7.6) for x, y, z in PL.V]; PL.obj('Planes', hull, SUB, .04, glass=0)
@@ -243,9 +258,9 @@ def build_sub():
     o = S.obj('Prop', mat('brass', .24, 1., 'brass'), PROP); q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = .05
     # 589 on the sail
     for y, rz in ((-1.075, 0), (1.075, math.pi)):
-        c = bpy.data.curves.new('n', 'FONT'); c.body = '589'; c.size = 1.9; c.extrude = .015; c.align_x = 'CENTER'; t = bpy.data.objects.new('tmp', c); bpy.context.scene.collection.objects.link(t)
+        c = bpy.data.curves.new('n', 'FONT'); c.body = 'SCORPION'; c.size = 1.62; c.extrude = .015; c.space_character = 1.06; c.font = bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Montserrat-ExtraBold.ttf'), check_existing=True); c.align_x = 'CENTER'; t = bpy.data.objects.new('tmp', c); bpy.context.scene.collection.objects.link(t)
         me = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t)
-        o = mesh('Num', [v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons], (.62,.64,.63), mat('scrap', .5, .35, 'paint'), SUB, smooth=False); o.location = (13.2, y, 8.9); o.rotation_euler = (math.pi/2, 0, rz)
+        o = mesh('Num', [v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons], (.62,.64,.63), mat('scrap', .5, .35, 'paint'), SUB, smooth=False); k_ = 7.3/max(o.dimensions.x, .1); o.scale = (k_, k_, 1); o.location = (13.55, y, 9.35); o.rotation_euler = (math.pi/2, 0, rz)
     # inside
     rnd = random.Random(5); D = Soup(); H = Soup(); WHITE = (.50,.50,.47); NAVY = (.03,.07,.20); OLIVE = (.13,.16,.07); GREY = (.30,.34,.36); DARK = (.05,.055,.06); PIPE = ((.55,.05,.03), (.75,.48,.05), (.05,.22,.50), STEEL, BRASS)
     def disc(S, x, k, col):
@@ -327,7 +342,7 @@ def build_sub():
     # weak ring glow + inward pressure arrows
     n, k = 160, 10; r0 = float(R(RING))+.004
     V = [(RING+.10*math.cos(TAU*j/k), (r0+.030*math.sin(TAU*j/k))*math.sin(TAU*i/n), (r0+.030*math.sin(TAU*j/k))*math.cos(TAU*i/n)) for i in range(n) for j in range(k)]
-    G['ring'] = mesh('WeakRing', V, [(i*k+j, i*k+(j+1)%k, ((i+1)%n)*k+(j+1)%k, ((i+1)%n)*k+j) for i in range(n) for j in range(k)], HOT, mat('glow', kind='glow'), SUB, glow=0)
+    G['ring'] = mesh('WeakRing', V, [(i*k+j, i*k+(j+1)%k, ((i+1)%n)*k+(j+1)%k, ((i+1)%n)*k+j) for i in range(n) for j in range(k)], HOT, mat('glow', kind='glow'), SUB, glow=0); G['k_dent'].append(key_shape(G['ring'], 'dent', G['dent']))
     S = Soup()                                     # frames seen through the ghosted plate: full size ahead of the ring, smaller and smaller behind it
     for i, x in enumerate(np.arange(RING-1.9, -31, -1.9)): r_ = float(R(x)); ringweb(S, x-.05, x+.05, r_-.30, r_-.11, (.42,.50,.54), 72)
     for a_ in range(8): xs_ = np.linspace(RING-.6, -31.5, 24); [S.cyl((u, -(float(R(u))-.2)*math.sin(TAU*(a_+.5)/8), (float(R(u))-.2)*math.cos(TAU*(a_+.5)/8)), (v, -(float(R(v))-.2)*math.sin(TAU*(a_+.5)/8), (float(R(v))-.2)*math.cos(TAU*(a_+.5)/8)), .028, STEEL, 6) for u, v in zip(xs_[:-1], xs_[1:])]
@@ -337,6 +352,10 @@ def build_sub():
         M = Matrix.Rotation(TAU*i/12, 4, 'X'); f = lambda p: M@Vector((p[0], p[1], p[2]+r0))
         S.cyl(f((0,0,4.1)), f((0,0,1.9)), .03, BLUE, 24, .20); S.cyl(f((0,0,1.95)), f((0,0,.55)), .47, BLUE, 32, .01)
     o = S.obj('Arrows', mat('arrow', kind='arrow'), G['arrows'], glow=0); G['arrow_mesh'] = o
+    G['push'] = empty('PUSH', (0, 0, 0), TAIL); S = Soup()
+    for i in range(8):
+        M = Matrix.Rotation(TAU*(i+.5)/8, 4, 'X'); a_, b_, c_ = (M@Vector(v) for v in ((-47.5, 0, 6.9), (-41.2, 0, 4.6), (-37.6, 0, 3.29))); S.cyl(a_, b_, .05, BLUE, 24, .27); S.cyl(b_, c_, .66, BLUE, 32, .01)
+    G['push_mesh'] = S.obj('PushArrows', mat('arrow', kind='arrow'), G['push'], glow=0)
     # water that seems to fill the hull: a lofted interior body clipped at a moving level
     xs = np.linspace(-13.3, 34, 80); nt = 72; V = [(x, -.93*float(R(x))*math.sin(TAU*j/nt), .93*float(R(x))*math.cos(TAU*j/nt)) for x in xs for j in range(nt)]
     F = [(i*nt+j, i*nt+(j+1)%nt, (i+1)*nt+(j+1)%nt, (i+1)*nt+j) for i in range(79) for j in range(nt)]+[tuple(range(nt)), tuple(range(79*nt, 80*nt))[::-1]]
@@ -369,7 +388,7 @@ def build_sub():
     clump = .75+.55*np.sin(3*t+1)*np.sin(7*t)+.3*np.sin(13*t+2); rr = 4.2+7.5*u*np.maximum(clump, .15); x1 = RING+g.normal(-.6, .9, n)*(1+2.2*u)-1.2*u
     G['foam'] = swarm('Foam', np.stack([RING+g.normal(0, .12, n), -4.15*np.sin(t), 4.15*np.cos(t)], -1), np.stack([x1, -rr*np.sin(t+.25*u), rr*np.cos(t+.25*u)], -1)+g.normal(0, .16, (n, 3)), (.012+.095*g.beta(1.0, 8, n))*(1+.8*u), foam, SUB, 2)
     n = 40; t = np.arange(n)/n*TAU*3+g.normal(0, .2, n); u = g.beta(1.3, 1.8, n); r1 = 4.5+5.2*u; x1 = RING+g.normal(-.8, .8, n)-1.6*u; G['mist'] = swarm('Mist', np.stack([RING+g.normal(0, .1, n), -4.2*np.sin(t), 4.2*np.cos(t)], -1), np.stack([x1, -r1*np.sin(t), r1*np.cos(t)], -1), .8+2.6*u*g.uniform(.6, 1.2, n), mat('mist', kind='mist'), SUB, 3); G['mist'][0].visible_shadow = False
-    n = 4600; t = g.uniform(0, TAU, n); x = g.beta(1.1, 1.5, n); hull_r = R(RING+x*15.4)*.90; rr = hull_r-np.abs(g.normal(0, .26, n))
+    n = 1700; t = g.uniform(0, TAU, n); x = g.beta(1.1, 1.5, n); hull_r = R(RING+x*15.4)*.90; rr = hull_r-np.abs(g.normal(0, .26, n))
     G['wake'] = swarm('Wake', np.stack([RING+.2*x, -rr*np.sin(t), rr*np.cos(t)], -1), np.stack([RING+x*15.4, -rr*np.sin(t), rr*np.cos(t)], -1), .010+.050*g.beta(1.05, 8, n), foam, SUB)
     def jet(name, p, v, zend, n, spread, size, seed, per=8):          # beads travel exactly one pattern length per loop, so the stream never jumps
         g = np.random.default_rng(seed); T = (v[2]+math.sqrt(v[2]**2+2*9.8*(p[2]-zend)))/9.8; m = n//per; u0 = np.sort(g.random(m))/per; o_ = g.normal(0, 1, (m, 3)); sz = size*(.35+g.beta(1.2, 4, m)*1.6)
@@ -403,11 +422,13 @@ def build_sub():
     G['edge'] = S.obj('CutEdge', mat('paint', .5, 0, 'paint'), SUB, smooth=False)
     return G
 
-def build_fish(n=95, seed=5):
+FISH = []
+def build_fish(n=95, seed=5, skip=()):
     """A loose school of silver fish for scale and life near the surface."""
-    q = random.Random(seed); S = Soup()
-    for _ in range(n):
-        a = q.gauss(0, 1); c = Vector((a*13, q.gauss(0, 7), q.gauss(0, 4.2)+.10*a*a)); k = q.uniform(.55, 1.05); M = Matrix.Translation(c)@Euler((0, q.gauss(0, .10), q.gauss(0, .18))).to_matrix().to_4x4(); cv = q.uniform(-.16, .16); V, F = [], []; m = 8
+    q = random.Random(seed); S = Soup(); FISH.clear()
+    for i_f in range(n):
+        a = q.gauss(0, 1); c = Vector((a*13, q.gauss(0, 7), q.gauss(0, 4.2)+.10*a*a)); k = q.uniform(.55, 1.05); M = Matrix.Translation(c)@Euler((0, q.gauss(0, .10), q.gauss(0, .18))).to_matrix().to_4x4(); cv = q.uniform(-.16, .16); V, F = [], []; m = 8; FISH.append(c)
+        if i_f in skip: continue
         for i, (x, h) in enumerate(((.95,.03), (.76,.13), (.42,.22), (0,.235), (-.40,.16), (-.80,.045))):
             for j in range(m): t = TAU*j/m; V.append((x*k, (cv*x*x+.52*h*math.sin(t))*k, h*k*math.cos(t)))
         F = [(i*m+j, i*m+(j+1)%m, (i+1)*m+(j+1)%m, (i+1)*m+j) for i in range(5) for j in range(m)]; t0 = len(V); V += [(-.78*k, cv*.6*k, 0), (-1.10*k, cv*1.2*k, .19*k), (-.95*k, cv*k, 0), (-1.10*k, cv*1.2*k, -.19*k), (.25*k, 0, .19*k), (-.15*k, 0, .36*k), (-.25*k, 0, .17*k)]; F += [(t0, t0+1, t0+2), (t0, t0+2, t0+3), (t0+4, t0+5, t0+6)]
@@ -427,7 +448,7 @@ def build_piano():
     n = len(P)
     def slab(z0, z1, k, col, M=None):
         V = [Vector((p.x*k, p.y*k, z)) for z in (z0, z1) for p in P]; S.add([M@v for v in V] if M else V, [tuple(range(n))[::-1], tuple(range(n, 2*n))]+[(i, (i+1)%n, n+(i+1)%n, n+i) for i in range(n)], col)
-    slab(.55, .86, 1, K); slab(.861, .868, .93, (.42,.17,.05)); [S.cyl((-.60+i*.062, -.45, .885), (-.62+i*.040, .74-i*.045, .885), .006, (.85,.70,.40), 6) for i in range(19)]; S.box((0, -.44, .885), (1.25, .09, .03), GOLD); S.cyl((-.66, -.40, .885), (-.60, .78, .885), .035, GOLD, 10); S.cyl((.62, -.40, .885), (-.30, .76, .885), .035, GOLD, 10); lid = Matrix.Translation((-.74, 0, .87))@Matrix.Rotation(math.radians(-38), 4, 'Y')@Matrix.Translation((.74, 0, 0)); slab(0, .025, 1.01, K, lid)
+    slab(.55, .86, 1, K); slab(.861, .868, .93, (.42,.17,.05)); [S.cyl((-.60+i*.062, -.45, .885), (-.62+i*.040, .74-i*.045, .885), .006, (.85,.70,.40), 6) for i in range(19)]; S.box((0, -.44, .885), (1.25, .09, .03), GOLD); S.cyl((-.66, -.40, .885), (-.60, .78, .885), .035, GOLD, 10); S.cyl((.62, -.40, .885), (-.30, .76, .885), .035, GOLD, 10); lid = Matrix.Translation((-.74, 0, .87))@Matrix.Rotation(math.radians(-38), 4, 'Y')@Matrix.Translation((.74, 0, 0)); slab(0, .025, 1.01, K, lid); slab(-.006, -.001, .95, (.34,.135,.036), lid)
     S.box((0, -.86, .64), (1.48, .24, .10), K); S.box((0, -.87, .70), (1.24, .16, .02), (.85,.83,.76))
     for i in range(36):
         if i % 7 not in (2, 6): S.box((-.61+(i+.5)*1.24/36*1.0, -.84, .72), (.017, .10, .022), (.01,.01,.01))
@@ -473,3 +494,69 @@ def build_world():
     def sun(name, rot, e, col, ang):
         l = bpy.data.lights.new(name, 'SUN'); l.energy = e; l.color = col; l.angle = math.radians(ang); o = bpy.data.objects.new(name, l); sc.collection.objects.link(o); o.rotation_euler = [math.radians(v) for v in rot]; return o
     return dict(key=sun('Key', (28, -22, 0), 6.8, (.82,.95,1), 6), rim=sun('Rim', (-68, 12, 0), 3.4, (.35,.75,1), 12), fill=sun('Fill', (78, 0, 18), 2.0, (.55,.80,1), 30))
+
+
+def build_tv():
+    """Wooden 1960s television on a sideboard, in a closed little room. Screen centre = origin, looking toward -Y."""
+    T = empty('TV'); W, Hh = .250, .1875; wood = mat('walnut', .30, 0, 'wood', .5); ON = (1, 1, 1)
+    def ring(k, y, n=96, p=5.): return [(W*k*math.copysign(abs(math.cos(TAU*i/n))**(2/p), math.cos(TAU*i/n)), y, Hh*k*math.copysign(abs(math.sin(TAU*i/n))**(2/p), math.sin(TAU*i/n))) for i in range(n)]
+    V = [(0, -.012, 0)]; n = 96; ks = np.linspace(0, 1, 13)[1:]
+    for k in ks: V += ring(k, -.012*(1-k*k))
+    F = [(0, 1+(i+1)%n, 1+i) for i in range(n)]+[(1+j*n+i, 1+j*n+(i+1)%n, 1+(j+1)*n+(i+1)%n, 1+(j+1)*n+i) for j in range(len(ks)-1) for i in range(n)]
+    scr = mesh('Screen', V, F, ON, mat('screen', kind='screen'), T, angle=3.2, glow=1, fr=0, gloss=1, p0=np.array([(v[0]/(2*W)+.5, v[2]/(2*Hh)+.5, 0) for v in V], np.float32))
+    def rim(name, prof, col, m):                  # rounded frames round the tube
+        P = [ring(k, y) for k, y in prof]; V = [v for r_ in P for v in r_]; mesh(name, V, [(j*n+i, j*n+(i+1)%n, (j+1)*n+(i+1)%n, (j+1)*n+i) for j in range(len(P)-1) for i in range(n)], col, m, T, angle=.5)
+    rim('Mask', ((.985, .004), (1.0, -.004), (1.06, -.020), (1.085, -.024)), (.035,.033,.030), mat('tvmask', .55)); rim('Trim', ((1.085, -.020), (1.09, -.030), (1.105, -.032), (1.12, -.028), (1.122, -.016)), (.85,.56,.22), mat('tvgold', .22, 1.))
+    S = Soup(); x0, x1, z0, z1 = -.325, .475, -.262, .262; cx, w = (x0+x1)/2, x1-x0; t = .022                                      # cabinet: four boards, so the front is recessed
+    for c, d in (((cx, .17, z1), (w+t, .44, t)), ((cx, .17, z0), (w+t, .44, t)), ((x0, .17, 0), (t, .44, z1-z0)), ((x1, .17, 0), (t, .44, z1-z0)), ((cx, .38, 0), (w, .01, z1-z0))): S.box(c, d, ON)
+    for sx in (x0+.05, x1-.05):
+        for y in (.0, .33): S.cyl((sx, y, z0-.01), (sx+(.02 if sx > 0 else -.02), y+(-.015 if y < .1 else .015), -.375), .017, ON, 20, .010)
+    S.obj('Cabinet', wood, T, .006)
+    V = ring(1.12, -.018); O = []
+    for v in V: a, b = v[0]/(1.12*W), v[2]/(1.12*Hh); q = max(abs(a), abs(b)); O.append(((x0+.300)/2+a/q*(.300-x0)/2, -.018, b/q*z1))
+    mesh('Fascia', V+O, [(i, n+i, n+(i+1)%n, (i+1)%n) for i in range(n)], (.62,.55,.42), mat('tvface', .42, 0, None, .2), T, smooth=False)
+    S = Soup(); S.box((.3875, -.010, 0), (.175, .012, z1-z0), (.10,.075,.055))                                                       # control panel: speaker slats, two dials, small knobs
+    for i in range(15): S.box((.3875, -.020, -.225+i*.0145), (.150, .012, .0065), (.55,.40,.20))
+    S.obj('Panel', mat('tvpanel', .5), T, .0015); S = Soup()
+    for z, r in ((.185, .042), (.085, .042)):
+        S.cyl((.3875, -.016, z), (.3875, -.030, z), r, (.80,.55,.24), 48, r*.96); S.cyl((.3875, -.030, z), (.3875, -.058, z), r*.52, (.92,.86,.72), 40, r*.46); S.box((.3875, -.060, z+r*.2), (.004, .004, r*.42), (.25,.10,.05))
+        for i in range(12): a = TAU*i/12; S.box((.3875+r*.80*math.sin(a), -.0312, z+r*.80*math.cos(a)), (.004, .002, .004), (.12,.06,.03))
+    for x in (.345, .3875, .430): S.cyl((x, -.014, .018), (x, -.036, .018), .0095, (.92,.86,.72), 24, .008)
+    S.obj('Dials', mat('tvgold2', .28, .55), T, .0008); S = Soup()                                                                    # rabbit ears
+    S.cyl((.06, .14, z1+.008), (.06, .14, z1+.045), .050, (.05,.045,.04), 40, .030)
+    for dx in (-.30, .24): a = Vector((.06, .14, z1+.045)); b = a+Vector((dx, .02, .46)); S.cyl(a, a.lerp(b, .5), .0042, (.8,.8,.82), 12); S.cyl(a.lerp(b, .5), b, .0028, (.8,.8,.82), 12); S.cyl(b, b+Vector((dx, 0, .46)).normalized()*.012, .006, (.8,.8,.82), 12)
+    S.obj('Ears', mat('chrome', .18, 1.), T)
+    S = Soup(); S.box((0, .30, -.395), (2.6, .95, .035), ON); S.box((0, .33, -.86), (2.4, .85, .90), ON); S.obj('Sideboard', wood, T, .006)
+    r = 2.2; S = Soup(); S.add([(-r, .84, -1.4), (r, .84, -1.4), (r, .84, 1.7), (-r, .84, 1.7)], [(0, 1, 2, 3)], (1, 1, 1)); S.obj('Wallpaper', mat('wallpaper', .85, 0, 'wall'), T, smooth=False)
+    S = Soup(); q = (.20,.13,.08); y0 = -3.2
+    S.add([(-r, y0, -1.4), (r, y0, -1.4), (r, .84, -1.4), (-r, .84, -1.4), (-r, y0, 1.7), (r, y0, 1.7), (r, .84, 1.7), (-r, .84, 1.7)], [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (0, 3, 7, 4), (1, 5, 6, 2)], q); S.obj('Room', mat('room', .9), T, smooth=False)
+    S = Soup(); lx, ly = -.62, .36; S.cyl((lx, ly, -.377), (lx, ly, -.36), .085, (.7,.42,.16), 40); S.cyl((lx, ly, -.36), (lx, ly, -.20), .060, (.75,.30,.08), 40, .075); S.cyl((lx, ly, -.20), (lx, ly, -.06), .075, (.75,.30,.08), 40, .022); S.cyl((lx, ly, -.06), (lx, ly, .05), .008, (.8,.6,.3), 16); S.obj('LampBase', mat('ceramic', .15, 0, None, 1.), T)
+    n2 = 48; V = [(lx+q_*math.sin(TAU*i/n2), ly+q_*math.cos(TAU*i/n2), z) for z, q_ in ((.0, .19), (.29, .115)) for i in range(n2)]; o = mesh('Shade', V, [(i, (i+1)%n2, n2+(i+1)%n2, n2+i) for i in range(n2)], (1.,.60,.26), mat('glow', kind='glow'), T, glow=1.15); o.visible_shadow = False
+    def light(name, loc, e, col, size, look):
+        l = bpy.data.lights.new(name, 'AREA'); l.energy = e; l.color = col; l.size = size; o = bpy.data.objects.new(name, l); bpy.context.scene.collection.objects.link(o); o.parent = T; o.location = loc; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (Vector(look)-Vector(loc)).to_track_quat('-Z', 'Y'); return o
+    L = [light('LampL', (-.62, .20, .62), 9, (1.,.62,.30), .25, (-.45, .60, -.1)), light('RoomKey', (-1.2, -1.9, 1.35), 30, (1.,.74,.48), .7, (0, 0, -.1)), light('TubeGlow', (0, -.10, 0), 1.6, (.72,.86,1.), .3, (0, -1, -.35))]
+    return T, scr, L
+
+def build_barrel():
+    """A plain 200-litre steel drum. Built ten times larger and scaled down, so textures and folds keep their detail."""
+    B = empty('BARREL'); rr, hh = 2.92, 4.40; pr = [(0, -4.18), (1.5, -4.18), (2.70, -4.18), (2.76, -4.40), (3.0, -4.42), (3.02, -4.28), (rr, -4.18)]
+    for z in np.linspace(-4.05, 4.05, 110): pr.append((rr+.13*math.exp(-((abs(z)-1.45)/.16)**2)+.035*math.exp(-((abs(abs(z)-3.1))/.10)**2), z))
+    pr += [(a, -b) for a, b in pr[:7][::-1]]; n = 170; m = len(pr); t = np.linspace(0, TAU, n); P = np.array(pr); V = np.stack([np.outer(P[:,0], np.sin(t)), -np.outer(P[:,0], np.cos(t)), np.repeat(P[:,1:2], n, 1)], -1).reshape(-1, 3)
+    F = [(i*n+j, i*n+j+1, (i+1)*n+j+1, (i+1)*n+j) for i in range(m-1) for j in range(n-1)]; z = V[:,2]; T_ = np.tile(t, m); col = np.where((np.abs(z) < 1.32)[:, None], np.array((.62,.60,.52)), np.array((.60,.150,.020)))
+    st = knots(12, 7, 0, 1, .8); st2 = knots(13, 11, 0, 1, .5); env = np.clip(1-(np.abs(z)/4.15)**2.4, 0, 1)
+    o = mesh('Drum', V, F, col, mat('hull', .42, .15, 'hull', .18), B, angle=.5, glass=0, heat=0, torn=0, peek=0, p0=np.stack([T_/TAU*1.0, z/11., np.full(len(V), 100.)], -1)); ph = (z+.9*st2(T_))/2.6
+    o.data.attributes.new('fold', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.stack([ph+5*T_/TAU, ph-5*T_/TAU, np.clip(env*1.3, 0, 1)], -1).astype(np.float32).ravel())
+    def sq(c, a, b, f, short, tw):
+        q = 1-env*(a+b*st(T_+.35*c[:,2]))-env*f*diamond(c[:,2]+.9*st2(T_), T_, 2.6, 5); an = tw*c[:,2]/4.4*env**.3; x, y = c[:,0]*q, c[:,1]*q; ca, sa = np.cos(an), np.sin(an); zz = c[:,2]*(1-short)
+        return np.stack([x*ca-y*sa+1.05*short*3*env*np.sin(zz*.62+.5), (x*sa+y*ca)*(1-.62*short*(.35+env)), zz+.62*short*2*x*.30], -1)
+    k1 = key_shape(o, 'press', lambda c: sq(c, .03, .10, .03, .01, 0)); k2 = key_shape(o, 'crushed', lambda c: sq(c, .16, .42, .26, .34, .75)); o.scale = (.1,)*3; return B, o, k1, k2
+
+def build_barrel_bubbles():
+    """Air squeezed out of the drum: starts on its skin, bursts outward, then climbs."""
+    import bmesh; out = []
+    for name, n, sub, size, kind, seed in (('DrumAir', 260, 2, .050, 'bubble', 41), ('DrumFoam', 2600, 1, .017, 'foam', 42)):
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1); iv = np.array([v.co[:] for v in bm.verts]); fc = np.array([[v.index for v in f.verts] for f in bm.faces]); bm.free()
+        g = np.random.default_rng(seed); t = g.uniform(0, TAU, n); z = g.uniform(-.38, .38, n); u = g.beta(1.2, 2.2, n); rad = np.stack([np.sin(t), np.cos(t), np.zeros(n)], -1); p0 = rad*.24+np.stack([0*z, 0*z, z], -1); p1 = p0+rad*(.12+.75*u)[:, None]+g.normal(0, .07, (n, 3))+np.stack([0*z, 0*z, .35+1.5*g.beta(1.6, 1.6, n)], -1); sz = size*(.25+g.beta(1.1, 3.5, n)*1.6)
+        V0 = (p0[:, None]+iv[None]*(sz*.3)[:, None, None]).reshape(-1, 3); V1 = (p1[:, None]+iv[None]*sz[:, None, None]).reshape(-1, 3); F = (fc[None]+np.arange(n)[:, None, None]*len(iv)).reshape(-1, 3).tolist()
+        o = mesh(name, V0, F, (.8,.92,.97), mat(kind, kind=kind), None, angle=3.2); o.shape_key_add(name='Basis'); k = o.shape_key_add(name='out'); k.data.foreach_set('co', V1.astype(np.float32).ravel()); out.append((o, k))
+    return out
