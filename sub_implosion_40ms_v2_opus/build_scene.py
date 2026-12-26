@@ -370,12 +370,12 @@ def curtain(cam, lens, frames, mats):
         hide_outside(o, 599, 716)
         return o
 
-    layer("CurtFar", 3800, 2.4, 6.0, (0.012, 0.082), 0.95, 599, 716, bub, conc=2.2)
-    layer("CurtMid", 1200, 1.0, 2.4, (0.014, 0.095), 1.25, 600, 716, bub, conc=2.6)
-    layer("CurtNear", 130, 0.55, 1.1, (0.018, 0.072), 1.7, 603, 712, bub, conc=2.4)
-    layer("CurtFoam", 4800, 1.2, 5.0, (0.004, 0.015), 1.05, 599, 716, foam, conc=3.0)
-    for i in (1, 2, 3):
-        layer(f"CurtShard{i}", 8, 0.85, 2.2, (0.045, 0.11), 1.35, 606, 708, shard_mesh(carb, i), spin=True, conc=1.4, xs=0.95)
+    layer("CurtFar", 2600, 2.4, 6.0, (0.012, 0.072), 0.95, 599, 716, bub, conc=2.2)
+    layer("CurtMid", 800, 1.0, 2.4, (0.014, 0.082), 1.25, 600, 716, bub, conc=2.6)
+    layer("CurtNear", 100, 0.55, 1.1, (0.016, 0.062), 1.7, 603, 712, bub, conc=2.4)
+    layer("CurtFoam", 3800, 1.2, 5.0, (0.004, 0.014), 1.05, 599, 716, foam, conc=3.0)
+    for i in (1, 2):
+        layer(f"CurtShard{i}", 4, 0.85, 2.2, (0.024, 0.058), 1.35, 606, 708, shard_mesh(carb, i), spin=True, conc=1.4, xs=0.95)
     m, N = new_mat("CurtainHaze")
     a = N.val(0.0, "A")
     tc = N.n("ShaderNodeTexCoord").outputs["Object"]
@@ -486,8 +486,8 @@ def set_A():
     for o in d_items:
         bake_fc(o, "hide_render", None, [-5, 76, 686], [0, 1, 0], "CONSTANT")
 
-    # Right scrolling depth tick rail (u=0.905, v=0.32..0.60)
-    a_r, b_r = hp(0.905, 0.32), hp(0.905, 0.60)
+    # Right scrolling depth tick rail (u=0.885, v=0.32..0.60 — safe margin from frame edge!)
+    a_r, b_r = hp(0.885, 0.32), hp(0.885, 0.60)
     bar = box("RailBar", (0.0036, a_r[1] - b_r[1], 0.002), (a_r[0], (a_r[1] + b_r[1]) / 2, -1), wh, dp, 0)
     camera_only(bar)
     bake_fc(bar, "hide_render", None, [-5, 76, 686], [0, 1, 0], "CONSTANT")
@@ -557,7 +557,7 @@ def set_B():
         w = np.array(pose(f))
         Q = (w @ np.c_[P, np.ones(len(P))].T).T[:, :3]
         # Generous margins: text pill at v=0.07..0.165, captions at v=0.831!
-        M4 = fit(d, lens, Q, (0.09, 0.27, 0.91, 0.69), roll=lerp(0.02, -0.02, k))
+        M4 = fit(d, lens, Q, (0.08, 0.25, 0.92, 0.72), roll=lerp(0.02, -0.02, k))
         return Matrix.Translation(M4.to_3x3() @ shake(f, 0.020 + 0.018 * k, 5.0, 1.3)) @ M4
 
     bake_matrix(cam, fr, cm)
@@ -694,28 +694,28 @@ def set_C():
 
     def branch(p, ang, L, d0, w, depth):
         pts, ds, a = [p.copy()], [d0], ang
-        nn = max(4, int(L / 0.045))
+        nn = max(4, int(L / 0.055))
         for i in range(nn):
-            a += rr_c.gauss(0, 0.30) + (ang - a) * 0.25
-            st = L / nn * rr_c.uniform(0.7, 1.3)
+            a += rr_c.gauss(0, 0.14) + (ang - a) * 0.35
+            st = L / nn * rr_c.uniform(0.75, 1.25)
             p = p + st * np.array((math.cos(a), math.sin(a)))
             pts.append(p.copy())
             ds.append(ds[-1] + st)
-            if depth < 3 and rr_c.random() < (0.17 if depth else 0.15):
-                branch(p.copy(), a + rr_c.choice((-1, 1)) * rr_c.uniform(0.45, 1.0), L * (1 - i / nn) * rr_c.uniform(0.4, 0.7), ds[-1], w * 0.58, depth + 1)
+            if depth < 2 and rr_c.random() < (0.14 if depth else 0.18):
+                branch(p.copy(), a + rr_c.choice((-1, 1)) * rr_c.uniform(0.45, 0.85), L * (1 - i / nn) * rr_c.uniform(0.38, 0.62), ds[-1], w * 0.56, depth + 1)
         segs.append((pts, ds, w))
         return pts, ds
 
-    mains = [branch(O.copy(), 2 * math.pi * (i + rr_c.uniform(-0.22, 0.22)) / 11, rr_c.uniform(0.85, 1.75) * (1.25 if abs(math.cos(2 * math.pi * i / 11)) > 0.75 else 0.85), 0.0, 0.014, 0) for i in range(11)]
-    for q in (0.16, 0.33, 0.55, 0.80):
-        for i in range(11):
-            if rr_c.random() < 0.78:
-                (p0, d0), (p1, d1) = mains[i], mains[(i + 1) % 11]
-                k0 = min(range(len(d0)), key=lambda k: abs(d0[k] - q * rr_c.uniform(0.85, 1.15)))
+    mains = [branch(O.copy(), 2 * math.pi * (i + rr_c.uniform(-0.18, 0.18)) / 5 + 0.28, rr_c.uniform(1.05, 1.65) * (1.2 if abs(math.cos(2 * math.pi * i / 5)) > 0.7 else 0.9), 0.0, 0.0085, 0) for i in range(5)]
+    for q in (0.28, 0.58):
+        for i in range(5):
+            if rr_c.random() < 0.55:
+                (p0, d0), (p1, d1) = mains[i], mains[(i + 1) % 5]
+                k0 = min(range(len(d0)), key=lambda k: abs(d0[k] - q * rr_c.uniform(0.88, 1.12)))
                 k1 = min(range(len(d1)), key=lambda k: abs(d1[k] - q))
                 A, B = p0[k0], p1[k1]
-                pts = [A * (1 - j / 8) + B * (j / 8) + (O - (A * (1 - j / 8) + B * (j / 8))) * 0.12 * math.sin(math.pi * j / 8) for j in range(9)]
-                segs.append((pts, [q + 0.05 + j / 8 * 0.18 for j in range(9)], 0.007))
+                pts = [A * (1 - j / 6) + B * (j / 6) for j in range(7)]
+                segs.append((pts, [q + 0.05 + j / 6 * 0.18 for j in range(7)], 0.0045))
 
     def ribbon(name, wmul, off, mat, depth_v=0.0):
         V, F, D = [], [], []
@@ -751,8 +751,8 @@ def set_C():
         bake_node(ensure_nt(m), "G", fr, grow)
         return m
 
-    ribbon("CrackGroove", 2.8, 0.0020, crackmat("Groove", lambda N, d: N.n("ShaderNodeBsdfPrincipled", Base_Color=(0.008, 0.006, 0.008), Roughness=0.82)), depth_v=-0.002)
-    ribbon("CrackCore", 0.52, 0.0038, crackmat("CrackRed", lambda N, d: N.n("ShaderNodeEmission", _0=(1.0, 0.015, 0.004), _1=N.m("MULTIPLY_ADD", N.m("SUBTRACT", 1.0, N.smooth(d, 0.0, 0.24)), 16.0, 4.2))), depth_v=0.001)
+    ribbon("CrackGroove", 3.4, 0.0018, crackmat("Groove", lambda N, d: N.n("ShaderNodeBsdfPrincipled", Base_Color=(0.006, 0.005, 0.007), Roughness=0.90)), depth_v=-0.002)
+    ribbon("CrackCore", 0.36, 0.0034, crackmat("CrackRed", lambda N, d: N.n("ShaderNodeEmission", _0=(1.0, 0.018, 0.004), _1=N.m("MULTIPLY_ADD", N.m("SUBTRACT", 1.0, N.smooth(d, 0.0, 0.22)), 10.0, 2.2))), depth_v=0.001)
 
     # Flat jagged carbon ribbon splinters (NOT round wires!)
     fm = principled("FlatSplinter", (0.042, 0.048, 0.056), 0.08, 0.68, bump=(45, 0.45), caus=0.14)
@@ -916,7 +916,7 @@ def crumple(x, th, amt, x0=TX0, x1=TX1, side=None, twist=0.95, short=0.52, val=0
 #         Dark-Backed Navy 40 ms vs 150 ms Blink Cards (292-413)
 # ======================================================================
 def set_D():
-    s = reset("D", exposure=-0.28, trans_b=4, clamp_ind=4.0)
+    s = reset("D", exposure=-0.58, trans_b=4, clamp_ind=4.0)
     M = materials()
     lens = 26
     cam = camera(s, lens)
@@ -924,8 +924,8 @@ def set_D():
     FOG_K.update(k=0.015, start=3.5)
     R = 1.55
     L = 7.4
-    # Cool steel-blue industrial cabin (ZERO coral-pink ceiling wash!)
-    pan = principled("CabinPanel", (0.20, 0.30, 0.38), 0.18, 0.44, coat=0.28, bump=(3.2, 0.16), wear=0.22)
+    # Moody cool deep-sea steel-blue industrial cabin (ZERO blown white, ZERO coral-pink ceiling!)
+    pan = principled("CabinPanel", (0.08, 0.14, 0.20), 0.22, 0.46, coat=0.25, bump=(3.2, 0.18), wear=0.26)
     rib = principled("RibSteel", (0.48, 0.54, 0.60), 0.96, 0.28, noise_rough=0.07, brushed=(4, 4, 4))
     dark = principled("Console", (0.04, 0.07, 0.10), 0.12, 0.38, coat=0.28)
     pad = principled("Seat", (0.05, 0.18, 0.26), 0.0, 0.62, bump=(25, 0.28))
@@ -1019,16 +1019,16 @@ def set_D():
     pl = point((0, 2.95, 0.94), 0, (1.0, 0.04, 0.02), 0.10, "BeaconL")
     bake_fc(pl.data, "energy", None, fr, [6 + 52 * fl_b(f) for f in fr])
 
-    # Crisp cool steel-blue overhead strip lighting
-    lm = emission("StripGlow", (0.58, 0.92, 1.0), 4.2)
+    # Crisp cool steel-blue overhead strip lighting (balanced so cabin is moody deep-sea, not blown white!)
+    lm = emission("StripGlow", (0.48, 0.88, 1.0), 3.0)
     for y in (0.2, 2.0, 4.1, 5.8):
-        area((-0.55, y, 1.24), (0, y, 0), (0.10, 1.2), 36, (0.58, 0.92, 1.0), "Strip")
-        area((0.55, y, 1.24), (0, y, 0), (0.10, 1.2), 36, (0.58, 0.92, 1.0), "Strip")
+        area((-0.55, y, 1.24), (0, y, 0), (0.10, 1.2), 18, (0.48, 0.88, 1.0), "Strip")
+        area((0.55, y, 1.24), (0, y, 0), (0.10, 1.2), 18, (0.48, 0.88, 1.0), "Strip")
     for sx in (-1, 1):
         for y in (0.9, 2.5, 4.15, 5.8):
             box("StripM", (0.08, 0.58, 0.03), (sx * 0.62, y, 1.21), lm, None, 0.010, (0, sx * 0.45, 0))
-    area((0, L + 0.6, 0.3), (0, 2, -0.2), (1.9, 1.9), 440, (0.36, 0.84, 1.0), "Day")
-    area((0, -1.0, 0.6), (0, 4, -0.2), (2.0, 1.6), 95, (0.62, 0.90, 1.0), "Back")
+    area((0, L + 0.6, 0.3), (0, 2, -0.2), (1.9, 1.9), 210, (0.30, 0.80, 1.0), "Day")
+    area((0, -1.0, 0.6), (0, 4, -0.2), (2.0, 1.6), 48, (0.55, 0.88, 1.0), "Back")
 
     # Live leak water jets slicing across cabin (active by f=315!)
     core = emission("NeedleCore", (0.78, 0.97, 1.0), 4.8)
@@ -1097,18 +1097,18 @@ def set_D():
         bake_fc(H, "scale", i, fr, [pop(f, 364) for f in fr])
     rel = lambda u, v, z=0.0: hp(u, v, z) - c0
     items = []
-    # Top card: 40 ms IMPLOSION (v=0.12..0.385)
-    items += rounded_pill("CardTop", U * 0.82, 0.265 * hh, 0.030, gm, am, H, rel(0.5, 0.252, -0.09))
-    # Bottom card: 150 ms BLINK (v=0.415..0.680) — 15% gap above captions at v=0.831!
-    items += rounded_pill("CardBot", U * 0.82, 0.265 * hh, 0.030, gm, cy, H, rel(0.5, 0.548, -0.09))
+    # Top card: 40 ms IMPLOSION (v=0.11..0.39) — coplanar pill so ZERO perspective bleed!
+    items += rounded_pill("CardTop", U * 0.82, 0.280 * hh, 0.030, gm, am, H, rel(0.5, 0.250, -0.012))
+    # Bottom card: 150 ms BLINK (v=0.42..0.70) — 13% gap above captions at v=0.831!
+    items += rounded_pill("CardBot", U * 0.82, 0.280 * hh, 0.030, gm, cy, H, rel(0.5, 0.560, -0.012))
 
-    # Mini cylindrical v2 sub (NO yellow fins!) crumpling in 40 ms
+    # Mini cylindrical v2 sub (NO yellow fins!) crumpling in 40 ms — tucked cleanly inside CardTop!
     area((-0.45, 0.55, -0.2), (0, 0, -1), (0.4, 0.4), 6.0, name="CardKey", parent=cam)
     kf = lambda f: ss(371, 377, f)
     I = empty("MiniHull", H)
-    I.location = rel(0.5, 0.205, 0.02)
-    I.scale = (U * 0.092,) * 3
-    I.rotation_euler = (0.42, 0.0, 0.14)
+    I.location = rel(0.5, 0.212, 0.0)
+    I.scale = (U * 0.068,) * 3
+    I.rotation_euler = (0.38, 0.0, 0.14)
     ey = principled("IconTi", (0.72, 0.74, 0.76), 0.92, 0.26, coat=0.5, emis=((0.55, 0.78, 0.90), 0.25), fog=False)
     eg = principled("IconGold", YEL, 0.0, 0.35, coat=0.4, emis=(YEL, 0.40), fog=False)
     ec = principled("IconCarbon", (0.09, 0.12, 0.15), 0.25, 0.38, emis=((0.08, 0.20, 0.28), 0.28), fog=False)
@@ -1132,10 +1132,10 @@ def set_D():
             bake_fc(q_o, "location", 0, fr, [-sg * 0.48 * kf(f) for f in fr])
             items.append(q_o)
 
-    # 3D hinged eyeball closing exactly 25% in 40 ms (navy lids — NOT jarring bright yellow!)
+    # 3D hinged eyeball closing exactly 25% in 40 ms (tucked cleanly inside CardBot!)
     E = empty("Eye", H)
-    E.location = rel(0.5, 0.492, 0.02)
-    E.scale = (U * 0.125,) * 3
+    E.location = rel(0.5, 0.506, 0.0)
+    E.scale = (U * 0.105,) * 3
     items.append(lathe("Ball", [(math.cos(t), math.sin(t)) for t in np.linspace(math.pi, 0.001, 32)], ew, E, 48, "Z"))
     for nm, r0, r1, mt, z in (("Iris", 0.52, 0.0, cy, 0.012), ("Pupil", 0.25, 0.0, emission("Pup", (0.002, 0.012, 0.02), 1.0), 0.024), ("IrisRim", 0.56, 0.50, emission("IR", (0.01, 0.16, 0.26), 1.0), 0.018)):
         ts = np.linspace(math.asin(r0), math.asin(r1) if r1 else 0.001, 10)
@@ -1166,14 +1166,14 @@ def set_D():
         bake_fc(o, "rotation_euler", 0, fr, [-math.radians(52) * (1 - close(f)) for f in fr])
         items.append(o)
 
-    # Dark-backed label pills with strict vertical clearance below hero icons!
-    for v_txt, tx, sub_, mt, ms in ((0.304, "40 ms", "IMPLOSION", am, 40), (0.600, "150 ms", "BLINK", cy, 150)):
-        items += rounded_pill(f"LPill_{ms}", U * 0.68, 0.056 * hh, 0.014, pm_text, None, H, rel(0.5, v_txt, -0.02))
-        sz = 0.044 * hh
-        items += text(tx, sz, wh, H, rel(0.465, v_txt, 0.01), "RIGHT")
-        items += text(sub_, sz * 0.88, mt, H, rel(0.495, v_txt, 0.01), "LEFT")
+    # Dark-backed label pills with strict vertical clearance INSIDE each card!
+    for v_txt, tx, sub_, mt, ms in ((0.300, "40 ms", "IMPLOSION", am, 40), (0.612, "150 ms", "BLINK", cy, 150)):
+        items += rounded_pill(f"LPill_{ms}", U * 0.68, 0.052 * hh, 0.014, pm_text, None, H, rel(0.5, v_txt, -0.006))
+        sz = 0.042 * hh
+        items += text(tx, sz, wh, H, rel(0.460, v_txt, 0.004), "RIGHT")
+        items += text(sub_, sz * 0.88, mt, H, rel(0.490, v_txt, 0.004), "LEFT")
         W_ = U * 0.64
-        y_b = v_txt + 0.044
+        y_b = v_txt + 0.052
         x0_b = 0.5 - 0.32
         t1 = box("Track", (W_, 0.012, 0.001), rel(0.5, y_b, 0.01), tk, H, 0)
         bb = box("Fill", (1.0, 0.012, 0.001), (0, 0, 0), mt, H, 0)
@@ -1241,7 +1241,7 @@ def water_crown_mat():
 def aerofoam_vol_mat():
     """Domain-warped billowing aerated whitewater seafoam (ZERO sphere/balloon outline!)."""
     m, N = new_mat("Mat_AeroFoam_Vol")
-    pv = N.n("ShaderNodeVolumePrincipled", Color=(0.94, 0.98, 1.0), Absorption_Color=(0.20, 0.50, 0.64), Anisotropy=0.56)
+    pv = N.n("ShaderNodeVolumePrincipled", Color=(0.94, 0.98, 1.0), Absorption_Color=(0.58, 0.86, 0.96), Anisotropy=0.58)
     tc = N.n("ShaderNodeTexCoord").outputs["Object"]
     mp_d = N.n("ShaderNodeMapping", Vector=tc)
     mp_d.inputs["Scale"].default_value = (1.0 / 1.50, 1.0 / 0.85, 1.0 / 0.88)
@@ -1308,8 +1308,8 @@ def set_E():
     bake_matrix(sub["F"], fr, lambda f: Matrix.Translation((-SH * buck(f), 0, 0)) @ Matrix.Rotation(0.08 * late(f), 4, "Y") @ Matrix.Rotation(0.18 * buck(f), 4, "X"))
     bake_matrix(sub["B"], fr, lambda f: Matrix.Translation((SH * buck(f), 0, 0)) @ Matrix.Rotation(-0.06 * late(f), 4, "Y"))
 
-    # Torn 2x2 twill carbon tube: angular 3/4-lobe crumple + jagged lip + matte inner ply + frayed flat fiber splinters!
-    cm_ = carbon("CarbonTorn", 0.54, 0.24, bands=None, scale=(6.0, 10.0), coat=0.14, yel=YEL)
+    # Torn 2x2 twill carbon tube: dark charcoal matte buckled carbon (zero pale white-mushroom highlight!)
+    cm_ = carbon("CarbonTorn", 0.62, 0.08, bands=None, scale=(6.0, 10.0), coat=0.04, yel=YEL)
     inner = principled("CarbonInner", (0.015, 0.018, 0.022), 0.08, 0.86, bump=(40, 0.55))
     nt = 360
     r = np.random.default_rng(8)
@@ -1509,7 +1509,7 @@ def set_E():
         af.data.materials.append(af_mat)
         af.visible_shadow = False
         af.parent = crown_root
-    bake_node(ensure_nt(af_mat), "Dens", fr, lambda f: 5.6 * ss(468, 520, f) * (1.0 - 0.35 * ss(595, 638, f)))
+    bake_node(ensure_nt(af_mat), "Dens", fr, lambda f: 6.8 * ss(468, 520, f) * (1.0 - 0.35 * ss(595, 638, f)))
 
     # Dense crown spray droplets riding the slamming walls (subdiv>=2/3!)
     for nm, n_c, me, rad in (("CrownD", 1100, ico("Drop3", 3, glass("Drop", 1.333, edge=0.68)), (0.010, 0.052)), ("CrownF", 5200, iff, (0.004, 0.014))):
@@ -1541,7 +1541,7 @@ def set_E():
         v.co = d * (0.52 + 0.72 * max(0, noise.noise(d * 2.6 + Vector((3, 1, 2)))) + 0.34 * abs(noise.noise(d * 6.0)) + 0.55 * max(0, noise.noise(d * 1.4 + Vector((9, 2, 0)))))
     po = link(bpy.data.objects.new("Plasma", pg), G)
     for i in range(3):
-        bake_fc(po, "scale", i, fr, [(0.05 + (0.28, 0.24, 0.36)[i] * fl(f)) * (1 + 0.05 * math.sin(f * 2 + i)) for f in fr])
+        bake_fc(po, "scale", i, fr, [(0.04 + (0.22, 0.19, 0.28)[i] * fl(f)) * (1 + 0.05 * math.sin(f * 2 + i)) for f in fr])
     bake_fc(po, "rotation_euler", 2, fr, [f * 0.21 for f in fr])
     hide_outside(po, 557, 592)
     po.visible_shadow = False
@@ -1587,8 +1587,8 @@ def set_E():
         (sun((-0.1, -1.0, -0.3), 1.0, (0.55, 0.90, 1.0), 0.8, "Fill"), 1.0),
     ):
         bake_fc(l_o.data, "energy", None, fr, [en * dim(f) for f in fr])
-    # Tight dome key matching poc_r8 wet silver specular!
-    area((-1.8, -3.6, 5.2), (0.55, -0.15, 2.35), (2.8, 2.2), 2800, (1.0, 0.99, 0.97), "DomeKey", spread_deg=42.0)
+    # Tight dome key aimed strictly at upper titanium dome tip (never blasts carbon wall!)
+    area((-1.8, -3.6, 5.6), (0.75, -0.10, 2.85), (2.2, 1.8), 850, (1.0, 0.99, 0.97), "DomeKey", spread_deg=30.0)
 
     curtain(cam, lens, [f for f in fr if f > 590], (ib2, iff, shc))
     compositor(s, fr, lambda f: 0.42 * fl(f), fog=0.18, thr=2.8)

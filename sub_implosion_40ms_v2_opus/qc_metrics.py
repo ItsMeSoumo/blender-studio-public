@@ -9,16 +9,16 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 LABELS = {
-    36: "A f=0036 Plunge 3,800m",
-    150: "B f=0150 380 ATM / 5,500 PSI",
-    252: "C f=0252 Macro Crack + Bolt",
-    315: "D f=0315 Cabin Cutaway + Leaks",
-    395: "D f=0395 40ms vs 150ms Blink",
-    480: "E f=0480 3/4-Lobe Collapse",
-    525: "E f=0525 Whitewater Slam",
-    565: "E f=0565 Peak Plasma Flash",
-    675: "A f=0675 Bubble Curtain Loop",
-    710: "A f=0710 Loop Return Intact",
+    36: "A f=0036 Plunge",
+    150: "B f=0150 5500PSI",
+    252: "C f=0252 Macro",
+    315: "D f=0315 Cabin",
+    395: "D f=0395 40v150",
+    480: "E f=0480 Crush",
+    525: "E f=0525 Slam",
+    565: "E f=0565 Flash",
+    675: "A f=0675 Curtain",
+    710: "A f=0710 Loop",
 }
 
 
@@ -62,7 +62,7 @@ def main():
     font = None
     for fp in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "C:/Windows/Fonts/arialbd.ttf"):
         if os.path.exists(fp):
-            font = ImageFont.truetype(fp, max(14, tw // 24))
+            font = ImageFont.truetype(fp, max(11, tw // 28))
             break
 
     per_frame = []
@@ -79,7 +79,7 @@ def main():
         y = (i // cols) * th
         canvas.paste(im, (x, y))
         w_txt = f" {st['wall_s']:.0f}s" if st["wall_s"] is not None else ""
-        tag = f"{LABELS.get(f, f'f={f:04d}')} | L={st['luma_med']:.0f} V={st['void_lt25_pct']:.1f}%{w_txt}"
+        tag = f"{LABELS.get(f, f'f={f:04d}')} L{st['luma_med']:.0f} V{st['void_lt25_pct']:.0f}%{w_txt}"
         bar_h = max(28, th // 22)
         draw.rectangle([x + 6, y + 6, x + tw - 6, y + 6 + bar_h], fill=(0, 0, 0))
         draw.text((x + 12, y + 10), tag, fill=(255, 255, 255), font=font)

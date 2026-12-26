@@ -216,16 +216,16 @@ def ocean_group():
     go = N.n("NodeGroupOutput")
     d = N.v("NORMALIZE", gi.outputs[0])
     z = N.n("ShaderNodeSeparateXYZ", _0=d).outputs[2]
-    # Calibrated deep cerulean-teal gradient matching image.png + poc_r8 (zero milky cyan wash!)
+    # Calibrated deep royal cerulean-navy gradient matching image.png + poc_r8 (zero muddy teal, zero milky wash!)
     c = N.ramp(
         N.m("MULTIPLY_ADD", z, 0.5, 0.5),
         [
-            (0.00, (0.005, 0.038, 0.088)),
-            (0.32, (0.012, 0.095, 0.175)),
-            (0.50, (0.022, 0.170, 0.285)),
-            (0.68, (0.052, 0.340, 0.480)),
-            (0.86, (0.160, 0.620, 0.740)),
-            (1.00, (0.420, 0.880, 0.960)),
+            (0.00, (0.012, 0.044, 0.092)),
+            (0.32, (0.018, 0.098, 0.180)),
+            (0.50, (0.028, 0.172, 0.292)),
+            (0.68, (0.058, 0.340, 0.485)),
+            (0.86, (0.165, 0.610, 0.740)),
+            (1.00, (0.420, 0.870, 0.960)),
         ],
     )
     glow = N.m("POWER", N.m("MAXIMUM", N.v("DOT_PRODUCT", d, bake_ray_vec(N)), 0.0), 7.5)
