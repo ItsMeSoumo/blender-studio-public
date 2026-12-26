@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        part: [L132, L186, L440, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, L562, L284]
+        part: [L214, L30, L440, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, L520, L610]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -64,7 +64,7 @@ jobs:
           N=$(ls all/frames/f*.png | wc -l); echo "frames: $N"; mkdir -p out; cp all/look/*.png out/ || true
           grep -h FRAME all/frames/*.log | awk '{gsub("s","",$3); t+=$3; if($3>m)m=$3} END {print "mean", t/NR, "max", m}' | tee out/times.txt
           test "$N" = 699
-          ffmpeg -v error -framerate 30 -i all/frames/f%04d.png -c:v libx264 -crf 12 -preset slow -pix_fmt yuv420p -vf "scale=out_color_matrix=bt709:out_range=tv" -colorspace bt709 -color_primaries bt709 -color_trc bt709 out/preview_raw.mp4
+          ffmpeg -v error -framerate 30 -i all/frames/f%04d.png -c:v libx264 -crf 12 -preset slow -pix_fmt yuv420p -vf "scale=out_color_matrix=bt709:out_range=tv,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709" -colorspace bt709 -color_primaries bt709 -color_trc bt709 out/preview_raw.mp4
       - uses: actions/upload-artifact@v4
         if: always()
         with:

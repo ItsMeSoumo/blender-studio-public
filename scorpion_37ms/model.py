@@ -62,23 +62,37 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
     if kind == 'glow':
         s = N.n('ShaderNodeEmission', _0=col, _1=N.m('MULTIPLY', N.attr('["glow"]', 'OBJECT'), 1.05))
         s = N.n('ShaderNodeMixShader', _0=N.m('MINIMUM', N.attr('["glow"]', 'OBJECT'), 1), _1=N.n('ShaderNodeBsdfTransparent'), _2=haze(N, s))
-    elif kind == 'bubble':                         # thin bright rim, clear middle, one glint
-        fr = N.n('ShaderNodeLayerWeight', Blend=.5).outputs['Facing']; nm = N.n('ShaderNodeNewGeometry').outputs['Normal']
-        gl = N.m('GREATER_THAN', N.n('ShaderNodeVectorMath', {'operation': 'DOT_PRODUCT'}, _0=nm, _1=(-.35,-.55,.76)).outputs['Value'], .965); gl = N.m('MULTIPLY', gl, N.m('SUBTRACT', 1, N.n('ShaderNodeNewGeometry').outputs['Backfacing']))
-        a = N.m('MINIMUM', N.m('ADD', N.m('MULTIPLY_ADD', N.m('POWER', fr, 5.), .80, .015), gl), 1)
-        s = N.n('ShaderNodeMixShader', _0=a, _1=N.n('ShaderNodeBsdfTransparent', _0=(.93,.98,1)), _2=haze(N, N.n('ShaderNodeEmission', _0=(.62,.90,1.), _1=N.m('MULTIPLY_ADD', gl, 1.6, .85))))
-    elif kind == 'foam':
-        fr = N.n('ShaderNodeLayerWeight', Blend=.5).outputs['Facing']; c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=N.m('POWER', fr, 1.6), _6=(.10,.42,.60,1), _7=(.90,.97,1.,1)).outputs[2]
-        s = haze(N, N.n('ShaderNodeBsdfPrincipled', Base_Color=c, Roughness=.12, Emission_Color=c, Emission_Strength=.34))
+    elif kind == 'bubble':                         # air in water: clear in the middle, a silver mirror past the critical angle
+        fr = N.n('ShaderNodeFresnel', IOR=.752); a = N.m('MINIMUM', N.m('MULTIPLY', fr.outputs[0], .92), 1)
+        gl = N.n('ShaderNodeMixShader', _0=.42, _1=N.n('ShaderNodeBsdfAnisotropic', Color=(.86,.96,1.), Roughness=.05), _2=N.n('ShaderNodeEmission', _0=(.34,.66,.80), _1=.8))
+        s = N.n('ShaderNodeMixShader', _0=a, _1=N.n('ShaderNodeBsdfTransparent', _0=(.95,.985,1)), _2=haze(N, gl))
+    elif kind == 'foam':                           # micro-bubbles: they carry the colour of the water behind them, only rim and glint are bright
+        inc = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=N.n('ShaderNodeNewGeometry').outputs['Incoming']); inc.inputs['Scale'].default_value = -1
+        fr = N.n('ShaderNodeLayerWeight', Blend=.5).outputs['Facing']; c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=N.m('MULTIPLY_ADD', N.m('POWER', fr, 1.7), .82, .12), _6=N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=.30, _6=water_rgb(N, inc.outputs[0]), _7=(.40,.72,.85,1)).outputs[2], _7=(.80,.94,1.,1)).outputs[2]
+        s = haze(N, N.n('ShaderNodeMixShader', _0=N.m('MULTIPLY_ADD', N.m('POWER', fr, 3.), .45, .10), _1=N.n('ShaderNodeEmission', _0=c, _1=.95), _2=N.n('ShaderNodeBsdfAnisotropic', Color=(.9,.97,1.), Roughness=.12)))
+    elif kind == 'spray':
+        fr = N.n('ShaderNodeLayerWeight', Blend=.5).outputs['Facing']; c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=N.m('POWER', fr, 1.3), _6=(.42,.70,.80,1), _7=(.92,.98,1.,1)).outputs[2]
+        s = haze(N, N.n('ShaderNodeBsdfPrincipled', Base_Color=c, Roughness=.12, Emission_Color=c, Emission_Strength=.42))
+    elif kind == 'mist':                           # cavitation haze: soft, torn wisps
+        fr = N.m('SUBTRACT', 1, N.n('ShaderNodeLayerWeight', Blend=.5).outputs['Facing']); ns = N.n('ShaderNodeTexNoise', _0=N.n('ShaderNodeNewGeometry').outputs['Position'], Scale=.95, Detail=6., Roughness=.70, Distortion=1.4)
+        a = N.m('MULTIPLY', N.m('MULTIPLY', N.m('POWER', fr, 2.2), N.n('ShaderNodeMapRange', _0=ns.outputs[0], _1=.40, _2=.80).outputs[0]), .24)
+        s = N.n('ShaderNodeMixShader', _0=a, _1=N.n('ShaderNodeBsdfTransparent'), _2=N.n('ShaderNodeEmission', _0=(.50,.80,.92), _1=.80))
+    elif kind == 'xray':                           # frames through the plate: the near half brighter than the far half
+        g = N.n('ShaderNodeNewGeometry'); f_ = N.n('ShaderNodeVectorMath', {'operation': 'DOT_PRODUCT'}, _0=N.n('ShaderNodeVectorMath', {'operation': 'NORMALIZE'}, _0=N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=g.outputs['Position'], _1=(0, 1, 1)).outputs[0]).outputs[0], _1=g.outputs['Incoming']).outputs['Value']
+        s = N.n('ShaderNodeEmission', _0=(.10,.52,.86), _1=N.m('MULTIPLY', N.attr('["glow"]', 'OBJECT'), N.n('ShaderNodeMapRange', _0=f_, _1=-.6, _2=.7, _3=.10, _4=1.).outputs[0]))
+        s = N.n('ShaderNodeMixShader', _0=N.m('MINIMUM', N.m('MULTIPLY', N.attr('["glow"]', 'OBJECT'), 1.4), 1), _1=N.n('ShaderNodeBsdfTransparent'), _2=haze(N, s))
     elif kind == 'arrow':
         g = N.m('MINIMUM', N.attr('["glow"]', 'OBJECT'), 1); s = N.n('ShaderNodeBsdfPrincipled', Base_Color=(.70,.90,1.), Roughness=.25, Coat_Weight=.6, Emission_Color=(.42,.80,1.), Emission_Strength=.42)
         s = N.n('ShaderNodeMixShader', _0=g, _1=N.n('ShaderNodeBsdfTransparent'), _2=haze(N, s))
     elif kind == 'water':
         fr = N.n('ShaderNodeLayerWeight', Blend=.35).outputs['Facing']; rp = N.n('ShaderNodeBump', Strength=.75, Distance=.1, Height=N.n('ShaderNodeTexNoise', {'noise_dimensions': '4D'}, W=N.m('MULTIPLY', N.attr('tm', 'VIEW_LAYER'), 5), Scale=1.6, Detail=2.).outputs[0]).outputs[0]
-        s = N.n('ShaderNodeMixShader', _0=N.m('MULTIPLY_ADD', fr, .30, .30), _1=N.n('ShaderNodeBsdfTransparent', _0=(.20,.62,.80)), _2=N.n('ShaderNodeBsdfPrincipled', Base_Color=(.01,.16,.26), Roughness=.04, Normal=rp, Emission_Color=(.01,.24,.38), Emission_Strength=.45))
+        ch = N.n('ShaderNodeTexNoise', {'noise_dimensions': '4D'}, W=N.m('MULTIPLY', N.attr('tm', 'VIEW_LAYER'), 7), Scale=.60, Detail=6., Roughness=.68, Distortion=1.8); N.set(ch, 'Vector', N.n('ShaderNodeTexCoord').outputs['Object']); chn = N.n('ShaderNodeMapRange', _0=ch.outputs[0], _1=.34, _2=.70).outputs[0]
+        dp = N.n('ShaderNodeMapRange', _0=N.m('SUBTRACT', N.attr('["lv"]', 'OBJECT'), N.n('ShaderNodeSeparateXYZ', _0=N.n('ShaderNodeTexCoord').outputs['Object']).outputs[2]), _1=0., _2=5.).outputs[0]
+        cl = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=chn, _6=(.006,.15,.27,1), _7=(.018,.29,.41,1)).outputs[2]
+        s = N.n('ShaderNodeMixShader', _0=N.m('MINIMUM', N.m('ADD', N.m('MULTIPLY_ADD', fr, .22, .16), N.m('ADD', N.m('MULTIPLY', chn, .13), N.m('MULTIPLY', dp, .26))), .86), _1=N.n('ShaderNodeBsdfTransparent', _0=(.30,.70,.84)), _2=N.n('ShaderNodeBsdfPrincipled', Base_Color=cl, Roughness=.05, Normal=rp, Emission_Color=cl, Emission_Strength=.62))
         lz = N.m('SUBTRACT', N.attr('["lv"]', 'OBJECT'), N.n('ShaderNodeSeparateXYZ', _0=N.n('ShaderNodeTexCoord').outputs['Object']).outputs[2]); sd = N.m('LESS_THAN', N.n('ShaderNodeSeparateXYZ', _0=N.n('ShaderNodeNewGeometry').outputs['True Normal']).outputs[2], .7)
-        ln = N.m('MULTIPLY', sd, N.m('LESS_THAN', lz, N.m('MULTIPLY_ADD', N.n('ShaderNodeTexNoise', _0=N.n('ShaderNodeTexCoord').outputs['Object'], Scale=3.5, Detail=3.).outputs[0], .20, -.03)))
-        s = N.n('ShaderNodeMixShader', _0=N.m('MULTIPLY', ln, .8), _1=s, _2=N.n('ShaderNodeEmission', _0=(.62,.90,1.), _1=.8))
+        ln = N.m('MULTIPLY', sd, N.m('LESS_THAN', lz, N.m('MULTIPLY_ADD', N.n('ShaderNodeTexNoise', _0=N.n('ShaderNodeTexCoord').outputs['Object'], Scale=5.5, Detail=5., Roughness=.7).outputs[0], .34, -.115)))
+        s = N.n('ShaderNodeMixShader', _0=N.m('MULTIPLY', ln, .62), _1=s, _2=N.n('ShaderNodeEmission', _0=(.55,.86,.96), _1=.72))
     else:
         o = N.n('ShaderNodeTexCoord').outputs['Object']; b = N.n('ShaderNodeBsdfPrincipled', Roughness=rough, Metallic=metal, Coat_Weight=coat, Coat_Roughness=.12)
         if kind == 'hull':                         # worn riveted plates (Poly Haven CC0), wrapped round the hull at rest, so dents carry them along
@@ -89,8 +103,10 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
             rg = tex(N, 'metal_plate_02_rough_2k.jpg', N.n('ShaderNodeMix', {'data_type': 'VECTOR'}, _0=near, _4=P0, _5=fine.outputs[0]).outputs[1]); chip = N.n('ShaderNodeMapRange', _0=rg, _1=.86, _2=.98).outputs[0]                          # chipped spots show bare steel
             mid = N.n('ShaderNodeMapRange', _0=N.n('ShaderNodeCameraData').outputs['View Distance'], _1=4.5, _2=1.2).outputs[0]; mv = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=P0); mv.inputs['Scale'].default_value = 34.; mt = tex(N, 'green_metal_rust_disp_2k.jpg', mv.outputs[0])
             c = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=c); N.set(c, 'Scale', N.m('ADD', 1, N.m('MULTIPLY', mid, N.m('MULTIPLY_ADD', mt, 2.4, -1.2)))); c = c.outputs[0]      # a middle size of wear for the metres in between
-            torn = N.m('MULTIPLY', N.attr('["torn"]', 'OBJECT'), N.n('ShaderNodeMapRange', _0=N.m('ABSOLUTE', N.m('SUBTRACT', x, RING)), _1=1.5, _2=.1).outputs[0])
-            c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=N.m('MAXIMUM', N.m('MULTIPLY', chip, N.m('MULTIPLY_ADD', near, .35, .16)), torn), _6=c, _7=(.17,.155,.14,1)).outputs[2]
+            torn = N.m('MULTIPLY', N.attr('["torn"]', 'OBJECT'), N.n('ShaderNodeMapRange', _0=N.m('ABSOLUTE', N.m('SUBTRACT', x, RING)), _1=.42, _2=.04).outputs[0])
+            crk = N.n('ShaderNodeTexVoronoi', {'feature': 'DISTANCE_TO_EDGE'}, Scale=5.2, Randomness=1.); N.set(crk, 'Vector', N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=P0, _1=(5., 2.2, 0)).outputs[0])
+            far_ = N.n('ShaderNodeMapRange', _0=N.m('ABSOLUTE', N.m('SUBTRACT', x, RING)), _1=2.6, _2=.2).outputs[0]; crack = N.m('MULTIPLY', N.attr('["torn"]', 'OBJECT'), N.m('LESS_THAN', crk.outputs['Distance'], N.m('MULTIPLY', far_, .040)))
+            c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=N.m('MAXIMUM', N.m('MULTIPLY', chip, N.m('MULTIPLY_ADD', near, .35, .16)), torn), _6=c, _7=(.15,.145,.14,1)).outputs[2]; c = N.n('ShaderNodeMix', {'data_type': 'RGBA'}, _0=crack, _6=c, _7=(.004,.005,.006,1)).outputs[2]
             v = N.n('ShaderNodeTexNoise', {'noise_dimensions': '4D'}, Scale=.62, Detail=1., W=N.attr('tm', 'VIEW_LAYER')); N.set(v, 'Vector', N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=o, _1=(1,1,.3)).outputs[0])
             web = N.m('POWER', N.m('SUBTRACT', 1, N.m('ABSOLUTE', N.m('MULTIPLY_ADD', v.outputs[0], 2, -1))), 12.)       # thin moving light lines
             up = N.n('ShaderNodeSeparateXYZ', _0=N.n('ShaderNodeNewGeometry').outputs['Normal']).outputs[2]
@@ -109,6 +125,9 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
         elif kind == 'leather':
             uv = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=N.attr('P0', out='Vector')); uv.inputs['Scale'].default_value = 2.6; c = N.n('ShaderNodeMix', {'data_type': 'RGBA', 'blend_type': 'MULTIPLY'}, _0=1., _6=col, _7=N.n('ShaderNodeHueSaturation', Saturation=.9, Value=3.2, Color=tex(N, 'brown_leather_albedo_1k.jpg', uv, False))).outputs[2]
             N.set(b, 'Base Color', c); N.set(b, 'Normal', N.n('ShaderNodeBump', Strength=.8, Distance=1., Height=N.m('MULTIPLY', tex(N, 'brown_leather_disp_1k.jpg', uv), .06)).outputs[0])
+        elif kind == 'stamp':
+            q = N.n('ShaderNodeSeparateXYZ', _0=o); uv = N.n('ShaderNodeCombineXYZ', _0=N.m('MULTIPLY_ADD', q.outputs[0], 1/22., .5), _1=N.m('MULTIPLY_ADD', q.outputs[1], 1/26., .5)); im_ = tex(N, 'stamp_6c.png', uv.outputs[0], False)
+            N.set(b, 'Base Color', N.n('ShaderNodeHueSaturation', Value=.62, Color=im_)); N.set(b, 'Normal', N.n('ShaderNodeBump', Strength=.5, Distance=1., Height=N.m('MULTIPLY', N.n('ShaderNodeTexNoise', _0=o, Scale=2.6, Detail=3.).outputs[0], .000012)).outputs[0])
         elif kind == 'brass':
             uv = N.n('ShaderNodeVectorMath', {'operation': 'SCALE'}, _0=N.attr('P0', out='Vector')); uv.inputs['Scale'].default_value = 1.7; rg = tex(N, 'metal_plate_02_rough_2k.jpg', uv)
             N.set(b, 'Base Color', N.n('ShaderNodeMix', {'data_type': 'RGBA', 'blend_type': 'MULTIPLY'}, _0=N.m('MULTIPLY', N.m('SUBTRACT', 1, rg), .9), _6=col, _7=(.35,.22,.10,1)).outputs[2]); N.set(b, 'Roughness', N.m('MULTIPLY_ADD', rg, .30, .06))
@@ -117,7 +136,8 @@ def mat(name, rough=.45, metal=0., kind=None, coat=0.):
         if kind == 'hull':
             fr = N.n('ShaderNodeLayerWeight', Blend=.18).outputs['Facing']
             gl = N.n('ShaderNodeMixShader', _0=N.m('MULTIPLY_ADD', N.m('POWER', fr, 3.6), .70, .012), _1=N.n('ShaderNodeBsdfTransparent'), _2=N.n('ShaderNodeEmission', _0=(.25,.72,1.), _1=1.1))
-            s = N.n('ShaderNodeMixShader', _0=N.attr('["glass"]', 'OBJECT'), _1=s, _2=gl)
+            peek = N.m('MULTIPLY', N.m('MULTIPLY', N.attr('["peek"]', 'OBJECT'), N.m('GREATER_THAN', N.n('ShaderNodeVectorMath', {'operation': 'DOT_PRODUCT'}, _0=N.n('ShaderNodeVectorMath', {'operation': 'NORMALIZE'}, _0=N.n('ShaderNodeVectorMath', {'operation': 'MULTIPLY'}, _0=N.n('ShaderNodeNewGeometry').outputs['Position'], _1=(0, 1, 1)).outputs[0]).outputs[0], _1=N.n('ShaderNodeNewGeometry').outputs['Incoming']).outputs['Value'], .02)), N.m('MULTIPLY', N.n('ShaderNodeMapRange', _0=x, _1=-34., _2=-29.).outputs[0], N.n('ShaderNodeMapRange', _0=x, _1=RING-.25, _2=RING-.9).outputs[0]))
+            s = N.n('ShaderNodeMixShader', _0=N.m('MAXIMUM', N.attr('["glass"]', 'OBJECT'), N.m('MULTIPLY', peek, .93)), _1=s, _2=gl)
     N.n('ShaderNodeOutputMaterial', _0=s); _M[name] = m; return m
 
 def mesh(name, V, F, col, m, parent=None, smooth=True, angle=.6, p0=None, **props):
@@ -150,13 +170,15 @@ class Soup:                                       # merge many primitives into o
         return o
 
 def two_tone(z): return np.where((z > 0)[:, None], np.array(BLACK), np.array(RED))
-def shell(name, x0, x1, t0, t1, parent, nx, nt, thick=.09):
+def shell(name, x0, x1, t0, t1, parent, nx, nt, thick=.09, bias=0):
     xs = np.linspace(x0, x1, nx)
+    if bias > 0: xs = x0+(x1-x0)*np.linspace(0, 1, nx)**bias       # finer mesh where the plate tears
+    if bias < 0: xs = x1-(x1-x0)*np.linspace(1, 0, nx)**-bias
     if x1 > 36: xs = x0+(x1-x0)*np.sin(np.linspace(0, math.pi/2, nx))
     th = np.linspace(t0, t1, nt); X, T = np.meshgrid(xs, th, indexing='ij'); r = R(X)
     V = np.stack([X, -r*np.sin(T), r*np.cos(T)], -1).reshape(-1, 3)
     F = [(i*nt+j, i*nt+j+1, (i+1)*nt+j+1, (i+1)*nt+j) for i in range(nx-1) for j in range(nt-1)]
-    o = mesh(name, V, F, two_tone(V[:, 2]-.001), mat('hull', .46, .15, 'hull', .12), parent, glass=0, heat=0, torn=0, p0=np.stack([T.ravel()/TAU*3, X.ravel()/10.26, X.ravel()], -1))
+    o = mesh(name, V, F, two_tone(V[:, 2]-.001), mat('hull', .46, .15, 'hull', .12), parent, glass=0, heat=0, torn=0, peek=0, p0=np.stack([T.ravel()/TAU*3, X.ravel()/10.26, X.ravel()], -1))
     cnt = np.zeros(len(o.data.edges), int); li = np.empty(len(o.data.loops), int); o.data.loops.foreach_get('edge_index', li); np.add.at(cnt, li, 1)
     for e in np.nonzero(cnt == 1)[0]: o.data.edges[int(e)].use_edge_sharp = True          # clean plate edges, no shading groove
     s = o.modifiers.new('ply', 'SOLIDIFY'); s.thickness = thick; s.offset = -1; return o
@@ -165,6 +187,12 @@ def key_shape(o, name, fn):
     k = o.shape_key_add(name=name); co = np.empty(len(o.data.vertices)*3, np.float32); o.data.vertices.foreach_get('co', co)
     k.data.foreach_set('co', fn(co.reshape(-1, 3).copy()).astype(np.float32).ravel()); k.value = 0; return k
 def noop(): pass
+def tri(u): return 2*np.abs(u-np.floor(u+.5))
+def knots(seed, n, lo, hi, alt=0.):                # closed, irregular, straight-sided profile round the hull: steel folds in flats and creases, not in waves
+    g = np.random.default_rng(seed); a = (np.arange(n)+g.uniform(-.32, .32, n))/n*TAU; v = g.uniform(lo, hi, n)
+    if alt: v[::2] = lo+(v[::2]-lo)*(1-alt); v[1::2] = hi-(hi-v[1::2])*(1-alt)
+    return lambda t: np.interp(np.mod(t, TAU), np.r_[a[-1]-TAU, a, a[0]+TAU], np.r_[v[-1], v, v[0]])
+def diamond(x, t, p, n): return np.minimum(tri(x/p+n*t/TAU), tri(x/p-n*t/TAU))      # the diamond pattern in which a thin cylinder really buckles
 def lobes(t): return .5*np.sin(5*t+.7)+.3*np.sin(9*t+2.1)+.2*np.sin(17*t+.3)
 
 def fin(S, root, tip, z0, z1, thick, col, axis='z', n=18):
@@ -178,20 +206,22 @@ def fin(S, root, tip, z0, z1, thick, col, axis='z', n=18):
 def build_sub():
     G = {}; SUB = G['sub'] = empty('SUB'); TAIL = G['tail'] = empty('TAIL', parent=SUB); hull = mat('hull', .42, .15, 'hull', .18)
     a, b = math.radians(8), math.radians(172)
-    G['near'] = shell('HullNear', RING, 14, a, b, SUB, 150, 90); G['far'] = shell('HullFar', RING, 14, b, a+TAU, SUB, 150, 110)
-    G['bow'] = shell('HullBow', 14, 36.4, 0, TAU, SUB, 90, 160); G['aft'] = shell('HullTail', -40.3, RING, 0, TAU, TAIL, 180, 160)
-    def burst(c):                                 # the joint's lip is forced outward, torn
-        t = np.arctan2(-c[:,1], c[:,2]); u = np.clip((RING+3.2-c[:,0])/3.2, 0, 1)**1.6; q = 1+u*(.24+.24*lobes(t)+.10*np.abs(np.sin(11.5*t))); c[:,1] *= q; c[:,2] *= q
-        c[:,0] += u*(.4+1.7*np.abs(np.sin(5.5*t+.9*lobes(t)))**1.5); return c
-    def crush(c):                                 # the tail's mouth folds inward in lobes so it fits inside
-        t = np.arctan2(-c[:,1], c[:,2]); u = np.clip((c[:,0]-RING+6)/6, 0, 1)**1.3; w = np.clip((c[:,0]-RING+15)/13, 0, 1)**2; q = 1-u*(.21+.11*lobes(t))-w*.030*np.maximum(np.sin(5.2*c[:,0]+2.6*lobes(t)), -.35)-w*.022*np.abs(np.sin(6*t+1.1*c[:,0])); c[:,1] *= q; c[:,2] *= q; return c
+    G['near'] = shell('HullNear', RING, 14, a, b, SUB, 160, 130, bias=1.7); G['far'] = shell('HullFar', RING, 14, b, a+TAU, SUB, 160, 150, bias=1.7)
+    G['bow'] = shell('HullBow', 14, 36.4, 0, TAU, SUB, 90, 160); G['aft'] = shell('HullTail', -40.3, RING, 0, TAU, TAIL, 250, 230, bias=-1.35)
+    tooth, flare, star, star2 = knots(3, 26, 0, 1, .75), knots(4, 15, 0, 1, .6), knots(5, 13, 0, 1, .8), knots(6, 21, 0, 1, .5)
+    def burst(c):                                 # the joint's lip is torn into sharp plates and forced outward
+        t = np.arctan2(-c[:,1], c[:,2]); s = np.clip((RING+3.0-c[:,0])/3.0, 0, 1); u = np.maximum(s-.18, 0)/.82; q = 1+u*(.05+.40*flare(t)**1.4)+.05*np.sin(np.pi*s)*diamond(c[:,0], t, 1.5, 11); c[:,1] *= q; c[:,2] *= q
+        c[:,0] += s**2*(.15+2.1*tooth(t)); return c
+    def crush(c):                                 # the tail's mouth folds inward in a star; behind it the plate buckles in diamonds
+        t = np.arctan2(-c[:,1], c[:,2]); u = np.clip((c[:,0]-RING+5)/5, 0, 1); w = np.clip((c[:,0]-RING+16)/12, 0, 1)**1.3
+        q = 1-u**1.2*(.12+.26*star(t))-u*.05*star2(t)-w*(.095-.045*u)*diamond(c[:,0]+.4*star2(t), t, 2.9, 8)-w*.018*tri(c[:,0]/.95+.3*star(t)); c[:,1] *= q; c[:,2] *= q; return c
     G['k_burst'] = [key_shape(G[k], 'burst', burst) for k in ('near', 'far')]; G['k_crush'] = [key_shape(G['aft'], 'crush', crush)]
     def dent(c):                                  # first buckle, before it lets go
         t = np.arctan2(-c[:,1], c[:,2]); u = np.exp(-((c[:,0]-RING)/1.5)**2); q = 1-u*(.07+.07*np.maximum(lobes(t), 0)); c[:,1] *= q; c[:,2] *= q; return c
     G['k_dent'] = [key_shape(G[k], 'dent', dent) for k in ('near', 'far', 'aft')]
     # sail, planes, fairing, hatches
-    S = Soup(); fin(S, (8.5, 19.2), (9.6, 18.7), 4.3, 11.9, 2.1, BLACK, n=40); fin(S, (14.4, 17.6), (14.9, 17.1), -4.7, 0, .34, BLACK, 'y'); fin(S, (14.4, 17.6), (14.9, 17.1), 4.7, 0, .34, BLACK, 'y')
-    for i in range(len(S.V)-2*2*18, len(S.V)): x, y, z = S.V[i]; S.V[i] = (x, y, z+7.6)
+    S = Soup(); fin(S, (8.5, 19.2), (9.6, 18.7), 4.3, 11.9, 2.1, BLACK, n=40); PL = Soup(); fin(PL, (14.4, 17.6), (14.9, 17.1), -4.7, 0, .34, BLACK, 'y'); fin(PL, (14.4, 17.6), (14.9, 17.1), 4.7, 0, .34, BLACK, 'y')
+    PL.V = [(x, y, z+7.6) for x, y, z in PL.V]; PL.obj('Planes', hull, SUB, .04, glass=0)
     fin(S, (-5, 9.5), (-3.5, 9), 4.4, 5.35, 1.7, BLACK, n=30); G['sail'] = S.obj('Sail', hull, SUB, .06, glass=0)
     S = Soup()
     for x in (-10.4, 24.5): z = float(R(x)); S.cyl((x, 0, z-.1), (x, 0, z+.10), .42, (.05,.055,.06), 28); S.cyl((x, 0, z+.1), (x, 0, z+.14), .34, (.07,.075,.08), 28)
@@ -215,13 +245,25 @@ def build_sub():
     for y, rz in ((-1.075, 0), (1.075, math.pi)):
         c = bpy.data.curves.new('n', 'FONT'); c.body = '589'; c.size = 1.9; c.extrude = .015; c.align_x = 'CENTER'; t = bpy.data.objects.new('tmp', c); bpy.context.scene.collection.objects.link(t)
         me = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t)
-        o = mesh('Num', [v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons], (.8,.82,.82), mat('white', .5), SUB, smooth=False); o.location = (13.2, y, 8.9); o.rotation_euler = (math.pi/2, 0, rz)
+        o = mesh('Num', [v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons], (.62,.64,.63), mat('scrap', .5, .35, 'paint'), SUB, smooth=False); o.location = (13.2, y, 8.9); o.rotation_euler = (math.pi/2, 0, rz)
     # inside
     rnd = random.Random(5); D = Soup(); H = Soup(); WHITE = (.50,.50,.47); NAVY = (.03,.07,.20); OLIVE = (.13,.16,.07); GREY = (.30,.34,.36); DARK = (.05,.055,.06); PIPE = ((.55,.05,.03), (.75,.48,.05), (.05,.22,.50), STEEL, BRASS)
     def disc(S, x, k, col):
         r = float(R(x))*k; n = 48; S.add([(x+d, -r*math.sin(TAU*i/n), r*math.cos(TAU*i/n)) for d in (0, .14) for i in range(n)], [tuple(range(n)), tuple(range(n, 2*n))[::-1]]+[(i, (i+1)%n, n+(i+1)%n, n+i) for i in range(n)], col)
     RX = Soup()
-    for x in (-2.5, 3.9, 18.8, 29.5): DD = RX if x < 0 else D; disc(DD, x, .955, GREEN); DD.cyl((x-.05, -1.2, -.1), (x+.20, -1.2, -.1), .62, (.20,.32,.27), 28); DD.cyl((x-.09, -1.2, -.1), (x+.24, -1.2, -.1), .10, (.6,.05,.03), 14)      # round watertight doors
+    def ringweb(S, x0, x1, r0, r1, col, n=56, cy=0, cz=0): S.add([(x, cy+q*math.sin(TAU*i/n), cz+q*math.cos(TAU*i/n)) for i in range(n) for x, q in ((x0, r0), (x1, r0), (x1, r1), (x0, r1))], [(4*i+j, 4*i+(j+1)%4, 4*((i+1)%n)+(j+1)%4, 4*((i+1)%n)+j) for i in range(n) for j in range(4)], col)
+    def bulk(S, x, k, sides=(-1, 1), col=(.085,.15,.12)):
+        r = float(R(x))*k; rib = (.13,.21,.17)
+        for sd in sides:
+            f = lambda q: x+(.14 if sd > 0 else 0)+sd*q
+            ringweb(S, f(0), f(.20), r*.58, r*.63, rib); ringweb(S, f(0), f(.26), r*.94, r, rib); ringweb(S, f(0), f(.14), .62, .80, (.20,.22,.22), 40, -1.2, -.1); ringweb(S, f(.16), f(.21), .30, .35, (.45,.05,.03), 32, -1.2, -.1); [S.box((0, 0, 0), (.04, .62, .04), (.45,.05,.03), Matrix.Translation((f(.18), -1.2, -.1))@Matrix.Rotation(TAU*i/6, 4, 'X')) for i in range(3)]
+            for i in range(14):
+                M = Matrix.Rotation(TAU*(i+.5)/14, 4, 'X'); lo = r*.63 if i % 2 else r*.24
+                if lo < r*.5 and abs(((TAU*(i+.5)/14-math.atan2(1.2, -.1)+math.pi) % TAU)-math.pi) < .7: lo = r*.63
+                S.box((f(.10), 0, (lo+r*.95)/2), (.20, .07, r*.95-lo), rib, M); S.box((f(.21), 0, (lo+r*.95)/2), (.035, .24, r*.95-lo), rib, M)
+            for i in range(44): t = TAU*i/44; S.cyl((f(.26), r*.97*math.sin(t), r*.97*math.cos(t)), (f(.31), r*.97*math.sin(t), r*.97*math.cos(t)), .045, (.30,.31,.32), 6)
+            for y_, w_, c_ in ((1.5, .10, (.30,.16,.05)), (1.85, .07, (.28,.03,.02)), (-2.6, .08, (.24,.25,.26))): S.cyl((f(.34), y_, -math.sqrt(max((r*.9)**2-y_*y_, .1))), (f(.34), y_, math.sqrt(max((r*.9)**2-y_*y_, .1))), w_, c_, 14)
+    for x in (-2.5, 3.9, 18.8, 29.5): DD = RX if x < 0 else D; disc(DD, x, .955, (.085,.15,.12)); bulk(DD, x, .95); DD.cyl((x-.05, -1.2, -.1), (x+.20, -1.2, -.1), .62, (.20,.32,.27), 28); DD.cyl((x-.09, -1.2, -.1), (x+.24, -1.2, -.1), .10, (.6,.05,.03), 14)      # round watertight doors
     def deck(S, x0, x1, z, k=.955, col=(.24,.26,.27)):
         xs = np.linspace(x0, x1, 30); w = np.sqrt(np.maximum((R(xs)*k)**2-z*z, .01)); S.add([(x, sg*q, z-d) for d in (0, .13) for x, q in zip(xs, w) for sg in (-1, 1)], [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(29)]+[(60+2*i, 62+2*i, 63+2*i, 61+2*i) for i in range(29)]+[(2*i, 2*i+2, 62+2*i, 60+2*i) for i in range(29)], col)
     for z in (1.7, -.45, -2.6): deck(D, 4.0, 18.75, z); deck(D, 18.95, 29.4, z)
@@ -238,10 +280,10 @@ def build_sub():
             for h in (1.18, 1.44, 1.63):
                 if abs(i-sc_) < 1 and h < 1.6: continue
                 q = .098 if h < 1.6 else .05; D.cyl((cx, y+.38, z+h), (cx, y+.345, z+h), q*1.2, STEEL, 20); H.cyl((cx, y+.35, z+h), (cx, y+.338, z+h), q, scr[(i+int(h*10)) % len(scr)], 20); a_ = 2.1*i+h*9; D.box((cx+q*.4*math.cos(a_), y+.334, z+h+q*.4*math.sin(a_)), (max(.012, abs(q*.75*math.cos(a_))), .006, max(.012, abs(q*.75*math.sin(a_)))), DARK)
-        cx = x+(sc_+.5)*w/n; D.cyl((cx, y+.38, z+1.31), (cx, y+.33, z+1.31), .21, STEEL, 32); H.cyl((cx, y+.34, z+1.31), (cx, y+.322, z+1.31), .175, (.06,.55,.16), 32); H.box((cx+.05, y+.318, z+1.36), (.012, .006, .15), (.5,1.,.6))
+        cx = x+(sc_+.5)*w/n; D.cyl((cx, y+.38, z+1.31), (cx, y+.33, z+1.31), .21, STEEL, 32); H.cyl((cx, y+.34, z+1.31), (cx, y+.322, z+1.31), .175, (.02,.24,.07), 32); H.box((cx+.05, y+.318, z+1.36), (.012, .006, .15), (.5,1.,.6))
         for i in range(int(w/.16)): D.cyl((x+.1+i*.16, y+.05, z+.94), (x+.1+i*.16, y+.05, z+1.0), .028, (.5,.05,.03) if i % 4 == 0 else CREAM, 8)
         chair(x+w*.5, y-.55, z)
-    CY, AM, GN = (.75,.68,.48), (.80,.42,.12), (.62,.62,.52)
+    CY, AM, GN = (.27,.24,.17), (.30,.15,.04), (.22,.23,.19)
     # control room under the sail, two periscopes, chart table
     console(4.6, .9, 1.7, 2.5, (CY, AM)); console(7.5, 1.0, 1.7, 1.9, (GN, CY)); console(15.2, .8, 1.7, 2.9, (AM, CY, GN)); console(9.7, 1.5, 1.7, 1.3, (GN,))
     for x in (12.0, 13.7): D.cyl((x, -.2, 1.7), (x, -.2, 11.3), .13, (.20,.22,.24), 24); D.cyl((x, -.2, 2.75), (x, -.2, 3.35), .26, DARK, 24); D.box((x, -.55, 3.05), (.24, .30, .26), DARK); [D.cyl((x, -.2, 2.9), (x+q, -.35, 2.8), .035, BRASS, 10) for q in (-.55, .55)]; D.cyl((x, -.2, 1.7), (x, -.2, 1.82), .75, STEEL, 32)
@@ -281,15 +323,19 @@ def build_sub():
             w = rnd.uniform(.6, 1.6); h = rnd.uniform(.8, 1.5); A.box((x+w/2, rnd.uniform(-.5, 1.6), z+h/2), (w, 1.1, h), rnd.choice((GREEN, STEEL, CREAM))); x += w+rnd.uniform(.1, .4)
     for y, z in ((-1.4, 2.9), (-.9, 3.2), (1.6, 3.0), (-2.4, .6)): A.cyl((-13, y, z), (-2.8, y, z), .12, CREAM, 12)
     pv = empty('CRUSH', (-2.5, 0, 0), SUB); o = A.obj('AuxRoom', mat('paint', .5, 0, 'paint'), pv); o.location = (2.5, 0, 0); G['crush'] = pv
-    T = Soup(); disc(T, RING-.05, .80, GREEN); [T.cyl((RING-.05, 1.9*math.cos(q), 1.9*math.sin(q)), (RING+.12, 1.9*math.cos(q), 1.9*math.sin(q)), .16, STEEL, 12) for q in np.linspace(0, TAU, 9)[:-1]]; T.obj('TailBulk', mat('paint', .5, 0, 'paint'), TAIL)
+    T = Soup(); disc(T, RING-.05, .66, (.085,.15,.12)); bulk(T, RING-.05, .66, (1,)); [T.cyl((RING-.05, 1.9*math.cos(q), 1.9*math.sin(q)), (RING+.12, 1.9*math.cos(q), 1.9*math.sin(q)), .11, (.24,.25,.26), 12) for q in np.linspace(0, TAU, 9)[:-1]]; T.obj('TailBulk', mat('paint', .5, 0, 'paint'), TAIL)
     # weak ring glow + inward pressure arrows
-    n, k = 160, 10; r0 = float(R(RING))+.03
-    V = [(RING+.055*math.cos(TAU*j/k), (r0+.055*math.sin(TAU*j/k))*math.sin(TAU*i/n), (r0+.055*math.sin(TAU*j/k))*math.cos(TAU*i/n)) for i in range(n) for j in range(k)]
+    n, k = 160, 10; r0 = float(R(RING))+.004
+    V = [(RING+.10*math.cos(TAU*j/k), (r0+.030*math.sin(TAU*j/k))*math.sin(TAU*i/n), (r0+.030*math.sin(TAU*j/k))*math.cos(TAU*i/n)) for i in range(n) for j in range(k)]
     G['ring'] = mesh('WeakRing', V, [(i*k+j, i*k+(j+1)%k, ((i+1)%n)*k+(j+1)%k, ((i+1)%n)*k+j) for i in range(n) for j in range(k)], HOT, mat('glow', kind='glow'), SUB, glow=0)
+    S = Soup()                                     # frames seen through the ghosted plate: full size ahead of the ring, smaller and smaller behind it
+    for i, x in enumerate(np.arange(RING-1.9, -31, -1.9)): r_ = float(R(x)); ringweb(S, x-.05, x+.05, r_-.30, r_-.11, (.42,.50,.54), 72)
+    for a_ in range(8): xs_ = np.linspace(RING-.6, -31.5, 24); [S.cyl((u, -(float(R(u))-.2)*math.sin(TAU*(a_+.5)/8), (float(R(u))-.2)*math.cos(TAU*(a_+.5)/8)), (v, -(float(R(v))-.2)*math.sin(TAU*(a_+.5)/8), (float(R(v))-.2)*math.cos(TAU*(a_+.5)/8)), .028, STEEL, 6) for u, v in zip(xs_[:-1], xs_[1:])]
+    G['frames'] = S.obj('TailFrames', mat('xray', kind='xray'), TAIL, smooth=False, glow=0)
     G['arrows'] = empty('ARROWS', (RING, 0, 0), SUB); S = Soup()
     for i in range(12):
         M = Matrix.Rotation(TAU*i/12, 4, 'X'); f = lambda p: M@Vector((p[0], p[1], p[2]+r0))
-        S.cyl(f((0,0,3.6)), f((0,0,2.0)), .20, BLUE, 20); S.cyl(f((0,0,2.05)), f((0,0,.75)), .56, BLUE, 28, .01)
+        S.cyl(f((0,0,4.1)), f((0,0,1.9)), .03, BLUE, 24, .20); S.cyl(f((0,0,1.95)), f((0,0,.55)), .47, BLUE, 32, .01)
     o = S.obj('Arrows', mat('arrow', kind='arrow'), G['arrows'], glow=0); G['arrow_mesh'] = o
     # water that seems to fill the hull: a lofted interior body clipped at a moving level
     xs = np.linspace(-13.3, 34, 80); nt = 72; V = [(x, -.93*float(R(x))*math.sin(TAU*j/nt), .93*float(R(x))*math.cos(TAU*j/nt)) for x in xs for j in range(nt)]
@@ -308,31 +354,34 @@ def build_sub():
         for _ in range(n):
             t = q.uniform(0, TAU); d = Vector((q.uniform(-.5, .75), -math.sin(t), math.cos(t))); s = size*q.uniform(.3, 1)**2; p0 = Vector((RING+q.uniform(-.4, .4), d.y*4.0, d.z*4.0)); p1 = p0+d*sp*q.uniform(.15, 1)**1.4+Vector((q.gauss(0, .5), q.gauss(0, .5), q.gauss(0, .5)))
             r0 = Euler([q.uniform(0, 6) for _ in range(3)]).to_matrix(); r1 = Euler([q.uniform(0, 9) for _ in range(3)]).to_matrix()
-            if shard: k = [Vector((q.uniform(.5, 1.3)*math.cos(TAU*i/5), q.uniform(.4, 1)*math.sin(TAU*i/5), 0)) for i in range(5)]; vv = [v+Vector((0,0,h)) for h in (-.05, .05) for v in k]; ff = [(4,3,2,1,0), (5,6,7,8,9)]+[(i, (i+1)%5, 5+(i+1)%5, 5+i) for i in range(5)]
-            else: vv, ff = iv, fc
+            if shard:                              # irregular torn plate, bent
+                nn = 9; el = q.uniform(.45, 1.); out = [Vector((q.uniform(.45, 1.35)*math.cos(TAU*i/nn), q.uniform(.4, 1.2)*el*math.sin(TAU*i/nn), 0)) for i in range(nn)]; b1, b2 = q.uniform(-.7, .7), q.uniform(-.5, .5); bend = lambda v, h: Vector((v.x, v.y, h+b1*v.x*v.x+b2*v.x*v.y)); vv = [bend(v*k, h) for h in (-.03, .03) for k in (1, .5) for v in out]+[Vector((0, 0, -.03)), Vector((0, 0, .03))]
+                L_ = lambda h, k, i: (2*h+k)*nn+i % nn; ff = [f for h, fl in ((0, 1), (1, 0)) for i in range(nn) for f in ([(L_(h, 0, i), L_(h, 0, i+1), L_(h, 1, i+1), L_(h, 1, i))[::-1 if fl else 1], (L_(h, 1, i), L_(h, 1, i+1), 4*nn+h)[::-1 if fl else 1]])]+[(L_(0, 0, i), L_(0, 0, i+1), L_(1, 0, i+1), L_(1, 0, i)) for i in range(nn)]; col = q.choice(((.030,.034,.040), (.030,.034,.040), (.10,.10,.10), (.17,.018,.010), (.09,.13,.11)))
+            else: k_ = Vector((q.uniform(.85, 1.1), q.uniform(.85, 1.1), q.uniform(.62, .92))); vv, ff = [Vector((v.x*k_.x, v.y*k_.y, v.z*k_.z)) for v in iv], fc
             S.add([p0+r0@(v*s*.15) for v in vv], ff, col); E += [p1+r1@(v*s) for v in vv]
         o = S.obj(name, m, SUB, smooth=not shard); o.shape_key_add(name='Basis'); k = o.shape_key_add(name='out'); k.data.foreach_set('co', np.array([tuple(e) for e in E], np.float32).ravel()); return o, k
-    G['bub'] = cloud('Bubbles', 620, (.75,.92,1), mat('bubble', kind='bubble'), .40, 8.0); G['shard'] = cloud('Shards', 210, (.16,.16,.16), mat('metal', .4, .6), .75, 10, True, 3)
+    G['bub'] = cloud('Bubbles', 620, (.75,.92,1), mat('bubble', kind='bubble'), .40, 8.0); G['shard'] = cloud('Shards', 190, (.16,.16,.16), mat('scrap', .5, .35, 'paint'), .62, 10, True, 3)
     def swarm(name, p0, p1, size, m, parent, sub=1, flat=1.):   # thousands of tiny beads: white water
         import bmesh; bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1); iv = np.array([v.co[:] for v in bm.verts]); fc = np.array([[v.index for v in f.verts] for f in bm.faces]); bm.free()
         n = len(p0); V0 = (p0[:,None]+iv[None]*(size*.25)[:,None,None]).reshape(-1,3); V1 = (p1[:,None]+iv[None]*size[:,None,None]).reshape(-1,3); F = (fc[None]+np.arange(n)[:,None,None]*len(iv)).reshape(-1,3).tolist()
         o = mesh(name, V0, F, (.8,.92,.97), m, parent, angle=3.2); o.shape_key_add(name='Basis'); k = o.shape_key_add(name='out'); k.data.foreach_set('co', V1.astype(np.float32).ravel()); return o, k
-    g = np.random.default_rng(11); n = 9500; t = g.uniform(0, TAU, n); u = g.beta(1.1, 3.2, n); foam = mat('foam', kind='foam')
+    g = np.random.default_rng(11); n = 12000; t = g.uniform(0, TAU, n); u = g.beta(1.05, 2.6, n); foam = mat('foam', kind='foam'); spray = mat('spray', kind='spray')
     clump = .75+.55*np.sin(3*t+1)*np.sin(7*t)+.3*np.sin(13*t+2); rr = 4.2+7.5*u*np.maximum(clump, .15); x1 = RING+g.normal(-.6, .9, n)*(1+2.2*u)-1.2*u
-    G['foam'] = swarm('Foam', np.stack([RING+g.normal(0, .12, n), -4.15*np.sin(t), 4.15*np.cos(t)], -1), np.stack([x1, -rr*np.sin(t+.25*u), rr*np.cos(t+.25*u)], -1)+g.normal(0, .16, (n, 3)), (.018+.13*g.beta(1.05, 9, n))*(1+.8*u), foam, SUB)
+    G['foam'] = swarm('Foam', np.stack([RING+g.normal(0, .12, n), -4.15*np.sin(t), 4.15*np.cos(t)], -1), np.stack([x1, -rr*np.sin(t+.25*u), rr*np.cos(t+.25*u)], -1)+g.normal(0, .16, (n, 3)), (.012+.095*g.beta(1.0, 8, n))*(1+.8*u), foam, SUB, 2)
+    n = 40; t = np.arange(n)/n*TAU*3+g.normal(0, .2, n); u = g.beta(1.3, 1.8, n); r1 = 4.5+5.2*u; x1 = RING+g.normal(-.8, .8, n)-1.6*u; G['mist'] = swarm('Mist', np.stack([RING+g.normal(0, .1, n), -4.2*np.sin(t), 4.2*np.cos(t)], -1), np.stack([x1, -r1*np.sin(t), r1*np.cos(t)], -1), .8+2.6*u*g.uniform(.6, 1.2, n), mat('mist', kind='mist'), SUB, 3); G['mist'][0].visible_shadow = False
     n = 4600; t = g.uniform(0, TAU, n); x = g.beta(1.1, 1.5, n); hull_r = R(RING+x*15.4)*.90; rr = hull_r-np.abs(g.normal(0, .26, n))
     G['wake'] = swarm('Wake', np.stack([RING+.2*x, -rr*np.sin(t), rr*np.cos(t)], -1), np.stack([RING+x*15.4, -rr*np.sin(t), rr*np.cos(t)], -1), .010+.050*g.beta(1.05, 8, n), foam, SUB)
     def jet(name, p, v, zend, n, spread, size, seed, per=8):          # beads travel exactly one pattern length per loop, so the stream never jumps
         g = np.random.default_rng(seed); T = (v[2]+math.sqrt(v[2]**2+2*9.8*(p[2]-zend)))/9.8; m = n//per; u0 = np.sort(g.random(m))/per; o_ = g.normal(0, 1, (m, 3)); sz = size*(.35+g.beta(1.2, 4, m)*1.6)
         def at(u): t = u*T; w = spread*(.12+u**1.3); return np.stack([p[0]+v[0]*t, p[1]+v[1]*t, p[2]+v[2]*t-4.9*t*t], -1)+np.tile(o_, (per, 1))*w[:, None]
-        u = (np.arange(per)[:, None]/per+u0[None]).ravel(); return swarm(name, at(u), at(u+1/per), np.tile(sz, per)*(1+.4*u), foam, SUB)
+        u = (np.arange(per)[:, None]/per+u0[None]).ravel(); return swarm(name, at(u), at(u+1/per), np.tile(sz, per)*(1+.4*u), spray, SUB)
     G['jets'] = [jet('JetA', (6.3, -.6, 3.75), (3.0, -.9, .4), 1.72, 5600, .15, .030, 21), jet('JetB', (18.6, -.9, 3.2), (-3.6, -.8, .8), 1.72, 5200, .14, .028, 22)]
     for o, k in G['jets']:                                             # swarm shrinks the start shape; a stream needs full-size beads in both
         a0 = o.data.shape_keys.key_blocks['Basis']; n_ = len(o.data.vertices)//12; A0 = np.empty(n_*36, np.float32); a0.data.foreach_get('co', A0); A0 = A0.reshape(n_, 12, 3); c0 = A0.mean(1, keepdims=True); A0 = c0+(A0-c0)*4; a0.data.foreach_set('co', A0.ravel()); o.data.vertices.foreach_set('co', A0.ravel())
     for p_ in ((6.3, -.45, 3.75), (18.75, -.75, 3.2)): S = Soup(); S.cyl((p_[0]-.5, p_[1]+.15, p_[2]), (p_[0]+.1, p_[1], p_[2]), .13, (.30,.05,.03), 18); S.obj('Burst pipe', mat('paint', .5, 0, 'paint'), SUB)
     g = np.random.default_rng(31); n = 5200; ang = g.uniform(0, TAU, n); rad = np.abs(g.normal(0, 1, n)); lft = g.random(n) < .5; cx = np.where(lft, 8.35, 16.3); cy = np.where(lft, -1.2, -1.4)      # splash where the jets hit the deck, thrown up and outward
-    b0 = np.stack([cx+rad*.35*np.cos(ang), cy+rad*.30*np.sin(ang), np.full(n, 1.75)], -1); up = np.stack([cx+rad*1.25*np.cos(ang), cy+rad*1.0*np.sin(ang), 1.76+np.abs(g.normal(0, .42, n))*np.exp(-.5*rad)], -1); G['boil'] = swarm('Splash', b0, up, .012+.045*g.beta(1.1, 6, n), foam, SUB)
-    n = 5200; x = g.uniform(4.2, 29, n); w_ = np.sqrt(np.maximum((R(x)*.92)**2-1.2, .1)); y = -w_*g.uniform(.0, 1, n)**.6; pt = np.stack([x, y, g.normal(.01, .02, n)], -1)[np.sin(x*2.1+y*1.7)+np.sin(x*.9-y*2.6)+g.normal(0, .5, n) > .55]; G['scum'] = swarm('Scum', pt, pt+g.normal(0, .12, pt.shape)*[1, 1, .15], .012+.045*g.beta(1.1, 5, len(pt)), foam, SUB)      # foam streaks riding on the rising surface
+    b0 = np.stack([cx+rad*.35*np.cos(ang), cy+rad*.30*np.sin(ang), np.full(n, 1.75)], -1); up = np.stack([cx+rad*1.25*np.cos(ang), cy+rad*1.0*np.sin(ang), 1.76+np.abs(g.normal(0, .42, n))*np.exp(-.5*rad)], -1); G['boil'] = swarm('Splash', b0, up, .012+.045*g.beta(1.1, 6, n), spray, SUB)
+    n = 5200; x = g.uniform(4.2, 29, n); w_ = np.sqrt(np.maximum((R(x)*.92)**2-1.2, .1)); y = -w_*g.uniform(.0, 1, n)**.6; pt = np.stack([x, y, g.normal(.01, .02, n)], -1)[np.sin(x*2.1+y*1.7)+np.sin(x*.9-y*2.6)+g.normal(0, .5, n) > .55]; G['scum'] = swarm('Scum', pt, pt+g.normal(0, .12, pt.shape)*[1, 1, .15], .012+.045*g.beta(1.1, 5, len(pt)), spray, SUB)      # foam streaks riding on the rising surface
     # wreckage bulldozed ahead of the tail: bent plate, pipes, cabinets
     q = random.Random(8); S = Soup()
     for i in range(150):
@@ -342,7 +391,9 @@ def build_sub():
             S.add(V, [(2*k, 2*k+1, 2*k+3, 2*k+2) for k in range(nn-1)]+[(m2+2*k, m2+2*k+2, m2+2*k+3, m2+2*k+1) for k in range(nn-1)]+[(2*k, 2*k+2, m2+2*k+2, m2+2*k) for k in range(nn-1)]+[(2*k+1, m2+2*k+1, m2+2*k+3, 2*k+3) for k in range(nn-1)], col)
         elif i % 3 == 1:                            # kinked pipe
             pt = M@Vector((0, 0, 0)); d_ = M.to_3x3()@Vector((1, 0, 0)); e_ = M.to_3x3()@Vector((.5, .8, .2)).normalized(); l = q.uniform(.4, 1.3); w = q.uniform(.04, .11); S.cyl(pt-d_*l, pt, w, col, 12); S.cyl(pt, pt+e_*l*.8, w, col, 12)
-        else: S.box((0, 0, 0), (q.uniform(.3, .9), q.uniform(.2, .6), q.uniform(.3, .9)), col, M)
+        elif i % 6 == 2:                            # torn deck grating
+            w, h = q.uniform(.7, 1.3), q.uniform(.5, .9); [S.box((-w/2+w*k_/6, 0, .10*math.sin(k_)), (.035, h, .05), (.13,.14,.15), M) for k_ in range(7)]; [S.box((0, -h/2+h*k_/3, 0), (w, .03, .03), (.13,.14,.15), M) for k_ in range(4)]
+        else: S.box((0, 0, 0), (q.uniform(.3, .9), q.uniform(.2, .6), q.uniform(.3, .9)), col, M); S.box((0, 0, .1), (q.uniform(.2, .5), .66, q.uniform(.1, .3)), (.07,.08,.09), M); S.cyl(M@Vector((.2, .3, 0)), M@Vector((.2, .42, 0)), .10, (.30,.16,.05), 14)
     G['wreck'] = empty('WRECK', (RING-.4, 0, 0), TAIL); o = S.obj('Wreck', mat('scrap', .5, .35, 'paint'), G['wreck'], .012); o.location = (-(RING-.4), 0, 0)
     # the sawn edge of the cutaway
     S = Soup(); xs = np.linspace(RING+3.4, 36.1, 90)
@@ -352,7 +403,7 @@ def build_sub():
     G['edge'] = S.obj('CutEdge', mat('paint', .5, 0, 'paint'), SUB, smooth=False)
     return G
 
-def build_fish(n=170, seed=5):
+def build_fish(n=95, seed=5):
     """A loose school of silver fish for scale and life near the surface."""
     q = random.Random(seed); S = Soup()
     for _ in range(n):
@@ -381,7 +432,7 @@ def build_piano():
     for i in range(36):
         if i % 7 not in (2, 6): S.box((-.61+(i+.5)*1.24/36*1.0, -.84, .72), (.017, .10, .022), (.01,.01,.01))
     S.box((0, -.60, 1.0), (.62, .02, .24), K); S.cyl((.55, .05, .87), (.30, .05, 1.55), .012, K, 10)
-    S.cyl((0, 0, .55), (0, 0, .42), .16, GOLD, 24, .06); S.cyl((0, 0, .42), (0, 0, .0), .05, STEEL, 24, .011)
+    S.cyl((0, 0, .55), (0, 0, .42), .16, GOLD, 24, .06); S.cyl((0, 0, .42), (0, 0, .10), .062, (.62,.65,.70), 28, .030); S.cyl((0, 0, .10), (0, 0, .0), .030, (.62,.65,.70), 28, .011)
     o = S.obj('Piano', mat('lacquer', .07, 0, coat=1), None, .006); return o
 def build_stamp():
     w, h = .022, .026; S = Soup(); V = []; c = 11
@@ -389,14 +440,9 @@ def build_stamp():
         L = w if ax[0] else h
         for i in range(m*8):
             u = i/(m*8); q = .5*(1+math.cos(u*m*TAU)); d = .00075*q; V.append((sx*w/2+ax[0]*L*u+(-ax[1])*d, sy*h/2+ax[1]*L*u+ax[0]*d, 0))
-    n = len(V); S.add(V+[(x, y, .00025) for x, y, _ in V], [tuple(range(n))[::-1], tuple(range(n, 2*n))]+[(i, (i+1)%n, n+(i+1)%n, n+i) for i in range(n)], (.85,.83,.76))
-    S.box((0, 0, .0003), (w*.80, h*.82, .0001), (.03,.16,.30)); S.cyl((0,.002,.00034), (0,.002,.0004), .0062, (.85,.83,.76), 40); S.cyl((0,.002,.0004), (0,.002,.00046), .0052, (.45,.05,.03), 40)
-    S.box((0, .0017, .0005), (.0011, .0078, .00006), (.85,.83,.76)); S.box((0, .0044, .0005), (.0034, .0008, .00006), (.85,.83,.76))
-    for i in range(14):                            # anchor: curved arms and the ring on top
-        q = math.pi*(1.10+.80*i/13); S.box((.0036*math.cos(q), .0017+.0036*math.sin(q), .0005), (.0012, .0012, .00006), (.85,.83,.76))
-    for i in range(16): q = TAU*i/16; S.box((.0010*math.cos(q), .0066+.0010*math.sin(q), .0005), (.0005, .0005, .00006), (.85,.83,.76))
-    S.box((-.0036, .0012, .0005), (.0020, .0008, .00006), (.85,.83,.76)); S.box((.0036, .0012, .0005), (.0020, .0008, .00006), (.85,.83,.76)); S.box((0, -.0072, .0004), (.012, .0016, .0001), (.85,.83,.76))
-    return S.obj('Stamp', mat('paper', .7))
+    n = len(V); T_ = [(x, y, .00010) for x, y, _ in V]; a_, b_ = w*.42, h*.42; I_ = [(max(-a_, min(a_, x)), max(-b_, min(b_, y)), z) for x, y, z in T_]
+    S.add([tuple(1000*c_ for c_ in v) for v in V+T_+I_+[(-a_, -b_, .00010), (a_, -b_, .00010), (a_, b_, .00010), (-a_, b_, .00010)]], [(i, (i+1)%n, n+(i+1)%n, n+i) for i in range(n)]+[(n+i, n+(i+1)%n, 2*n+(i+1)%n, 2*n+i) for i in range(n)]+[(3*n, 3*n+1, 3*n+2, 3*n+3)], (.85,.83,.76))      # built 1000 times larger, scaled down: clean normals
+    o = S.obj('Stamp', mat('stamp', .75, 0, 'stamp'), smooth=False); o.scale = (.001,)*3; return o
 def build_telescope():
     """Brass spyglass, three draws; same direction as the ship's tail (closes toward +X)."""
     root = empty('SCOPE'); BRASS = (1.,.47,.17)
@@ -411,7 +457,9 @@ def build_telescope():
         for i in range(60): t = TAU*i/60; M = Matrix.Rotation(-t, 4, 'X'); G.box((x, 0, 1.815), (.035, .11, .035), (.75,.62,.40), M)
     for x in (-1.42, 2.4, 2.62, 6.33): G.V, G.F, G.C = G.V, G.F, G.C; m0 = len(G.V); G.add([(x+.05*math.cos(TAU*j/8), (1.81+.05*math.sin(TAU*j/8))*math.sin(TAU*i/n), (1.81+.05*math.sin(TAU*j/8))*math.cos(TAU*i/n)) for i in range(n) for j in range(8)], [(i*8+j, i*8+(j+1)%8, ((i+1)%n)*8+(j+1)%8, ((i+1)%n)*8+j) for i in range(n) for j in range(8)], BRASS)
     G.obj('Rings', mat('brass', .24, 1., 'brass'), root); a = a; m1 = empty('D1', parent=root); b = tube('Draw1', -9.2, -1.2, 1.38, BRASS, m1); m2 = empty('D2', parent=m1); c = tube('Draw2', -16, -8.4, 1.05, BRASS, m2)
-    S = Soup(); S.cyl((6.7,0,0), (6.85,0,0), 1.5, (.05,.12,.2), 48); S.obj('Lens', mat('lens', .04, 0, coat=1), root); return root, m1, m2
+    nr, nt = 14, 64; V = [(6.50+.52*math.cos(.5*math.pi*i/(nr-1))**1.0, 1.52*math.sin(.5*math.pi*i/(nr-1))*math.sin(TAU*j/nt), 1.52*math.sin(.5*math.pi*i/(nr-1))*math.cos(TAU*j/nt)) for i in range(nr) for j in range(nt)]
+    mesh('Lens', V, [(i*nt+j, i*nt+(j+1)%nt, (i+1)*nt+(j+1)%nt, (i+1)*nt+j) for i in range(nr-1) for j in range(nt)], (.004,.010,.022), mat('lens', .03, 0, coat=1), root, angle=3.2)
+    return root, m1, m2
 def build_snow(n=1500, seed=2):
     q = random.Random(seed); S = Soup()
     for _ in range(n):
