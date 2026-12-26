@@ -640,7 +640,7 @@ def text(s, size, mat, parent, loc, align="LEFT", extrude=0.0, outline=None, om=
     return r
 
 
-def rounded_pill(name, w, h, r, mat, border_mat, parent, loc, z_off=-0.004):
+def rounded_pill(name, w, h, r, mat, border_mat, parent, loc, z_off=-0.004, border_r=0.0022):
     """Flat rounded dark translucent backing pill + thin glowing border for high-contrast HUD legibility."""
     pts = []
     for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
@@ -651,7 +651,7 @@ def rounded_pill(name, w, h, r, mat, border_mat, parent, loc, z_off=-0.004):
     camera_only(o)
     out = [o]
     if border_mat is not None:
-        b = tube(f"{name}_b", [(x, y, 0) for x, y in pts + [pts[0]]], 0.0022, border_mat, parent, 6)
+        b = tube(f"{name}_b", [(x, y, 0) for x, y in pts + [pts[0]]], border_r, border_mat, parent, 6)
         b.location = (loc[0], loc[1], loc[2] + z_off + 0.0008)
         camera_only(b)
         out.append(b)

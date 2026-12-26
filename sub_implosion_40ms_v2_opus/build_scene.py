@@ -874,7 +874,7 @@ def set_C():
     area((6, -7, -1.5), (0, -3, 0), (1.2, 6), 580, (0.38, 0.86, 1.0))
     area((0, -9, -6), (0, -3, 0), (6, 1.2), 240, (0.65, 0.92, 1.0))
     pl = point((0.25, -4.0, 0.08), 0, (1.0, 0.03, 0.01), 0.22, "CrackLight")
-    bake_fc(pl.data, "energy", None, fr, [22 * ss(208, 224, f) * (1 + 0.30 * math.sin(f * 0.9)) for f in fr])
+    bake_fc(pl.data, "energy", None, fr, [14 * ss(208, 224, f) * (1 + 0.30 * math.sin(f * 0.9)) for f in fr])
     compositor(s, thr=2.4)
     return s
 
@@ -1075,19 +1075,19 @@ def set_D():
 
     bake_matrix(cam, fr, cm)
 
-    # ---- DARK-BACKED NAVY PILL CARDS: 40 ms IMPLOSION vs 150 ms BLINK (beats Claude bug #2!)
-    hh = 36.0 / lens
-    Z = 1.0
+    # ---- DARK-BACKED NAVY PILL CARDS: 40 ms IMPLOSION vs 150 ms BLINK (Z=0.35 so cabin leak jets pass BEHIND cards!)
+    Z = 0.35
+    hh = 36.0 / lens * Z
     U = hh * 9.0 / 16.0
-    hp = lambda u, v, z=0.0: Vector(((u - 0.5) * U, (0.5 - v) * hh, -Z + z))
+    hp = lambda u, v, z=0.0: Vector(((u - 0.5) * U, (0.5 - v) * hh, -Z + z * Z))
     wh = emission("HudWhite", (0.95, 0.99, 1.0), 3.0)
     am = emission("HudAmber", YEL, 2.5)
     cy = emission("HudCyan", (0.10, 0.86, 1.0), 2.4)
     tk = emission("HudTrack", (0.04, 0.14, 0.22), 1.0)
     gm, Ng = new_mat("CardNavy")
-    finish(gm, Ng, Ng.n("ShaderNodeMixShader", _0=0.84, _1=Ng.n("ShaderNodeBsdfTransparent"), _2=Ng.n("ShaderNodeEmission", _0=(0.004, 0.028, 0.062), _1=1.0)), fog=False)
+    finish(gm, Ng, Ng.n("ShaderNodeMixShader", _0=0.88, _1=Ng.n("ShaderNodeBsdfTransparent"), _2=Ng.n("ShaderNodeEmission", _0=(0.004, 0.028, 0.062), _1=1.0)), fog=False)
     pm_text, Np = new_mat("TextPillDark")
-    finish(pm_text, Np, Np.n("ShaderNodeMixShader", _0=0.82, _1=Np.n("ShaderNodeBsdfTransparent"), _2=Np.n("ShaderNodeEmission", _0=(0.002, 0.016, 0.038), _1=1.0)), fog=False)
+    finish(pm_text, Np, Np.n("ShaderNodeMixShader", _0=0.86, _1=Np.n("ShaderNodeBsdfTransparent"), _2=Np.n("ShaderNodeEmission", _0=(0.002, 0.016, 0.038), _1=1.0)), fog=False)
 
     H = empty("Shutter", cam)
     c0 = hp(0.5, 0.40)
@@ -1098,12 +1098,12 @@ def set_D():
     rel = lambda u, v, z=0.0: hp(u, v, z) - c0
     items = []
     # Top card: 40 ms IMPLOSION (v=0.11..0.39) — coplanar pill so ZERO perspective bleed!
-    items += rounded_pill("CardTop", U * 0.82, 0.280 * hh, 0.030, gm, am, H, rel(0.5, 0.250, -0.012))
+    items += rounded_pill("CardTop", U * 0.82, 0.280 * hh, 0.030 * Z, gm, am, H, rel(0.5, 0.250, -0.012), z_off=-0.004 * Z, border_r=0.0022 * Z)
     # Bottom card: 150 ms BLINK (v=0.42..0.70) — 13% gap above captions at v=0.831!
-    items += rounded_pill("CardBot", U * 0.82, 0.280 * hh, 0.030, gm, cy, H, rel(0.5, 0.560, -0.012))
+    items += rounded_pill("CardBot", U * 0.82, 0.280 * hh, 0.030 * Z, gm, cy, H, rel(0.5, 0.560, -0.012), z_off=-0.004 * Z, border_r=0.0022 * Z)
 
     # Mini cylindrical v2 sub (NO yellow fins!) crumpling in 40 ms — tucked cleanly inside CardTop!
-    area((-0.45, 0.55, -0.2), (0, 0, -1), (0.4, 0.4), 6.0, name="CardKey", parent=cam)
+    area((-0.45 * Z, 0.55 * Z, -0.2 * Z), (0, 0, -Z), (0.4 * Z, 0.4 * Z), 6.0 * Z * Z, name="CardKey", parent=cam)
     kf = lambda f: ss(371, 377, f)
     I = empty("MiniHull", H)
     I.location = rel(0.5, 0.212, 0.0)
@@ -1168,16 +1168,16 @@ def set_D():
 
     # Dark-backed label pills with strict vertical clearance INSIDE each card!
     for v_txt, tx, sub_, mt, ms in ((0.300, "40 ms", "IMPLOSION", am, 40), (0.612, "150 ms", "BLINK", cy, 150)):
-        items += rounded_pill(f"LPill_{ms}", U * 0.68, 0.052 * hh, 0.014, pm_text, None, H, rel(0.5, v_txt, -0.006))
+        items += rounded_pill(f"LPill_{ms}", U * 0.68, 0.052 * hh, 0.014 * Z, pm_text, None, H, rel(0.5, v_txt, -0.006), z_off=-0.004 * Z, border_r=0.0022 * Z)
         sz = 0.042 * hh
         items += text(tx, sz, wh, H, rel(0.460, v_txt, 0.004), "RIGHT")
         items += text(sub_, sz * 0.88, mt, H, rel(0.490, v_txt, 0.004), "LEFT")
         W_ = U * 0.64
         y_b = v_txt + 0.052
         x0_b = 0.5 - 0.32
-        t1 = box("Track", (W_, 0.012, 0.001), rel(0.5, y_b, 0.01), tk, H, 0)
-        bb = box("Fill", (1.0, 0.012, 0.001), (0, 0, 0), mt, H, 0)
-        mk = box("Mark", (0.004, 0.024, 0.001), rel(x0_b + 0.64 * ms / 150, y_b, 0.012), wh, H, 0)
+        t1 = box("Track", (W_, 0.012 * Z, 0.001 * Z), rel(0.5, y_b, 0.01), tk, H, 0)
+        bb = box("Fill", (1.0, 0.012 * Z, 0.001 * Z), (0, 0, 0), mt, H, 0)
+        mk = box("Mark", (0.004 * Z, 0.024 * Z, 0.001 * Z), rel(x0_b + 0.64 * ms / 150, y_b, 0.012), wh, H, 0)
         items += [t1, bb, mk]
         el = lambda f: 40 * clamp((f - 371) / 6.0)
         wv = [max(W_ * el(f) / 150, 0.0005) for f in fr]
@@ -1309,7 +1309,7 @@ def set_E():
     bake_matrix(sub["B"], fr, lambda f: Matrix.Translation((SH * buck(f), 0, 0)) @ Matrix.Rotation(-0.06 * late(f), 4, "Y"))
 
     # Torn 2x2 twill carbon tube: dark charcoal matte buckled carbon (zero pale white-mushroom highlight!)
-    cm_ = carbon("CarbonTorn", 0.62, 0.08, bands=None, scale=(6.0, 10.0), coat=0.04, yel=YEL)
+    cm_ = carbon("CarbonTorn", 0.68, 0.06, bands=None, scale=(6.0, 10.0), coat=0.02, yel=YEL)
     inner = principled("CarbonInner", (0.015, 0.018, 0.022), 0.08, 0.86, bump=(40, 0.55))
     nt = 360
     r = np.random.default_rng(8)
