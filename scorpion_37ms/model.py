@@ -323,7 +323,7 @@ def build_sub():
         r = float(R(x)); t = np.linspace(b, a+TAU, 40); D.add([(x+dx, -q*math.sin(v), q*math.cos(v)) for v in t for dx, q in ((-.05, r-.1), (-.05, r-.42), (.05, r-.42), (.05, r-.1))], [(4*i+j, 4*i+j+1, 4*i+j+5, 4*i+j+4) for i in range(39) for j in range(3)], GREEN)
     NW = Soup(); th2 = np.linspace(a-.03, b+.03, 48); xs2 = np.linspace(-13.2, 6, 40); n2 = len(th2)      # the near half of that wall, only there while the camera is inside
     NW.add([(x, -float(R(x))*.945*math.sin(t), float(R(x))*.945*math.cos(t)) for x in xs2 for t in th2], [(i*n2+j, i*n2+j+1, i*n2+n2+1+j, i*n2+n2+j) for i in range(39) for j in range(n2-1)], (.28,.36,.31))
-    for x in np.arange(-12.6, 6, 1.22): r = float(R(x)); NW.add([(x+dx, -q*math.sin(v), q*math.cos(v)) for v in th2 for dx, q in ((-.05, r-.1), (-.05, r-.62), (.05, r-.62), (.05, r-.1))], [(4*i+j, 4*i+j+1, 4*i+j+5, 4*i+j+4) for i in range(n2-1) for j in range(3)], GREEN)
+    for x in np.arange(-12.6, 6, 1.22): r = float(R(x)); NW.add([(x+dx, -q*math.sin(v), q*math.cos(v)) for v in th2 for dx, q in ((-.05, r-.1), (-.05, r-.42), (.05, r-.42), (.05, r-.1))], [(4*i+j, 4*i+j+1, 4*i+j+5, 4*i+j+4) for i in range(n2-1) for j in range(3)], GREEN)
     for q_, w_, c_ in ((62, .11, PIPE[0]), (70, .07, PIPE[4]), (112, .13, PIPE[3]), (121, .08, PIPE[1])): q = math.radians(q_); NW.cyl((-13.1, -float(R(-13))*.83*math.sin(q), float(R(-13))*.83*math.cos(q)), (5.9, -float(R(5))*.83*math.sin(q), float(R(5))*.83*math.cos(q)), w_, c_, 12)
     G['nearwall'] = NW.obj('NearWall', mat('paint', .5, 0, 'paint'), SUB); G['alarm'] = []
     # the machinery room as the camera sees it from inside: a round tunnel, a walkway, machines on both sides, a row of ceiling lamps running to the torn ring
