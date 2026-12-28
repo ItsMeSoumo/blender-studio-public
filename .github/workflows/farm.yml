@@ -76,7 +76,7 @@ jobs:
       - name: Join and store on out/NAME
         run: |
           set -euo pipefail
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          for k in 1 2 3 4; do command -v ffmpeg >/dev/null && break; sudo timeout -k 5 60 apt-get update -qq || true; sudo timeout -k 5 90 apt-get install -y -qq ffmpeg || true; done; command -v ffmpeg
           . job/run.env; mkdir -p res; N=$(ls all/*.png 2>/dev/null | wc -l); echo "frames $N render=${{ needs.render.result }}" > res/result.txt
           grep -h "^frame" all/log_*.txt >> res/result.txt || true; tail -n 40 all/log_0.txt > res/log_0.txt || true
           if [ "$N" -gt 8 ]; then
