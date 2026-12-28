@@ -1,0 +1,40 @@
+16:22:12 | INFO: glTF import finished in 0.04s
+16:22:12 | INFO: Data are loaded, start creating Blender stuff
+16:22:12 | INFO: Blender create Mesh node Cylinder_009
+16:22:12 | INFO: glTF import finished in 0.05s
+16:22:12 | INFO: Data are loaded, start creating Blender stuff
+16:22:12 | INFO: Blender create Mesh node Cylinder
+16:22:12 | INFO: glTF import finished in 0.03s
+16:22:12 | INFO: Data are loaded, start creating Blender stuff
+16:22:12 | INFO: Blender create Mesh node Cube.005
+16:22:12 | INFO: Blender create Mesh node Cube.020
+16:22:12 | INFO: Blender create Mesh node Cube.001
+16:22:12 | INFO: glTF import finished in 0.03s
+vertices 24873 faces 24701
+16:22:13 | INFO: Data are loaded, start creating Blender stuff
+16:22:13 | INFO: Blender create Mesh node Cube.028
+16:22:13 | INFO: glTF import finished in 0.03s
+16:22:13 | INFO: Data are loaded, start creating Blender stuff
+16:22:13 | INFO: Blender create Mesh node Cube.107
+16:22:13 | INFO: Blender create Mesh node Cube.001
+16:22:13 | INFO: Blender create Mesh node Cylinder.114
+16:22:14 | INFO: Blender create Mesh node Circle.086
+16:22:14 | INFO: Blender create Mesh node Cylinder.106
+16:22:14 | INFO: Blender create Mesh node Cylinder.101
+16:22:14 | INFO: Blender create Mesh node Cylinder.107
+16:22:14 | INFO: Blender create Mesh node Circle.102
+16:22:14 | INFO: Blender create Mesh node Cylinder.110
+16:22:14 | INFO: Blender create Mesh node Plane.031
+16:22:14 | INFO: Blender create Mesh node Circle.103
+16:22:14 | INFO: Blender create Mesh node Circle.092
+16:22:14 | INFO: Blender create Mesh node Circle.093
+16:22:14 | INFO: Blender create Mesh node Cylinder.001
+16:22:14 | INFO: glTF import finished in 0.12s
+objects 780 rockets 358
+build 8 s
+00:08.135  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:39.071  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0009.png'
+frame 9 30.9 s
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
