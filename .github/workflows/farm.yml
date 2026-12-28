@@ -81,6 +81,7 @@ jobs:
           grep -h "^frame" all/log_*.txt >> res/result.txt || true; tail -n 40 all/log_0.txt > res/log_0.txt || true
           if [ "$N" -gt 8 ]; then
             ffmpeg -v error -framerate ${FPS:-30} -pattern_type glob -i 'all/*.png' -c:v libx264 -crf 12 -preset slow -pix_fmt yuv420p -vf "scale=out_color_matrix=bt709:out_range=tv,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart res/clip.mp4
+            ffmpeg -v error -i res/clip.mp4 -c:v libx264 -crf 27 -preset slow -pix_fmt yuv420p -vf "scale='min(540,iw)':-2" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart res/small.mp4
             ffmpeg -v error -framerate ${FPS:-30} -pattern_type glob -i 'all/*.png' -vf "fps=2,scale=270:-2,tile=6x3" -frames:v 1 res/sheet.jpg || true
           else cp all/*.png res/ 2>/dev/null || true; fi
           B="out/${GITHUB_REF_NAME#job/}"; cd res; git init -q -b x; git add -A
