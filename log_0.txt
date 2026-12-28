@@ -1,0 +1,15 @@
+faces: hand 1554 body 3886
+12:45:38 | INFO: Data are loaded, start creating Blender stuff
+12:45:38 | INFO: Blender create Mesh node Cube.005
+12:45:38 | INFO: Blender create Mesh node Cube.020
+12:45:38 | INFO: Blender create Mesh node Cube.001
+12:45:38 | INFO: glTF import finished in 0.02s
+vertices 2280 faces 2282
+vertices 24873 faces 24701
+vertices 9768 faces 9808
+06:23.648  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0009.png'
+belt [('.R', 240, 0.61, 0.061), ('.R', 60, 0.15, 0.035)]
+frame 9 378.7 s
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
