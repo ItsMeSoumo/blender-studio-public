@@ -1,0 +1,13 @@
+frames 12 render=success
+frame 60 27.3 s
+frame 105 45.9 s
+frame 945 41.4 s
+frame 966 34.4 s
+frame 150 43.9 s
+frame 309 27.1 s
+frame 384 46.7 s
+frame 429 25.6 s
+frame 453 26.7 s
+frame 474 28.3 s
+frame 663 43.4 s
+frame 870 31.4 s
