@@ -1,0 +1,40 @@
+16:36:20 | INFO: Blender create Mesh node Cube.020
+16:36:20 | INFO: Blender create Mesh node Cube.001
+16:36:20 | INFO: glTF import finished in 0.03s
+vertices 24873 faces 24701
+16:36:22 | INFO: Data are loaded, start creating Blender stuff
+16:36:22 | INFO: Blender create Mesh node Cube.028
+16:36:22 | INFO: glTF import finished in 0.03s
+16:36:22 | INFO: Data are loaded, start creating Blender stuff
+16:36:22 | INFO: Blender create Mesh node Cube.107
+16:36:22 | INFO: Blender create Mesh node Cube.001
+16:36:22 | INFO: Blender create Mesh node Cylinder.114
+16:36:22 | INFO: Blender create Mesh node Circle.086
+16:36:22 | INFO: Blender create Mesh node Cylinder.106
+16:36:22 | INFO: Blender create Mesh node Cylinder.101
+16:36:22 | INFO: Blender create Mesh node Cylinder.107
+16:36:22 | INFO: Blender create Mesh node Circle.102
+16:36:22 | INFO: Blender create Mesh node Cylinder.110
+16:36:22 | INFO: Blender create Mesh node Plane.031
+16:36:22 | INFO: Blender create Mesh node Circle.103
+16:36:22 | INFO: Blender create Mesh node Circle.092
+16:36:22 | INFO: Blender create Mesh node Circle.093
+16:36:22 | INFO: Blender create Mesh node Cylinder.001
+16:36:22 | INFO: glTF import finished in 0.13s
+objects 783 rockets 358
+build 9 s
+00:09.077  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:25.650  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0000.png'
+frame 0 16.6 s
+00:37.080  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0020.png'
+frame 20 11.4 s
+00:47.078  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0040.png'
+frame 40 10.0 s
+00:57.703  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0060.png'
+frame 60 10.6 s
+01:09.044  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0080.png'
+frame 80 11.3 s
+01:20.610  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0100.png'
+frame 100 11.6 s
+01:32.509  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0120.png'
+frame 120 11.9 s
