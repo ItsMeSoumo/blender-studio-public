@@ -1,0 +1,40 @@
+18:49:09 | INFO: Blender create Mesh node center_low.001
+18:49:09 | INFO: glTF import finished in 0.06s
+18:49:09 | INFO: Data are loaded, start creating Blender stuff
+18:49:09 | INFO: Blender create Mesh node Cube.010
+18:49:09 | INFO: Blender create Mesh node Cylinder.009
+18:49:09 | INFO: Blender create Mesh node Cube.008
+18:49:09 | INFO: glTF import finished in 0.07s
+18:49:09 | INFO: Data are loaded, start creating Blender stuff
+18:49:09 | INFO: Blender create Mesh node Plane.001
+18:49:10 | INFO: glTF import finished in 0.05s
+18:49:10 | INFO: Data are loaded, start creating Blender stuff
+18:49:10 | INFO: Blender create Mesh node Cube.028
+18:49:10 | INFO: glTF import finished in 0.05s
+18:49:10 | INFO: Data are loaded, start creating Blender stuff
+18:49:10 | INFO: Blender create Mesh node Cube.107
+18:49:10 | INFO: Blender create Mesh node Cube.001
+18:49:10 | INFO: Blender create Mesh node Cylinder.114
+18:49:10 | INFO: Blender create Mesh node Circle.086
+18:49:10 | INFO: Blender create Mesh node Cylinder.106
+18:49:10 | INFO: Blender create Mesh node Cylinder.101
+18:49:10 | INFO: Blender create Mesh node Cylinder.107
+18:49:10 | INFO: Blender create Mesh node Circle.102
+18:49:10 | INFO: Blender create Mesh node Cylinder.110
+18:49:10 | INFO: Blender create Mesh node Plane.031
+18:49:10 | INFO: Blender create Mesh node Circle.103
+18:49:10 | INFO: Blender create Mesh node Circle.092
+18:49:10 | INFO: Blender create Mesh node Circle.093
+18:49:10 | INFO: Blender create Mesh node Cylinder.001
+18:49:10 | INFO: glTF import finished in 0.22s
+crew [[(3.36, 4.18), (4.18, 5.73), (20.78, 23.94), (23.94, 25.53), (25.53, 99)], [(4.18, 5.04), (5.04, 6.52), (23.55, 28.92), (28.92, 99)], [(3.9, 4.72), (4.72, 6.2), (24.15, 29.88)], [(3.5, 4.44), (4.44, 6.05), (21.2, 25.05), (25.05, 27.97), (27.97, 33.52)]]
+objects 948 rockets 358
+build 19 s
+00:19.746  cycles           | WARNING CUEW initialization failed: Error opening the library
+glare {'Type': 'Streaks', 'Quality': 'Medium', 'Threshold': 1.0, 'Smoothness': 0.10000000149011612, 'Clamp': False, 'Maximum': 10.0, 'Strength': 1.0, 'Saturation': 1.0, 'Tint': bpy.data.node_groups['post'].nodes["Glare"].inputs[9].default_value, 'Size': 0.5, 'Streaks': 4, 'Streaks Angle': 0.0, 'Iterations': 3, 'Fade': 0.8999999761581421, 'Color Modulation': 0.25, 'Diagonal': True, 'Sun Position': bpy.data.node_groups['post'].nodes["Glare"].inputs[17].default_value, 'Jitter': 0.0, 'Kernel Data Type': 'Float', 'Kernel': bpy.data.node_groups['post'].nodes["Glare"].inputs[21].default_value}
+post True
+01:14.550  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0012.png'
+frame 12 54.8 s
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
