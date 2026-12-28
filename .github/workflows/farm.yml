@@ -1,0 +1,88 @@
+# Generic render farm. Push a branch job/NAME that holds job/run.env and the files. Result: branch out/NAME (and artifacts).
+name: farm
+on:
+  push:
+    branches: ["job/**"]
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+env:
+  BLENDER: "5.2.6"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          set -a; . job/run.env; set +a
+          python3 - >> "$GITHUB_OUTPUT" <<'P'
+          import os, json
+          L = []
+          for p in os.environ['FRAMES'].split(','):
+              a, _, b = p.partition('-'); L += range(int(a), int(b or a) + 1)
+          n = min(int(os.environ.get('PARTS', 20)), 20, len(L))
+          print('parts=' + json.dumps([{'i': i, 'f': ','.join(map(str, L[i::n]))} for i in range(n)]))
+          P
+      - uses: actions/cache@v4
+        id: c
+        with: {path: blender, key: "blender-${{ env.BLENDER }}-linux-x64"}
+      - uses: ./.github/actions/blender
+        if: steps.c.outputs.cache-hit != 'true'
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: c
+        with: {path: blender, key: "blender-${{ env.BLENDER }}-linux-x64"}
+      - uses: ./.github/actions/blender
+        if: steps.c.outputs.cache-hit != 'true'
+      - name: Render
+        env:
+          LIST: ${{ matrix.part.f }}
+        run: |
+          set -uo pipefail
+          [ "${{ steps.c.outputs.cache-hit }}" = true ] && for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 && break; sleep 15; done
+          export OUT="$PWD/frames"; mkdir -p "$OUT"; set -a; . job/run.env; set +a; cd job
+          for t in 1 2 3; do
+            export FRAMES=$(python3 -c "import os; print(','.join(f for f in os.environ['LIST'].split(',') if not os.path.exists(os.environ['OUT'] + '/%04d.png' % int(f))))")
+            [ -z "$FRAMES" ] && break
+            ../blender/blender -b ${BLEND:+"$BLEND"} --factory-startup -noaudio --python-exit-code 1 -P "$SCRIPT" -- ${ARGS:-} 2>&1 | tee -a "$OUT/log_${{ matrix.part.i }}.txt" | grep -E "^frame|Error|error|Traceback" || true
+          done
+          python3 -c "import os; m = [f for f in os.environ['LIST'].split(',') if not os.path.exists(os.environ['OUT'] + '/%04d.png' % int(f))]; print('missing', m); raise SystemExit(bool(m))"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "part-${{ matrix.part.i }}", path: frames/, compression-level: 0, retention-days: 7}
+  join:
+    needs: [plan, render]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "part-*", path: all, merge-multiple: true}
+      - name: Join and store on out/NAME
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          . job/run.env; mkdir -p res; N=$(ls all/*.png 2>/dev/null | wc -l); echo "frames $N render=${{ needs.render.result }}" > res/result.txt
+          grep -h "^frame" all/log_*.txt >> res/result.txt || true; tail -n 40 all/log_0.txt > res/log_0.txt || true
+          if [ "$N" -gt 8 ]; then
+            ffmpeg -v error -framerate ${FPS:-30} -pattern_type glob -i 'all/*.png' -c:v libx264 -crf 12 -preset slow -pix_fmt yuv420p -vf "scale=out_color_matrix=bt709:out_range=tv,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart res/clip.mp4
+            ffmpeg -v error -framerate ${FPS:-30} -pattern_type glob -i 'all/*.png' -vf "fps=2,scale=270:-2,tile=6x3" -frames:v 1 res/sheet.jpg || true
+          else cp all/*.png res/ 2>/dev/null || true; fi
+          B="out/${GITHUB_REF_NAME#job/}"; cd res; git init -q -b x; git add -A
+          git -c user.name=farm -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "result"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "x:refs/heads/$B"
