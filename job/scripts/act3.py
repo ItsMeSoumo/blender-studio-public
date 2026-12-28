@@ -1,0 +1,161 @@
+"""Acting for the whole film. Every channel is a damped spring that follows its targets (soft start, small overshoot, settle).
+Feet are planted in the world and only move in steps. Hands that hold something are solved from the thing they hold."""
+import math
+import numpy as np
+from mathutils import Vector as V, Matrix
+import pose as PO
+FPS, END = 30, 38.7; NF = int(round(END * FPS)); rad = math.radians
+def lin(t, a, b): return min(max((t - a) / (b - a), 0), 1)
+def ss(t, a, b): u = lin(t, a, b); return u * u * u * (u * (u * 6 - 15) + 10)
+def pchip(K, t):
+    n = len(K); t = min(max(t, K[0][0]), K[-1][0]); i = max(j for j in range(n - 1) if K[j][0] <= t); h = K[i + 1][0] - K[i][0]; u = (t - K[i][0]) / h; out = []
+    for c in range(1, len(K[0])):
+        d = lambda j: (K[j + 1][c] - K[j][c]) / (K[j + 1][0] - K[j][0])
+        def m(j):
+            if j == 0: return d(0)
+            if j == n - 1: return d(n - 2) * .4
+            a, b = d(j - 1), d(j)
+            if a * b <= 0: return 0.
+            w1, w2 = 2 * (K[j + 1][0] - K[j][0]) + K[j][0] - K[j - 1][0], K[j + 1][0] - K[j][0] + 2 * (K[j][0] - K[j - 1][0]); return (w1 + w2) / (w1 / a + w2 / b)
+        a, b, ma, mb = K[i][c], K[i + 1][c], m(i) * h, m(i + 1) * h
+        out.append((2*u**3 - 3*u*u + 1) * a + (u**3 - 2*u*u + u) * ma + (3*u*u - 2*u**3) * b + (u**3 - u*u) * mb)
+    return out
+# ------------------------------------------------------------------ places (world, metres)
+BOMB, BYAW, CTOP = V((.37, -.80, .0)), 42, .42                        # crate centre; clock turned to the camera side
+SOCK, SDIR = V((.575, .285, .60)), V((.75, .66, 0)).normalized(); BOXS, BOXD, BOXH = .72, .152, .800; POST = V((SOCK.x, SOCK.y, 0)) + SDIR * (BOXD + .008)      # socket on the post, SDIR = way into it
+REST = V((.43, -.49, CTOP + .030)); RDIR = V((-.25, -.97, 0)).normalized(); PDIR = V((-.20, -.62, -.72)).normalized()                 # where the bomb's plug lies on the crate
+S0, S1, RP = (0, 0, 80), (.42, -.07, 80), (1.22, -.62, 34)               # kneeling; risen over the front foot; proud in front
+def rot2(a): a = rad(a); return Matrix(((math.cos(a), -math.sin(a), 0), (math.sin(a), math.cos(a), 0), (0, 0, 1)))
+def w2r(r, p): return rot2(r[2]).transposed() @ (V(p) - V((r[0], r[1], 0)))
+def r2w(r, p): return rot2(r[2]) @ V(p) + V((r[0], r[1], 0))
+ROOT = [(0, *S0), (23.45, *S0), (24.15, *S1), (24.45, *S1), (25.1, .80, -.30, 62), (25.75, 1.17, -.59, 40), (26.1, *RP), (30.55, *RP), (31.05, .92, -.36, 58), (31.5, .55, -.12, 76), (31.75, *S1), (32.3, *S0), (60, *S0)]
+def root(t): return pchip(ROOT, t)
+# ------------------------------------------------------------------ a hand round a plug: wrist, fingers, palm in robot space
+AX, UP = .088, .030
+def tool(p, d, palm, r=S0, back=0.):
+    """p = middle of the plug, d = way of its pins, palm = side the palm looks to (world)"""
+    d = V(d).normalized(); n = V(palm); n = (n - d * n.dot(d)).normalized(); w = V(p) - d * (AX + back) - n * UP; R = rot2(r[2]).transposed(); return tuple(w2r(r, w)), tuple(R @ d), tuple(R @ n)
+def H_(q, tl, e, c): return {'h_' + q: tl[0], 'f_' + q: tl[1], 'p_' + q: tl[2], 'e_' + q: e, 'c_' + q: c}
+mk, H, KN, ST = PO.mk, PO.HAND, PO.KNEEL, PO.STAND
+GRIP = ((30, 42, 24), (32, 46, 26), (36, 50, 28), (40, 52, 30), (20, 30, 24)); LOOSE = ((12, 18, 10), (14, 22, 12), (18, 26, 14), (22, 30, 16), (4, 10, 8))
+IN = SOCK - SDIR * .052                                                       # plug middle when it is fully in
+RT = V((-.50, .57, -.65)); LT = V((.50, -.57, -.65))                          # palm sides
+kn = dict(sp_L=3., sp_R=3.)
+KNEE = mk(KN, spine=(15, 0, 0), chest=(16, 0, -2), head=(38, 4, -10), shrug_L=(0, 6), shrug_R=(0, 6), hs_R='w', h_R=(-.140, -.290, .592), f_R=(.12, -1, -.42), p_R=(0, .40, -1), e_R=(-1, .5, .2), c_R=LOOSE, h_L=(.20, -.46, .80), f_L=(-.55, -.75, .30), p_L=(-.60, .35, .60), e_L=(1., .3, -.4), c_L=GRIP, **kn)
+WORK = mk(KNEE, hips_r=(14, 0, -10), spine=(20, 0, -14), chest=(20, 2, -16), head=(40, 6, -42), h_R=(-.40, -.62, .80), f_R=(-.25, -.80, -.50), p_R=(.1, .5, -.9), c_R=((10, 14, 8), (34, 40, 20), (46, 50, 26), (50, 54, 28), (10, 20, 14)))
+SAG = mk(WORK, spine=(27, 0, -10), chest=(27, 0, -10), head=(62, 6, -16), shrug_L=(-10, 10), shrug_R=(-10, 10), h_R=(-.30, -.52, .66))
+OWN = mk(KNEE, spine=(12, 0, 4), chest=(10, 2, 8), head=(34, 6, 20), h_L=(.27, -.44, .86), f_L=(-.30, -.62, .72), p_L=(-.75, .5, .1))
+DOOR = mk(OWN, spine=(6, 0, -14), chest=(4, 0, -22), head=(4, -4, -72), shrug_L=(8, 6), shrug_R=(10, 4), h_L=(.12, -.42, .90))
+SEEK = mk(KNEE, spine=(10, 2, 14), chest=(8, 4, 20), head=(16, 8, 52), h_L=(.40, -.40, .92), f_L=(.45, -.85, .10), p_L=(-.8, -.3, -.4), h_R=(-.120, -.310, .590))
+TAKEN = mk(SEEK, spine=(12, 0, 2), chest=(14, -2, 0), head=(34, -10, -40), shrug_L=(-6, 8), shrug_R=(-6, 8), h_L=(.28, -.42, .76))
+ASK = mk(KNEE, hips_r=(18, 0, -12), spine=(24, -3, -14), chest=(20, -5, -16), head=(30, -20, -44), shrug_L=(4, 12), shrug_R=(4, 14), h_L=(.16, -.40, .66), hs_R='c', h_R=(.03, -.235, .10), f_R=(1, -.12, .22), p_R=(-.1, 1, .1), e_R=(-1, -.2, -.6), c_R=H['flat'])
+OH = mk(KNEE, spine=(4, 0, -10), chest=(2, 0, -10), head=(14, 0, -40), shrug_L=(12, 4), shrug_R=(12, 4), h_R=(-.24, -.40, .74), f_R=(-.1, -.9, .3), p_R=(.2, .3, .9), c_R=H['open'])
+TH = mk(KN, head=(24, 12, -10), h_L=(.20, -.36, .62), e_L=(1., .4, -.15), sp_R=4.); TH2 = mk(TH, head=(2, -10, 18), chest=(4, 0, 4)); TH3 = mk(TH, head=(18, 16, -36), chest=(12, -2, -6)); TH4 = mk(TH, head=(16, -8, 24), chest=(8, 2, 14), shrug_L=(8, 6))
+turnL = dict(hips_r=(12, 0, 14), spine=(16, 4, 22), chest=(14, 4, 24), head=(28, 6, 54))
+REACH = mk(KNEE, **turnL, h_L=(.30, -.22, .60), f_L=(.2, -1, -.1), p_L=(-1, 0, 0), e_L=(1, .5, -.3), **{k: v for k, v in H_('R', tool(SOCK - SDIR * .05, SDIR, RT, back=.05), (-1, -.2, -.7), LOOSE).items()})
+HOLD = mk(REACH, **H_('R', tool(IN, SDIR, RT), (-1, -.2, -.7), GRIP))
+WIG1 = mk(HOLD, chest=(12, 2, 19), **H_('R', tool(IN - SDIR * .006 + V((0, 0, .008)), SDIR + V((0, 0, .10)), RT), (-1, -.2, -.7), GRIP))
+OUT = mk(HOLD, hips_r=(8, 0, 4), spine=(8, 0, 4), chest=(4, 0, 2), head=(26, 0, 34), **H_('R', tool(IN - SDIR * .24 + V((.02, -.04, .06)), SDIR + V((-.2, -.3, .15)), RT), (-1, .1, -.5), GRIP))
+PUT = mk(KNEE, hips_r=(14, 0, -6), spine=(18, 0, -10), chest=(18, 0, -12), head=(36, 0, -20), h_L=(.30, -.40, .70), f_L=(.4, -.85, .1), p_L=(-.8, -.3, -.4), **H_('R', tool(REST + V((0, 0, .022)), PDIR, (.3, -.6, -1)), (-1, .3, .2), GRIP))
+AIMP = mk(KNEE, **{**turnL, 'spine': (18, 2, 14), 'chest': (16, 2, 12), 'head': (32, 8, 46)}, h_R=(-.16, -.34, .62), **H_('L', tool(IN - SDIR * .085, SDIR, LT), (.45, .9, -1.), GRIP))
+PUSH = mk(AIMP, hips_r=(16, 0, 10), spine=(21, 2, 16), chest=(19, 2, 15), **H_('L', tool(IN, SDIR, LT), (.45, .9, -1.), GRIP))
+LET = mk(PUSH, spine=(14, 0, 8), chest=(8, 0, 6), head=(14, 0, 30), **H_('L', tool(IN - SDIR * .05 + V((0, 0, .02)), SDIR, LT, back=.05), (.45, .9, -1.), LOOSE))
+CHG = mk(KNEE, hips=(0, .10, .47), spine=(-2, 0, 2), chest=(-10, 0, 0), head=(-14, 4, 0), shrug_L=(16, -6), shrug_R=(16, -6), h_L=(.27, -.20, .62), f_L=(.1, -.6, -.8), p_L=(-.9, 0, .1), c_L=H['open'], h_R=(-.24, -.24, .62), f_R=(-.1, -.6, -.8), p_R=(.9, 0, .1), c_R=H['open'])
+RADIO = mk(KNEE, spine=(6, 0, 12), chest=(4, -2, 14), head=(6, -14, 46), h_L=(.16, -.32, .60), f_L=(-.2, -1, -.2), p_L=(0, .3, -1), c_L=LOOSE)
+BLAME = mk(RADIO, spine=(8, 0, -8), chest=(6, 0, -10), head=(26, 0, -44))
+SHRG = mk(KNEE, spine=(4, 0, 0), chest=(2, 3, 0), head=(6, 22, 8), shrug_L=(26, 8), shrug_R=(26, 8), h_L=(.38, -.34, .82), f_L=(.60, -.78, .20), p_L=(-.1, .15, 1), e_L=(.6, .5, -1), h_R=(-.38, -.34, .82), f_R=(-.60, -.78, .20), p_R=(.1, .15, 1), e_R=(-.6, .5, -1), c_L=H['open'], c_R=H['open'], sp_L=7., sp_R=7.)
+RISE = mk(ST, hips=(0, .03, .74), hips_r=(24, 0, 0), spine=(18, 0, 0), chest=(12, 0, 0), head=(16, 0, 0), h_L=(.24, -.30, .66), h_R=(-.16, -.36, .70), f_R=(.12, -1, -.42), p_R=(0, .40, -1))
+UPR = mk(ST, spine=(2, 0, 0), chest=(-2, 0, 0), head=(-2, 0, 6), h_L=(.27, -.05, .84), h_R=(-.27, -.05, .84))
+PROUD = mk(ST, hips=(0, -.02, .892), hips_r=(-6, 0, 0), spine=(-7, 0, 0), chest=(-12, 0, 0), head=(-10, -4, 0), shrug_L=(3, -12), shrug_R=(3, -12), h_L=(.205, -.075, 1.045), f_L=(-.55, -.45, -.65), p_L=(-.75, .45, .35), e_L=(1, .45, 0), h_R=(-.205, -.075, 1.045), f_R=(.55, -.45, -.65), p_R=(.75, .45, .35), e_R=(-1, .45, 0), c_L=H['fist'], c_R=H['fist'])
+FRZ = mk(PROUD, head=(4, 0, -4), chest=(-3, 0, 0), spine=(-2, 0, 0), shrug_L=(16, 0), shrug_R=(16, 0)); OVER = mk(FRZ, head=(8, 0, -72), chest=(0, 0, -26), spine=(0, 0, -18), hips_r=(0, 0, -8), shrug_L=(6, 0), shrug_R=(4, 0), h_R=(-.29, -.02, .86), f_R=ST['f_R'], p_R=ST['p_R'], e_R=ST['e_R'], c_R=LOOSE)
+BACK = mk(ST, spine=(8, 0, -10), chest=(6, 0, -10), head=(20, 0, -52), h_L=(.30, -.14, .90), h_R=(-.30, -.16, .92), c_L=H['open'], c_R=H['open'])
+KNOW = mk(KNEE, hips_r=(16, 0, -10), spine=(20, -2, -12), chest=(16, -4, -14), head=(30, -16, -40), h_R=(-.42, -.56, .74), f_R=(-.35, -.80, -.45), p_R=(.2, .3, -.95), c_R=H['flat'], h_L=(.05, -.33, .70), f_L=(-.8, -.5, .1), p_L=(0, .3, -1), c_L=LOOSE)
+L_AT = mk(KNEE, **turnL, h_R=(-.30, -.48, .62), **H_('L', tool(IN, SDIR, LT), (.45, .9, -1.), GRIP))
+L_OFF = mk(L_AT, hips_r=(8, 0, 0), spine=(10, 0, 0), chest=(8, 0, -4), head=(30, 0, 0), **H_('L', tool(IN - SDIR * .22 + V((-.04, .04, .03)), SDIR + V((.1, .3, .2)), LT), (.45, .9, -1.), GRIP))
+TAKE = mk(PUT, h_L=(.26, -.30, .58), f_L=(.2, -.9, -.4), p_L=(-.9, 0, -.2), **H_('R', tool(REST + V((0, 0, .012)), PDIR, (.3, -.6, -1)), (-1, .3, .2), GRIP))
+R_AIM = mk(HOLD, chest=(12, 2, 14), h_L=(.26, -.26, .56), **H_('R', tool(IN - SDIR * .085, SDIR, RT), (-1, -.2, -.7), GRIP)); R_IN = mk(HOLD, spine=(19, 4, 24), h_L=(.26, -.26, .56))
+R_LET = mk(R_IN, spine=(10, 0, 8), chest=(8, 0, 6), **H_('R', tool(IN - SDIR * .06, SDIR, RT, back=.05), (-1, -.2, -.7), LOOSE))
+TIME = mk(ASK, hips_r=(20, 0, -12), spine=(20, -2, -12), chest=(16, -4, -12), head=(26, -16, -38), hs_R='w', h_R=(-.50, -.50, .66), f_R=(-.45, -.88, .02), p_R=(.1, .05, 1), e_R=(-1, .3, -.5), c_R=H['open'], hs_L='c', h_L=(-.02, -.235, .08), f_L=(-1, -.12, .22), p_L=(.1, 1, .1), e_L=(1, -.2, -.6), c_L=H['flat'])
+#        start, ramp, pose
+POSES = [(-1, .1, WORK), (1.45, .55, SAG), (2.45, .22, KNEE), (2.75, .45, OWN), (4.15, .28, DOOR), (5.45, .40, SEEK), (7.35, .35, TAKEN), (8.55, .55, ASK), (9.55, .30, mk(ASK, head=(42, -20, -44), chest=(26, -5, -16))), (10.05, .35, ASK), (12.35, .22, OH), (13.35, .55, TH), (14.20, .35, TH2), (14.85, .35, TH3), (15.45, .28, TH4),
+         (16.05, .42, REACH), (16.50, .20, HOLD), (16.78, .12, WIG1), (16.92, .12, HOLD), (17.04, .14, OUT), (17.45, .38, PUT), (17.90, .34, AIMP), (18.50, .24, PUSH), (19.05, .22, LET), (19.22, .45, CHG), (20.05, .38, RADIO), (21.65, .30, BLAME), (22.62, .26, SHRG), (23.25, .30, KNEE), (23.50, .35, RISE), (23.85, .45, UPR), (25.95, .50, PROUD),
+         (29.62, .14, FRZ), (30.12, .32, OVER), (30.62, .30, BACK), (31.62, .50, KNOW), (32.42, .24, L_AT), (32.99, .16, L_OFF), (33.28, .24, TAKE), (33.62, .34, R_AIM), (34.06, .22, R_IN), (34.60, .20, R_LET), (34.78, .45, TIME), (35.45, .25, mk(TIME, head=(38, -16, -38))), (35.80, .30, TIME)]
+SPR = dict(hips=(1.9, .92), hips_r=(1.7, .85), spine=(1.9, .78), chest=(2.1, .72), head=(2.6, .66), shrug=(2.3, .7), h=(2.7, .90), f=(2.7, .92), p=(2.7, .92), e=(1.8, 1.), c=(3.4, .9), sp=(3., 1.))
+LEAD = dict(head=-.10, chest=-.02, spine=.0, hips=.0, hips_r=-.02, h=.03, f=.03, p=.03, c=.05)
+FOOTK = ('a_L', 'a_R', 'k_L', 'k_R', 'ft_L', 'ft_R', 'toe_L', 'toe_R')
+# ------------------------------------------------------------------ feet: (start, end, x, y, ankle z, yaw, pitch, toe) in the world
+def kfoot(q): return (*r2w(S0, KN['a_' + q])[:2], KN['a_' + q][2], S0[2] + KN['ft_' + q][2], KN['ft_' + q][0], KN['toe_' + q])
+def stand(r, q, w=.112, out=9, fwd=0.): s = 1 if q == 'L' else -1; p = r2w(r, (w * s, .015 - fwd, 0)); return (p.x, p.y, .102, r[2] + out * s, 0, 0)
+RK = kfoot('R'); FEET = dict(
+    R=[(0, 0, *RK), (24.42, 24.86, *stand((.80, -.30, 58), 'R')), (25.30, 25.72, *stand(RP, 'R', .17, 16)), (31.02, 31.38, *RK)],
+    L=[(0, 0, *kfoot('L')), (23.68, 24.16, *stand(S1, 'L')), (24.86, 25.30, *stand((1.12, -.55, 42), 'L')), (25.72, 26.02, *stand(RP, 'L', .17, 16)), (30.66, 31.02, *stand((.72, -.22, 66), 'L')), (31.38, 31.70, *stand((.30, -.02, 80), 'L')), (31.78, 32.20, *kfoot('L'))])
+def foot(q, t):
+    K = FEET[q]; i = max(j for j in range(len(K)) if K[j][0] <= t); B = K[i][2:]
+    if i and t < K[i][1]:
+        A = K[i - 1][2:]; u = lin(t, K[i][0], K[i][1]); e = u * u * (3 - 2 * u); d = math.hypot(B[0] - A[0], B[1] - A[1]); v = [a + (b - a) * e for a, b in zip(A, B)]; v[2] += (.045 + .11 * min(d, .8)) * math.sin(math.pi * u ** .85); fwd = (B[0] - A[0]) * math.sin(rad(B[3])) - (B[1] - A[1]) * math.cos(rad(B[3])); s = 1 if fwd > 0 else -.45
+        if A[4] < 5 and B[4] < 5: v[4] += s * (34 * math.sin(math.pi * min(u / .55, 1)) * (1 - u) - 20 * math.sin(math.pi * max(u - .5, 0) / .5) * .8)
+        return v
+    v = list(B)
+    if i + 1 < len(K) and v[4] < 5:                                            # the heel comes up before the foot leaves the floor
+        h = ss(t, K[i + 1][0] - .20, K[i + 1][0]) * 20; v[4] += h; v[2] += .125 * math.sin(rad(h)); v[5] += h
+    return v
+def moving(t):
+    for q in 'LR':
+        for k in FEET[q][1:]:
+            if k[0] <= t <= k[1]: return q, lin(t, k[0], k[1])
+    return None, 0
+# ------------------------------------------------------------------ springs
+def flat(v): return np.array(v, float).ravel()
+def shape(v, like):
+    i = 0
+    def take(l):
+        nonlocal i
+        if isinstance(l, tuple): return tuple(take(q) for q in l)
+        i += 1; return float(v[i - 1])
+    return take(like)
+R_ = {}
+def play(po):
+    """all channels for all frames; hands written in chest or head space are turned into places in robot space first"""
+    L = []
+    for t, d, P in POSES:
+        P = dict(P); po.last = {}; Q, C = po.solve(P)
+        for q in 'LR':
+            sp = P['hs_' + q]
+            if sp != 'w': F, O = {'h': (Q['head'], po.hc), 'c': (Q['chest'], C['chest'])}[sp]; P['h_' + q] = tuple(O + F @ V(P['h_' + q])); P['f_' + q] = tuple(F @ V(P['f_' + q])); P['p_' + q] = tuple(F @ V(P['p_' + q])); P['hs_' + q] = 'w'
+            P['f_' + q] = tuple(V(P['f_' + q]).normalized()); P['p_' + q] = tuple(V(P['p_' + q]).normalized()); P['e_' + q] = tuple(V(P['e_' + q]).normalized())
+        L.append((t, d, P))
+    sub = 12; dt = 1 / FPS / sub; B = L[0][2]; R_.clear(); R_['base'] = B
+    for k, v0 in B.items():
+        if isinstance(v0, str) or k in FOOTK or k not in ST: continue
+        g = k.split('_')[0] if k != 'hips_r' else k; fr, z = SPR[g]; ev = []; last = flat(v0)
+        for t, d, P in L[1:]:
+            a = flat(P[k])
+            if np.abs(a - last).max() > 1e-6: ev.append((t + LEAD.get(g, 0), a, d, last)); last = a
+        x = flat(v0); v = np.zeros_like(x); w = 2 * math.pi * fr; out = []
+        for i in range((NF + 2) * sub):
+            t = i * dt
+            if i % sub == 0: out.append(x.copy())
+            tg = flat(v0).copy()
+            for t1, a, d, p in ev:
+                if t < t1: break
+                u = min(1, (t - t1) / d); u = u * u * (3 - 2 * u); tg = tg + (a - p) * u
+                if g == 'h' and u < 1: tg[2] += min(np.linalg.norm(a - p), .5) * .16 * math.sin(math.pi * u)      # hands travel on arcs
+            v += (w * w * (tg - x) - 2 * z * w * v) * dt; x = x + v * dt
+        R_[k] = (out, v0)
+def P(t):
+    i = min(max(t * FPS, 0), NF); j = int(i); u = i - j; o = dict(R_['base'])
+    for k, r in R_.items():
+        if k != 'base': o[k] = shape(r[0][j] * (1 - u) + r[0][min(j + 1, NF + 1)] * u, r[1])
+    r = root(t); st = ss(o['hips'][2], .60, .84)
+    b = math.sin(t * 2.4); c = o['chest']; o['chest'] = (c[0] + 1.1 * b, c[1] + .7 * math.sin(t * 1.3), c[2]); h = o['head']; o['head'] = (h[0] + .9 * math.sin(t * 2.1 + 1), h[1] + 1.2 * math.sin(t * 1.7), h[2] + 1.2 * math.sin(t * 1.1))
+    sh = math.exp(-5 * max(t - 19.05, 0)) * (19.05 < t < 20.4)                 # the first current runs through him
+    if sh: k = 3.2 * sh * math.sin(t * 95); o['head'] = tuple(a + k * m for a, m in zip(o['head'], (1, .8, .6))); o['chest'] = tuple(a + .7 * k * m for a, m in zip(o['chest'], (1, -.6, .5)))
+    q, u = moving(t); walk = 24.3 < t < 26.1 or 30.6 < t < 31.75
+    if q and walk:                                                             # weight goes over the standing foot, hips and chest turn against each other
+        s = 1 if q == 'L' else -1; k = math.sin(math.pi * u); f = 1 if t < 28 else -1; o['hips'] = (o['hips'][0] - s * .026 * k, o['hips'][1], o['hips'][2] + .018 * k - .022); a = o['hips_r']; o['hips_r'] = (a[0] + 3 * f, a[1] + s * 3.5 * k, a[2] - s * f * 6 * math.cos(math.pi * u)); c = o['chest']; o['chest'] = (c[0], c[1] - s * 2 * k, c[2] + s * f * 9 * math.cos(math.pi * u))
+        w = math.cos(math.pi * u) * s * f * .15
+        for z, y in (('L', 1), ('R', -1)): hh = o['h_' + z]; o['h_' + z] = (hh[0], hh[1] - w * y, hh[2] + .10 * abs(w)) if o['hips'][2] > .8 else hh
+    for q, s in (('L', 1), ('R', -1)):
+        x, y, z, yaw, pi_, toe = foot(q, t); a = w2r(r, (x, y, z)); o['a_' + q] = tuple(a); o['ft_' + q] = (pi_, 0, yaw - r[2]); o['toe_' + q] = toe; dn = ss(pi_, 25, 60)
+        n = KN['k_' + q] if t < 23.6 or t > 32.2 else ST['k_' + q]; m = ST['k_' + q]; k = 1 - st; o['k_' + q] = tuple(a_ * k + b_ * (1 - k) for a_, b_ in zip(KN['k_' + q], m))
+    return o
