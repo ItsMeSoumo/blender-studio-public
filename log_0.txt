@@ -1,0 +1,40 @@
+18:00:26 | INFO: glTF import finished in 0.03s
+vertices 24873 faces 24701
+18:00:27 | INFO: Data are loaded, start creating Blender stuff
+18:00:27 | INFO: Blender create Mesh node Plane.005
+18:00:27 | INFO: Blender create Mesh node Cube.004
+18:00:27 | INFO: Blender create Mesh node Plane.004
+18:00:27 | INFO: Blender create Mesh node Plane.003
+18:00:27 | INFO: Blender create Mesh node Cube.001
+18:00:27 | INFO: glTF import finished in 0.04s
+18:00:28 | INFO: Data are loaded, start creating Blender stuff
+18:00:28 | INFO: Blender create Mesh node Circuit Trim Color.003
+18:00:28 | INFO: glTF import finished in 0.05s
+18:00:28 | INFO: Data are loaded, start creating Blender stuff
+18:00:28 | INFO: Blender create Mesh node Cube.028
+18:00:28 | INFO: glTF import finished in 0.03s
+18:00:28 | INFO: Data are loaded, start creating Blender stuff
+18:00:28 | INFO: Blender create Mesh node Cube.107
+18:00:28 | INFO: Blender create Mesh node Cube.001
+18:00:28 | INFO: Blender create Mesh node Cylinder.114
+18:00:28 | INFO: Blender create Mesh node Circle.086
+18:00:28 | INFO: Blender create Mesh node Cylinder.106
+18:00:28 | INFO: Blender create Mesh node Cylinder.101
+18:00:28 | INFO: Blender create Mesh node Cylinder.107
+18:00:28 | INFO: Blender create Mesh node Circle.102
+18:00:28 | INFO: Blender create Mesh node Cylinder.110
+18:00:28 | INFO: Blender create Mesh node Plane.031
+18:00:28 | INFO: Blender create Mesh node Circle.103
+18:00:28 | INFO: Blender create Mesh node Circle.092
+18:00:28 | INFO: Blender create Mesh node Circle.093
+18:00:28 | INFO: Blender create Mesh node Cylinder.001
+18:00:28 | INFO: glTF import finished in 0.13s
+crew [[(3.36, 4.18), (4.18, 5.73), (21.72, 25.18), (25.18, 26.46), (26.46, 99)], [(4.18, 5.04), (5.04, 6.52), (23.55, 28.92), (28.92, 99)], [(3.9, 4.72), (4.72, 6.2), (24.15, 32.06)], [(3.5, 4.44), (4.44, 6.05), (23.55, 26.23), (26.23, 31.39)]]
+objects 814 rockets 358
+build 10 s
+00:10.713  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:35.256  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0030.png'
+frame 30 24.5 s
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
