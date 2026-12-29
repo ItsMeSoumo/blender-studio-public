@@ -1,0 +1,9 @@
+frames 8 render=success
+frame 0 42.9 s m peak MB 2765
+frame 1 34.8 s n peak MB 2758
+frame 2 54.9 s o peak MB 2776
+frame 3 35.4 s b peak MB 2752
+frame 4 56.5 s p peak MB 2758
+frame 5 39.5 s s peak MB 2762
+frame 6 39.7 s l peak MB 2747
+frame 7 58.5 s r peak MB 2768
