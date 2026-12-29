@@ -1,0 +1,17 @@
+Shirt verts 6860 riding 1622 pinned 472
+25/306  41 s
+50/306  93 s
+75/306  149 s
+100/306  207 s
+125/306  265 s
+150/306  324 s
+175/306  383 s
+200/306  442 s
+225/306  506 s
+250/306  563 s
+275/306  618 s
+300/306  675 s
+frame 0 Shirt (242, 8482, 3) 688 s fastest step 0.035 m raw 12 MB
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
