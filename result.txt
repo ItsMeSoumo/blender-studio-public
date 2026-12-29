@@ -1,0 +1,6 @@
+frames 5 render=success
+frame 0 11.9 s
+frame 1 22.5 s
+frame 2 22.2 s
+frame 3 10.5 s
+frame 4 25.0 s
