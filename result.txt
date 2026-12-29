@@ -1,0 +1,5 @@
+frames 4 render=success
+frame 0 56.7 s a peak MB 2762
+frame 1 55.6 s a peak MB 3063
+frame 2 55.6 s a peak MB 3084
+frame 3 56.0 s a peak MB 3095
