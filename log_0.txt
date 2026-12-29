@@ -1,0 +1,9 @@
+/home/runner/work/blender-studio-public/blender-studio-public/job/tprops.py:15: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w = bpy.data.worlds.get('T') or bpy.data.worlds.new('T'); S.world = w; w.use_nodes = True; t = w.node_tree; t.nodes.clear(); n = t.nodes.new; tc, mp, e, b, o = n('ShaderNodeTexCoord'), n('ShaderNodeMapping'), n('ShaderNodeTexEnvironment'), n('ShaderNodeBackground'), n('ShaderNodeOutputWorld'); e.image = bpy.data.images.load(H + '/hdr/sky.hdr', check_existing=True); a0 = (.5 - SUN_U) * 2 * pi; mp.inputs['Rotation'].default_value = (0, 0, a0 - sun_az)
+/home/runner/work/blender-studio-public/blender-studio-public/job/tprops.py:18: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.get('G_' + tex) or bpy.data.materials.new('G_' + tex); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); n = lambda k, **kw: (lambda q: ([setattr(q, a, b) for a, b in kw.items()], q)[1])(t.nodes.new('ShaderNode' + k)); g = lambda f, d: (lambda i: (setattr(i.image.colorspace_settings, 'name', 'Non-Color' if d else 'sRGB'), i)[1])(n('TexImage', image=bpy.data.images.load(H + '/hdr/%s_%s.jpg' % (tex, f), check_existing=True)))
+00:42.816  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0010.png'
+frame 10 42.4 s
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
