@@ -1,0 +1,9 @@
+frames 8 render=success
+frame 0 41.7 s a
+frame 1 36.8 s b
+frame 2 63.9 s f
+frame 3 39.6 s k
+frame 4 55.5 s e
+frame 5 50.6 s l
+frame 6 70.0 s h
+frame 7 70.8 s i
