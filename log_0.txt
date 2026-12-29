@@ -1,0 +1,7 @@
+/home/runner/work/blender-studio-public/blender-studio-public/job/tprops.py:29: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.get('G_' + tex) or bpy.data.materials.new('G_' + tex); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); n = lambda k, **kw: (lambda q: ([setattr(q, a, b) for a, b in kw.items()], q)[1])(t.nodes.new('ShaderNode' + k)); g = lambda f, d: (lambda i: (setattr(i.image.colorspace_settings, 'name', 'Non-Color' if d else 'sRGB'), i)[1])(n('TexImage', image=bpy.data.images.load(H + '/hdr/%s_%s.jpg' % (tex, f), check_existing=True)))
+00:23.221  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0050.png'
+frame 50 22.9 s
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
