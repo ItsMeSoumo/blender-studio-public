@@ -1,0 +1,97 @@
+
+import bpy,sys,os,time,math,numpy as np
+T0=time.time(); H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H+q for q in('','/film','/man','/world','/props')]
+from mathutils import Matrix,Vector,Quaternion
+import layout as Y
+W=int(os.environ.get('W',360)); SPP=int(os.environ.get('SPP',48)); FR=[int(x) for x in os.environ['FRAMES'].split(',')]; OUT=os.environ['OUT']; PARTS=os.environ.get('SHOW','world,man,props').split(','); LM=os.environ.get('LISTMAP')
+if LM: LM=[float(x) for x in LM.split(',')]
+def log(*a): print('[%5.1f]'%(time.time()-T0),*a,flush=True)
+S=bpy.context.scene; O=bpy.data.objects
+for o in list(O): O.remove(o)
+import world as WD
+if 'world' in PARTS: WD.build('day','full'); log('world')
+with bpy.data.libraries.load(H+'/man/pk/man.blend') as (a,b): b.objects=[n for n in a.objects]
+for o in b.objects: S.collection.objects.link(o)
+import props; props.load(['PHONE','CRAB','BAG','POWERBANK']); log('man and props')
+import play,rig as RG,clothplay as CP,camera as CA,acting as AC,actors as AT; play.GREY=False; a=RG.setup()
+CLO=os.path.exists(H+'/cloth/0_Shirt.npz')
+for n in ('Shirt','Shorts') if CLO else ():
+    o=O[n]; o.parent=None; o.matrix_world=Matrix()
+    for m in list(o.modifiers):
+        if m.type=='ARMATURE': o.modifiers.remove(m)
+    o.shape_key_add(name='Basis'); o.shape_key_add(name='p'); o.shape_key_add(name='n')
+play.start(H+'/bake.npz'); CP.use(H+'/cloth'); B=play.B; ST=B['state']
+cam=bpy.data.cameras.new('Cam'); co=O.new('Cam',cam); S.collection.objects.link(co); S.camera=co
+from bpy_extras import anim_utils
+class Keys:
+    def __init__(s): s.c={}
+    def set(s,idb,path,vals,f):
+        """vals = 3 x n"""
+        v=np.atleast_2d(np.asarray(vals,float)); v=v if v.shape[0]==3 else v.T
+        k=(idb.name_full,idb.bl_rna.identifier,path); L=s.c.get(k)
+        if L is None:
+            ad=idb.animation_data or idb.animation_data_create()
+            if not ad.action: ad.action=bpy.data.actions.new('K_'+idb.name)
+            L=[]
+            for i in range(v.shape[1]):
+                fc=ad.action.fcurve_ensure_for_datablock(idb,path,index=i) if v.shape[1]>1 else ad.action.fcurve_ensure_for_datablock(idb,path); fc.keyframe_points.clear() if hasattr(fc.keyframe_points,'clear') else None; fc.keyframe_points.add(3); [setattr(p,'interpolation','LINEAR') for p in fc.keyframe_points]; L.append(fc)
+            s.c[k]=L
+        for i,fc in enumerate(L): fc.keyframe_points.foreach_set('co',np.array([f-1,v[0,i],f,v[1,i],f+1,v[2,i]],float)); fc.update()
+K=Keys()
+def seg(f,g):
+    """neighbour frame g, but never across a change of place"""
+    return g if 0<=g<=B['frames'][-1] and ST[play.near(g)]==ST[play.near(f)] else f
+def same(q):
+    q=np.array(q); 
+    for i in (0,2): 
+        if (q[i]*q[1]).sum()<0: q[i]=-q[i]
+    return q
+def obj(o,Ms,f):
+    o.rotation_mode='QUATERNION'; D=[M.decompose() for M in Ms]; K.set(o,'location',[d[0][:] for d in D],f); K.set(o,'rotation_quaternion',same([d[1][:] for d in D]),f); o.scale=D[1][2]
+def mesh(n,f,F):
+    st=int(ST[play.near(f)]); o=O[n]; P=[CP.get(g,st,n) for g in F]; kb=o.data.shape_keys.key_blocks
+    if P[0] is None: return
+    o.data.vertices.foreach_set('co',P[1].ravel())
+    for k,p in zip(('Basis','p','n'),(P[1],P[0],P[2])): kb[k].data.foreach_set('co',p.ravel())
+    sk=o.data.shape_keys; K.set(sk,'key_blocks["p"].value',[[1],[0],[0]],f); K.set(sk,'key_blocks["n"].value',[[0],[0],[1]],f); o.data.update()
+def frame(f):
+    t=f/Y.FPS; F=[seg(f,f-1),f,seg(f,f+1)]; I=[play.near(g) for g in F]
+    if 'world' in PARTS: WD.at(t,False)
+    obj(a,[Matrix(B['rig'][i].tolist()) for i in I],f); pb=a.pose.bones
+    for j,n in enumerate(B['names']):
+        q=B['pose'][I,j]; b=pb[n]
+        if np.abs(q[:,:3]).max()>1e-7: K.set(a,f'pose.bones["{n}"].location',q[:,:3],f)
+        else: b.location=(0,0,0)
+        K.set(a,f'pose.bones["{n}"].rotation_quaternion',same(q[:,3:]),f)
+    for q in bpy.data.collections['CRAB'].objects: q.animation_data_clear()
+    day=t<Y.CUT-1e-6; th=O['PHONE_ROOT' if day else 'POWERBANK_ROOT']; play.things(f); obj(th,[Matrix(B['thing'][i].tolist()) for i in I],f)
+    if day:
+        if 27.<t<Y.CUT:
+            for g in F: AT.crab_key(g/Y.FPS,g)
+    else: obj(O['BAG_ROOT'],[AT.bagm(g/Y.FPS) for g in F],f)
+    for n in ('Shirt','Shorts') if CLO else (): mesh(n,f,F)
+    c0=Y.CUT; Cv=[]
+    for g in (f-1,f,f+1):
+        u=g/Y.FPS
+        if (u<c0-1e-6)!=(t<c0-1e-6) or g<0 or g>B['frames'][-1]: u=t
+        play.cam(u*Y.FPS); Cv.append((co.location[:],co.rotation_quaternion[:],cam.lens,cam.dof.focus_distance,cam.dof.aperture_fstop))
+    K.set(co,'location',[c[0] for c in Cv],f); K.set(co,'rotation_quaternion',same([c[1] for c in Cv]),f)
+    for p,i in (('lens',2),('dof.focus_distance',3),('dof.aperture_fstop',4)): K.set(cam,p,[[c[i]] for c in Cv],f)
+    S.frame_set(f); play.face(f); fill(t)
+L=bpy.data.lights.new('Bounce','AREA'); L.shape='DISK'; L.size=.9; lo=O.new('Bounce',L); S.collection.objects.link(lo); lo.visible_camera=False; lo.visible_glossy=True
+E_=bpy.data.lights.new('Catch','AREA'); E_.shape='DISK'; E_.size=.22; eo=O.new('Catch',E_); S.collection.objects.link(eo); eo.visible_camera=False; eo.visible_diffuse=False
+def fill(t):
+    i=play.near(t*Y.FPS); e=Vector(B['eyes'][i].tolist()); fw=Vector(B['fwd'][i].tolist()); up=Vector(B['up'][i].tolist()); c=co.matrix_world.translation; to=(c-e); to=to.normalized() if to.length>.01 else fw; d=(fw*.6+to*.6+Vector((0,0,.35))).normalized()
+    lo.matrix_world=Matrix.Translation(e+d*1.5)@d.to_track_quat('Z','Y').to_matrix().to_4x4(); d2=(fw*1.+Vector((0,0,.55))+to*.3).normalized(); eo.matrix_world=Matrix.Translation(e+d2*1.2)@d2.to_track_quat('Z','Y').to_matrix().to_4x4()
+    n='day' if t<27.93 else 'sunset' if t<Y.CUT-1e-6 else 'morning'; L.energy,L.color=dict(day=(float(os.environ.get('FD',9)),(1,.95,.88)),sunset=(float(os.environ.get('FS',7)),(1,.86,.72)),morning=(float(os.environ.get('FM',7)),(1,.93,.86)))[n]; E_.energy=L.energy*.35; E_.color=L.color
+R=S.render; R.engine='CYCLES'; c=S.cycles; c.device='CPU'; c.samples=SPP; c.use_adaptive_sampling=True; c.adaptive_threshold=.03; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.max_bounces=7; c.diffuse_bounces=3; c.glossy_bounces=3; c.transmission_bounces=6; c.transparent_max_bounces=16; c.volume_bounces=0; c.caustics_reflective=c.caustics_refractive=False; c.sample_clamp_indirect=6; c.sample_clamp_direct=0; c.blur_glossy=.5
+R.resolution_x=W; R.resolution_y=W*16//9; R.resolution_percentage=100; R.use_persistent_data=True; R.use_motion_blur=os.environ.get('MB','1')=='1'; R.motion_blur_shutter=.5; R.image_settings.file_format='PNG'; R.film_transparent=False; S.render.fps=30; c.use_auto_tile=False
+try: R.hair_type='STRIP'; S.cycles_curves.shape='RIBBONS'
+except Exception: pass
+G=os.environ.get('GAIN'); props.gain(float(G)) if G else None
+for m in O['Man'].modifiers:
+    if m.type=='SUBSURF': m.render_levels=2 if W>400 else 1; m.show_render=True
+log('ready; memory',os.popen("grep VmHWM /proc/self/status").read().strip())
+for f in FR:
+    t1=time.time(); g=round(LM[f]*Y.FPS) if LM else f; frame(g); t2=time.time(); R.filepath=f'{OUT}/{f:04d}.png'; bpy.ops.render.render(write_still=True); print('frame',f,'%.1f s'%(time.time()-t1),'(scene %.1f)'%(t2-t1),'at %.2f'%(g/Y.FPS),flush=True)
+log('end',os.popen("grep VmHWM /proc/self/status").read().strip())
