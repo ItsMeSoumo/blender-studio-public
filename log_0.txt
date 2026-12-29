@@ -1,0 +1,40 @@
+frame 800 116.1 s
+01:35:28.666  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0820.png'
+frame 820 122.0 s
+01:37:34.749  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0840.png'
+frame 840 126.1 s
+01:39:40.775  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0860.png'
+frame 860 126.0 s
+01:41:47.495  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0880.png'
+frame 880 126.7 s
+01:43:54.953  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0900.png'
+frame 900 127.5 s
+01:46:02.053  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0920.png'
+frame 920 127.1 s
+01:48:11.964  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0940.png'
+frame 940 129.9 s
+01:50:29.635  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0960.png'
+frame 960 137.7 s
+01:52:51.505  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0980.png'
+frame 980 141.9 s
+01:55:21.690  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1000.png'
+frame 1000 150.2 s
+01:57:50.203  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1020.png'
+frame 1020 148.5 s
+02:00:10.869  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1040.png'
+frame 1040 140.7 s
+02:02:26.758  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1060.png'
+frame 1060 135.9 s
+02:04:46.256  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1080.png'
+frame 1080 139.5 s
+02:07:07.818  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1100.png'
+frame 1100 141.5 s
+02:09:21.059  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1120.png'
+frame 1120 133.2 s
+02:11:35.853  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1140.png'
+frame 1140 134.8 s
+02:13:51.709  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1160.png'
+frame 1160 135.9 s
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
