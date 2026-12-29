@@ -1,0 +1,40 @@
+23:35:02 | INFO: Blender create Mesh node mesh
+23:35:02 | INFO: glTF import finished in 0.03s
+lambis_shell [('lambis_shell', 0.14, 12498)]
+23:35:02 | INFO: Data are loaded, start creating Blender stuff
+23:35:02 | INFO: Blender create Mesh node branches_b_dynamesh.001
+23:35:02 | INFO: Blender create Mesh node branches_b_dynamesh.002
+23:35:02 | INFO: Blender create Mesh node branches_b_dynamesh.003
+23:35:02 | INFO: glTF import finished in 0.05s
+dry_branches_medium_01 [('dry_branches_medium_01_a', 1.3, 5933), ('dry_branches_medium_01_b', 1.04, 5254), ('dry_branches_medium_01_c', 0.78, 5616)]
+23:35:02 | INFO: Data are loaded, start creating Blender stuff
+23:35:02 | INFO: Blender create Mesh node realCap_Model_1
+23:35:02 | INFO: glTF import finished in 0.04s
+dead_quiver_trunk [('dead_quiver_trunk_LOD0', 1.99, 17978)]
+[world   9.6s] ready day full
+00:10.334  cycles           | WARNING CUEW initialization failed: Error opening the library
+/home/runner/work/blender-studio-public/blender-studio-public/job/prof.py:36: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+built 10.0
+PROF at() set 0.015587329864501953
+PROF at light same 4.124641418457031e-05
+PROF at switch 0.005372047424316406
+PROF first                      set 0.02 render 58.1
+PROF base                       set 0.01 render 57.0
+PROF base2                      set 0.01 render 56.7
+PROF spp1                       set 0.01 render 8.1
+PROF spp1 again                 set 0.01 render 8.1
+PROF no light tree              set 0.01 render 48.2
+PROF bounces                    set 0.01 render 57.3
+PROF thr .06                    set 0.01 render 57.7
+PROF sea still                  set 0.01 render 57.4
+PROF sea still spp1             set 0.00 render 8.1
+PROF no wind spp1               set 0.01 render 8.4
+PROF no wash spp1               set 0.01 render 7.7
+PROF no wash                    set 0.00 render 48.2
+PROF hide JUNGLE                set 0.01 render 48.0
+PROF hide PALM_BELT             set 0.01 render 43.4
+PROF hide BUSHES                set 0.01 render 44.2
+PROF hide PLANTS                set 0.01 render 43.2
+PROF hide sea                   set 0.01 render 42.4
+PROF b hidden                   set 0.02 render 39.4
