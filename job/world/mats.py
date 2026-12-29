@@ -1,0 +1,168 @@
+"""mats.py : materials, sky, haze (Cycles). Textures: tex/ (Poly Haven, CC0, see SOURCES.md)"""
+import bpy, os, math
+from world import nd, math_, mrange
+import layout as Lay
+H=os.path.dirname(os.path.abspath(__file__))
+def img(n,data=False):
+    im=bpy.data.images.get(n) or bpy.data.images.load(os.path.join(H,'tex',n)); 
+    if data: im.colorspace_settings.name='Non-Color'
+    return im
+def T(t,n,vec,data=False,box=False):
+    k=t.nodes.new('ShaderNodeTexImage'); k.image=img(n,data); k.projection='BOX' if box else 'FLAT'; k.projection_blend=.35; t.links.new(vec,k.inputs[0]); return k.outputs[0]
+def noise(t,vec,sc,det=3.,rough=.55,w=None):
+    k=t.nodes.new('ShaderNodeTexNoise'); k.noise_dimensions='4D' if w is not None else '3D'; t.links.new(vec,k.inputs['Vector']); k.inputs['Scale'].default_value=sc;k.inputs['Detail'].default_value=det;k.inputs['Roughness'].default_value=rough
+    if w is not None: t.links.new(w,k.inputs['W'])
+    return k.outputs[0]
+def mix(t,f,a,b,mode='MIX'):
+    k=t.nodes.new('ShaderNodeMix'); k.data_type='RGBA'; k.blend_type=mode; S=[s for s in k.inputs if s.enabled]
+    for s,v in zip(S,(f,a,b)):
+        if isinstance(v,bpy.types.NodeSocket): t.links.new(v,s)
+        else: s.default_value=(*v,1) if isinstance(v,tuple) and len(v)==3 else v
+    return next(s for s in k.outputs if s.enabled)
+def ramp(t,f,*st):
+    k=t.nodes.new('ShaderNodeValToRGB'); e=k.color_ramp.elements
+    while len(e)<len(st): e.new(1.)
+    for q,(p,c) in zip(e,st): q.position=p; q.color=(*c,1) if len(c)==3 else c
+    t.links.new(f,k.inputs[0]); return k.outputs[0]
+def at(t,n): k=t.nodes.new('ShaderNodeAttribute'); k.attribute_name=n; return k.outputs['Fac']
+def pos(t): return t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
+def vec(t,op,a,b): 
+    k=t.nodes.new('ShaderNodeVectorMath'); k.operation=op
+    for s,v in zip([s for s in k.inputs if s.enabled],(a,b)):
+        if isinstance(v,bpy.types.NodeSocket): t.links.new(v,s)
+        else: s.default_value=v
+    return next(s for s in k.outputs if s.enabled)
+def val(t,expr):
+    k=t.nodes.new('ShaderNodeValue'); k.outputs[0].driver_add('default_value').driver.expression=expr; return k.outputs[0]
+def nmap(t,c,st):
+    k=t.nodes.new('ShaderNodeNormalMap'); k.space='OBJECT' if False else 'TANGENT'; t.links.new(c,k.inputs['Color']); 
+    if isinstance(st,bpy.types.NodeSocket): t.links.new(st,k.inputs[0])
+    else: k.inputs[0].default_value=st
+    return k.outputs[0]
+def nflat(t,c,st):
+    """normal of a map that lies flat on the ground (x,y), added to the real normal: works without UV"""
+    s=t.nodes.new('ShaderNodeSeparateColor'); t.links.new(c,s.inputs[0]); m=lambda o,*a:math_(t,o,*a); x=m('MULTIPLY',m('SUBTRACT',s.outputs[0],.5),st);y=m('MULTIPLY',m('SUBTRACT',s.outputs[1],.5),st)
+    return nd(t,'ShaderNodeCombineXYZ',x,y,0.)
+def addn(t,*v):
+    n=t.nodes.new('ShaderNodeNewGeometry').outputs['Normal']
+    for q in v: n=vec(t,'ADD',n,q)
+    return nd(t,'ShaderNodeVectorMath',n,operation='NORMALIZE')
+def bump(t,h,dist,st=1.,n=None):
+    k=t.nodes.new('ShaderNodeBump'); k.inputs['Distance'].default_value=dist
+    for nme,v in (('Height',h),('Strength',st),('Normal',n)):
+        if isinstance(v,bpy.types.NodeSocket): t.links.new(v,k.inputs[nme])
+        elif v is not None: k.inputs[nme].default_value=v
+    return k.outputs[0]
+def bsdf(t,col,rough=.6,spec=.5,n=None,**k):
+    b=t.nodes.new('ShaderNodeBsdfPrincipled')
+    for nme,v in [('Base Color',col),('Roughness',rough),('Specular IOR Level',spec),('Normal',n)]+[(a.replace('_',' '),v) for a,v in k.items()]:
+        if v is None: continue
+        s=b.inputs[nme]
+        if isinstance(v,bpy.types.NodeSocket): t.links.new(v,s)
+        else: s.default_value=(*v,1) if isinstance(v,tuple) and len(v)==3 else v
+    return b.outputs[0]
+def sh(t,typ,**k):
+    b=t.nodes.new(typ)
+    for nme,v in k.items():
+        if isinstance(v,bpy.types.NodeSocket): t.links.new(v,b.inputs[nme])
+        else: b.inputs[nme].default_value=(*v,1) if isinstance(v,tuple) and len(v)==3 else v
+    return b.outputs[0]
+def mixs(t,f,a,b): return nd(t,'ShaderNodeMixShader',f,a,b)
+def hazegroup():
+    g=bpy.data.node_groups.get('W_HAZE')
+    if g: return g
+    g=bpy.data.node_groups.new('W_HAZE','ShaderNodeTree'); g.interface.new_socket('Shader',in_out='INPUT',socket_type='NodeSocketShader'); g.interface.new_socket('Shader',in_out='OUTPUT',socket_type='NodeSocketShader')
+    i=g.nodes.new('NodeGroupInput');o=g.nodes.new('NodeGroupOutput'); lp=g.nodes.new('ShaderNodeLightPath'); e=g.nodes.new('ShaderNodeEmission'); e.name='HAZE'; k=g.nodes.new('ShaderNodeValue'); k.name='DENS'; k.outputs[0].default_value=.0004
+    f=math_(g,'SUBTRACT',1.,math_(g,'EXPONENT',math_(g,'MULTIPLY',math_(g,'MULTIPLY',lp.outputs['Ray Length'],k.outputs[0]),-1.))); f=math_(g,'MULTIPLY',f,lp.outputs['Is Camera Ray']); g.links.new(mixs(g,f,i.outputs[0],e.outputs[0]),o.inputs[0]); return g
+def new(n,view=(.5,.5,.5)):
+    m=bpy.data.materials.new('W_'+n); m.use_nodes=True; m.diffuse_color=(*view,1); m.node_tree.nodes.clear(); return m,m.node_tree
+def done(t,s,haze=True,disp=None):
+    if haze: g=t.nodes.new('ShaderNodeGroup'); g.node_tree=hazegroup(); t.links.new(s,g.inputs[0]); s=g.outputs[0]
+    o=t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(s,o.inputs[0])
+# ---------- the materials
+def land(far=False):
+    m,t=new('farland' if far else 'land',(.8,.7,.5)); P=pos(t); M=lambda o,*a,**k:math_(t,o,*a,**k); d=at(t,'d'); d=M('ADD',d,M('MULTIPLY',M('SUBTRACT',noise(t,P,.09,4.),.5),M('MULTIPLY',mrange(t,d,14.,30.),14.)))
+    S=lambda k:vec(t,'SCALE',P,None) if False else vec(t,'MULTIPLY',P,(k,k,k))
+    # dry sand: bright and warm, grain close to the camera
+    a=nd(t,'ShaderNodeRGBToBW',T(t,'sandb_c.jpg',S(.42)));b=nd(t,'ShaderNodeRGBToBW',T(t,'sand_c.jpg',S(.9))); f=M('ADD',M('MULTIPLY',a,1.3),M('MULTIPLY',b,1.1)); big=noise(t,P,.35,5.); f=M('ADD',f,M('MULTIPLY',M('SUBTRACT',big,.5),.45))
+    sand=ramp(t,f,(.25,(.40,.27,.15)),(.52,(.66,.50,.31)),(.80,(.80,.655,.45)),(1.,(.90,.78,.58)))
+    gr=noise(t,P,420.,1.); sand=mix(t,1.,sand,ramp(t,gr,(.30,(.55,.50,.45)),(.45,(.94,.94,.94)),(.62,(1.,1.,1.)),(.72,(1.25,1.22,1.18))),'MULTIPLY')
+    # wet band, strand line
+    dw=M('ADD',d,M('MULTIPLY',at(t,'n1'),1.)); wet=M('SUBTRACT',1.,mrange(t,dw,2.35,3.5)); wcol=mix(t,1.,sand,(.52,.45,.40),'MULTIPLY'); base=mix(t,wet,sand,wcol)
+    band=M('MULTIPLY',mrange(t,dw,2.7,3.2),M('SUBTRACT',1.,mrange(t,dw,3.5,4.5))); sp=M('GREATER_THAN',noise(t,P,24.,4.,.7),.625); base=mix(t,M('MULTIPLY',M('MULTIPLY',band,sp),.85),base,(.05,.032,.018))
+    # leaf litter and dark ground under the jungle
+    lit=T(t,'litter_c.jpg',S(.5)); lit=mix(t,1.,lit,(.62,.66,.42),'MULTIPLY'); v=mrange(t,d,28.,37.); base=mix(t,v,base,lit); gr2=mix(t,noise(t,P,.05,5.),(.018,.045,.008),(.06,.115,.022)); base=mix(t,mrange(t,d,40.,62.),base,gr2)
+    # rock faces
+    nz=nd(t,'ShaderNodeSeparateXYZ',t.nodes.new('ShaderNodeNewGeometry').outputs['Normal'],out=2); r1=T(t,'rock_c.jpg',S(.045),box=True); r2=T(t,'rock_c.jpg',S(.017),box=True); rk=mix(t,.5,r1,r2); rk=mix(t,1.,rk,(1.35,1.3,1.35),'MULTIPLY'); rf=M('MULTIPLY',M('SUBTRACT',1.,mrange(t,M('ADD',nz,M('MULTIPLY',M('SUBTRACT',noise(t,P,.06,5.),.5),.25)),.66,.76)),mrange(t,d,45.,70.)); base=mix(t,rf,base,rk)
+    dry=M('MULTIPLY',M('SUBTRACT',1.,wet),M('SUBTRACT',1.,v)); n=addn(t,nflat(t,T(t,'sandb_n.jpg',S(.42),True),M('MULTIPLY',dry,1.0)),nflat(t,T(t,'sand_n.jpg',S(1.1),True),M('MULTIPLY',dry,.9)),nflat(t,T(t,'rip_n.jpg',S(.28),True),M('MULTIPLY',dry,.55)))
+    n=bump(t,gr,.0012,M('SUBTRACT',1.,M('MULTIPLY',wet,.7)),n); n=bump(t,noise(t,P,.35,6.,.65),2.2,M('MULTIPLY',mrange(t,d,40.,60.),.8),n)
+    # mirror film just after the wave went back (exact at the hero place)
+    p=val(t,'((frame/30-38)/5)%1'); film=M('MULTIPLY',M('SUBTRACT',1.,mrange(t,M('ADD',d,M('MULTIPLY',at(t,'n1'),-1.)),1.9,2.4)),M('SUBTRACT',1.,mrange(t,p,.45,1.25,smooth=False)))
+    rough=M('SUBTRACT',M('SUBTRACT',.92,M('MULTIPLY',wet,.60)),M('MULTIPLY',film,.24)); s=bsdf(t,base,rough,M('ADD',.25,M('MULTIPLY',wet,.35)),n); done(t,s); return m
+def water(t,d,alpha,foam,ripple=1.):
+    P=pos(t);M=lambda o,*a,**k:math_(t,o,*a,**k); tm=val(t,'frame/30'); lp=t.nodes.new('ShaderNodeLightPath'); dist=lp.outputs['Ray Length']
+    dn=M('ADD',d,M('MULTIPLY',M('SUBTRACT',noise(t,P,.022,5.),.5),M('MULTIPLY',mrange(t,d,-12.,-50.),46.)))
+    col=ramp(t,mrange(t,dn,0.,-260.,smooth=False),(0.,(.50,.80,.70)),(.05,(.20,.66,.62)),(.16,(.035,.46,.50)),(.36,(.008,.25,.40)),(.62,(.004,.10,.26)),(1.,(.003,.055,.18)))
+    reef=M('MULTIPLY',mrange(t,noise(t,P,.035,5.,.6),.53,.62),M('MULTIPLY',mrange(t,dn,-16.,-40.),M('SUBTRACT',1.,mrange(t,dn,-150.,-240.)))); col=mix(t,M('MULTIPLY',reef,.62),col,(.012,.12,.15))
+    mv=lambda x,y:vec(t,'ADD',P,nd(t,'ShaderNodeCombineXYZ',M('MULTIPLY',tm,x),M('MULTIPLY',tm,y),M('MULTIPLY',tm,.25)))
+    fade=M('DIVIDE',1.,M('ADD',1.,M('DIVIDE',dist,45.))); h=M('ADD',M('MULTIPLY',noise(t,mv(.12,.35),.9,3.),1.),M('MULTIPLY',noise(t,mv(-.2,.25),4.2,3.),.22)); nn=bump(t,h,.28*ripple,M('ADD',M('MULTIPLY',fade,.75),.10))
+    ro=M('ADD',.045,M('MULTIPLY',mrange(t,dist,20.,500.),.20)); dif=sh(t,'ShaderNodeBsdfDiffuse',Color=col); body=dif if alpha is None else mixs(t,alpha,sh(t,'ShaderNodeBsdfTransparent',Color=(.86,.97,.95)),dif)
+    fr=t.nodes.new('ShaderNodeFresnel'); fr.inputs[0].default_value=1.33; t.links.new(nn,fr.inputs[1]); s=mixs(t,M('MINIMUM',fr.outputs[0],.55),body,sh(t,'ShaderNodeBsdfGlossy',Color=(1.,1.,1.),Roughness=ro,Normal=nn))
+    f2=bump(t,foam,.02,.6); return mixs(t,foam,s,bsdf(t,(.90,.93,.94),.75,.3,f2,Subsurface_Weight=0.))
+def sea():
+    m,t=new('sea',(.1,.45,.55)); P=pos(t);M=lambda o,*a,**k:math_(t,o,*a,**k); d=at(t,'d'); tm=val(t,'frame/30')
+    rd=M('ADD',M('ADD',d,118.),M('MULTIPLY',M('SUBTRACT',noise(t,P,.018,3.),.5),70.)); w=M('MULTIPLY',tm,.22); cr=M('SUBTRACT',1.,mrange(t,M('ABSOLUTE',rd),1.,5.5)); tail=M('MULTIPLY',mrange(t,rd,-2.,0.),M('SUBTRACT',1.,mrange(t,rd,1.,22.)))
+    ln=noise(t,P,.05,2.,w=w); lace=noise(t,P,.9,5.,.7,w=M('MULTIPLY',tm,.5)); foam=M('MULTIPLY',M('ADD',M('MULTIPLY',cr,mrange(t,lace,.30,.52)),M('MULTIPLY',tail,mrange(t,lace,.52,.70))),mrange(t,ln,.42,.55),use_clamp=True)
+    # small white caps far out
+    cap=M('MULTIPLY',mrange(t,noise(t,P,.16,5.,.62,w=w),.68,.73),mrange(t,d,-150.,-260.)); foam=M('MAXIMUM',foam,M('MULTIPLY',cap,.7)); done(t,water(t,d,None,foam)); return m
+def wash():
+    m,t=new('wash',(.75,.9,.92)); M=lambda o,*a,**k:math_(t,o,*a,**k); P=pos(t); d,be,bd,bh,p,z0,far=[at(t,k) for k in ('d','be','bd','bh','p','z0','far')]; X=t.nodes.new('ShaderNodeSeparateXYZ'); t.links.new(P,X.inputs[0]); x,y,z=X.outputs
+    dep=M('MAXIMUM',M('SUBTRACT',z,z0),0.); al=M('SUBTRACT',1.,M('EXPONENT',M('MULTIPLY',dep,-2.4))); al=M('MAXIMUM',al,mrange(t,d,-9.,-11.8))
+    Q=nd(t,'ShaderNodeCombineXYZ',x,M('MULTIPLY',M('ADD',be,0.),.9),M('MULTIPLY',p,.35)); wob=noise(t,Q,2.2,4.); warp=vec(t,'ADD',Q,nd(t,'ShaderNodeCombineXYZ',M('MULTIPLY',wob,.5),M('MULTIPLY',noise(t,Q,3.1,3.),.4),0.))
+    def lace(s,w):
+        v=t.nodes.new('ShaderNodeTexVoronoi'); v.feature='DISTANCE_TO_EDGE'; t.links.new(warp,v.inputs['Vector']); v.inputs['Scale'].default_value=s; return M('SUBTRACT',1.,mrange(t,v.outputs[0],w*.25,w))
+    wide=noise(t,Q,.8,4.); L=M('MAXIMUM',M('MULTIPLY',lace(3.2,.12),.95),M('MULTIPLY',lace(8.5,.16),.75)); den=M('MULTIPLY',mrange(t,wide,.34,.60),M('SUBTRACT',1.,mrange(t,be,.6,3.4)))
+    bub=noise(t,P,60.,2.); lip=M('SUBTRACT',1.,mrange(t,M('ADD',be,M('MULTIPLY',M('SUBTRACT',wob,.5),.55)),.05,.34)); f=M('MAXIMUM',M('MULTIPLY',L,den),lip); f=M('MULTIPLY',f,mrange(t,bub,.18,.45)); f=M('MULTIPLY',f,M('SUBTRACT',1.,M('MULTIPLY',mrange(t,p,.35,.85),.55)))
+    B=nd(t,'ShaderNodeCombineXYZ',x,M('MULTIPLY',bd,1.6),M('MULTIPLY',p,1.2)); bn=noise(t,B,2.6,5.,.65); bf=M('MULTIPLY',M('MULTIPLY',mrange(t,bd,-.28,.0),M('SUBTRACT',1.,mrange(t,M('ADD',bd,M('MULTIPLY',bn,2.6)),1.1,2.9))),mrange(t,bh,.03,.18)); trail=M('MULTIPLY',M('MULTIPLY',mrange(t,bd,.0,.6),M('SUBTRACT',1.,mrange(t,bd,2.,7.))),M('MULTIPLY',L,mrange(t,wide,.40,.62)))
+    foam=M('MAXIMUM',f,M('MAXIMUM',bf,M('MULTIPLY',trail,.8)),use_clamp=True); s=water(t,d,al,foam,.35); s=mixs(t,M('LESS_THAN',M('SUBTRACT',z,z0),.0005),s,sh(t,'ShaderNodeBsdfTransparent',Color=(1.,1.,1.))); done(t,s); return m
+def leafy(name,cols,dead,rough=.36,trans=.34,haze=False,twocol=None):
+    """cols: dark, mid, light green; along<0: stalks and inner parts"""
+    m,t=new(name,cols[1]); M=lambda o,*a,**k:math_(t,o,*a,**k); age,al=at(t,'age'),at(t,'along'); oi=t.nodes.new('ShaderNodeObjectInfo'); rnd=oi.outputs['Random']; P=pos(t); f=M('ADD',M('MULTIPLY',noise(t,P,.9 if not haze else .05,3.),.7),M('MULTIPLY',rnd,.45 if haze else .2)); g=ramp(t,f,(.22,cols[0]),(.55,cols[1]),(.88,cols[2]))
+    if twocol: g=mix(t,mrange(t,age,.0,.9,smooth=False),mix(t,1.,g,(.70,.72,.65),'MULTIPLY'),mix(t,1.,g,(1.35,1.28,1.1),'MULTIPLY')); g=mix(t,M('MULTIPLY',mrange(t,al,0.,1.),.35),g,cols[2]); c=g; tr=trans
+    else:
+        g=mix(t,M('MULTIPLY',mrange(t,al,.55,1.),.35),g,(.36,.30,.06)); br=mix(t,noise(t,P,3.,4.),dead[0],dead[1]); c=mix(t,mrange(t,age,.10,.55),g,br); tr=M('MULTIPLY',trans,M('SUBTRACT',1.,M('MULTIPLY',mrange(t,age,.2,.6),.7)))
+    st=M('LESS_THAN',al,-.5); stc=mix(t,mrange(t,age,.1,.5),(.20,.26,.055),(.20,.12,.055))
+    if twocol: stc=mix(t,M('LESS_THAN',al,-1.5),(.12,.09,.06),(.004,.010,.002))
+    else: stc=mix(t,M('LESS_THAN',al,-2.5),stc,mix(t,noise(t,P,6.,3.),(.16,.13,.10),(.34,.29,.23)))
+    c=mix(t,st,c,stc); a=bsdf(t,c,M('ADD',rough,M('MULTIPLY',st,.15)),.5); b=sh(t,'ShaderNodeBsdfTranslucent',Color=mix(t,1.,c,(1.5,1.55,.6),'MULTIPLY')); done(t,mixs(t,M('MULTIPLY',tr,M('SUBTRACT',1.,st)),a,b),haze); return m
+def bark():
+    m,t=new('bark',(.45,.36,.27)); M=lambda o,*a,**k:math_(t,o,*a,**k); P=pos(t); u=t.nodes.new('ShaderNodeUVMap').outputs[0]; q=vec(t,'MULTIPLY',u,(2.,1.18,1.)); c=T(t,'bark_c.jpg',q); s=at(t,'s'); g=mix(t,mrange(t,noise(t,P,1.3,5.),.38,.68),(.60,.52,.43),(1.12,1.04,.92)); c=mix(t,1.,c,g,'MULTIPLY')
+    c=mix(t,M('MULTIPLY',mrange(t,noise(t,P,5.,5.,.65),.60,.70),.55),c,(.42,.42,.33)); c=mix(t,M('MULTIPLY',mrange(t,noise(t,P,2.1,5.,.65),.60,.75),.45),c,(.10,.10,.035)); c=mix(t,M('MULTIPLY',M('SUBTRACT',1.,mrange(t,s,0.,1.1)),.5),c,(.30,.20,.11))
+    n=bump(t,noise(t,vec(t,'MULTIPLY',P,(60.,60.,14.)),1.,4.,.6),.004,.6,nmap(t,T(t,'bark_n.jpg',q,True),1.1)); done(t,bsdf(t,c,.82,.3,n),False); return m
+def fibre():
+    m,t=new('fibre',(.35,.24,.14)); u=t.nodes.new('ShaderNodeUVMap').outputs[0]; q=vec(t,'MULTIPLY',u,(5.,3.,1.)); P=pos(t); w=t.nodes.new('ShaderNodeTexWave'); w.inputs['Scale'].default_value=26.; w.inputs['Distortion'].default_value=3.; t.links.new(u,w.inputs[0]); w2=t.nodes.new('ShaderNodeTexWave'); w2.bands_direction='DIAGONAL'; w2.inputs['Scale'].default_value=22.; w2.inputs['Distortion'].default_value=4.; t.links.new(u,w2.inputs[0]); h=math_(t,'MAXIMUM',w.outputs[1],w2.outputs[1])
+    c=mix(t,h,(.045,.026,.012),(.36,.235,.12)); c=mix(t,.35,c,T(t,'fibre_c.jpg',q),'MULTIPLY'); c=mix(t,math_(t,'MULTIPLY',mrange(t,at(t,'s'),.45,.9),.8),c,(.17,.19,.05)); done(t,bsdf(t,c,.85,.25,bump(t,h,.008,1.)),False); return m
+def nut():
+    m,t=new('nut',(.35,.42,.12)); P=pos(t); c=mix(t,mrange(t,at(t,'age'),.2,.8),(.17,.26,.035),(.42,.30,.07)); c=mix(t,math_(t,'MULTIPLY',mrange(t,noise(t,P,14.,5.,.65),.52,.68),.6),c,(.13,.08,.035)); done(t,bsdf(t,c,.38,.5,bump(t,noise(t,P,30.,4.),.004,.4)),False); return m
+def make():
+    G=((.020,.062,.008),(.055,.135,.014),(.17,.27,.03)); J=((.010,.036,.006),(.030,.085,.012),(.105,.185,.028)); D=((.23,.125,.05),(.45,.30,.14))
+    leaf=leafy('leaf',G,D); return dict(land=land(),farland=land(True),sea=sea(),wash=wash(),leaf=leaf,palmfar=leafy('palmfar',G,D,.36,.3,True),canopy=leafy('canopy',J,D,.42,.28,True,True),bush=leafy('bush',((.025,.075,.012),(.06,.15,.02),(.18,.28,.05)),D,.33,.3,True,True),bark=bark(),fibre=fibre(),nut=nut())
+# ---------- sky: a sharp picture for the camera, the small HDR (sun taken out) for the light, a lamp for the sun
+SKY=dict(day=dict(sun_u=.5947,cam=1.0,tint=(1.,1.,1.),sat=1.15,hdr=.85,lamp=5.2,col=(1.,.93,.82),ang=.0093,haze=(.42,.62,.88),dens=.00026,exp=0.),
+ sunset=dict(sun_u=.6045,cam=1.05,tint=(1.10,.90,.74),sat=1.45,hdr=.75,lamp=4.2,col=(1.,.52,.22),ang=.02,haze=(.95,.56,.36),dens=.00045,exp=.1),
+ morning=dict(sun_u=.6377,cam=1.05,tint=(1.04,1.,.94),sat=1.1,hdr=1.5,lamp=4.0,col=(1.,.74,.45),ang=.012,haze=(.85,.80,.70),dens=.0005,exp=.1))
+def sky(name,lamp):
+    k=SKY[name]; sc=bpy.context.scene; w=bpy.data.worlds.get('W_'+name)
+    if not w:
+        w=bpy.data.worlds.new('W_'+name); w.use_nodes=True; w.use_fake_user=True; t=w.node_tree; t.nodes.clear(); tc=t.nodes.new('ShaderNodeTexCoord').outputs['Generated']; mp=t.nodes.new('ShaderNodeMapping'); t.links.new(tc,mp.inputs[0]); s=Lay.SUN[name]
+        # equirect in Blender: direction (x,y) has u = .5 - atan2(y,x)/2pi  (u=.5 looks to +X ... checked with the sun test)
+        mp.inputs['Rotation'].default_value=(0,0,-(math.atan2(s[1],s[0])-(.5-k['sun_u'])*2*math.pi))
+        def env(f,data=False): e=t.nodes.new('ShaderNodeTexEnvironment'); e.image=img(f); t.links.new(mp.outputs[0],e.inputs[0]); return e.outputs[0]
+        hs=t.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=k['sat']; t.links.new(env('sky_%s.jpg'%name),hs.inputs['Color']); c=mix(t,1.,hs.outputs[0],k['tint'],'MULTIPLY')
+        h=env('sky_%s.hdr'%name); cl=t.nodes.new('ShaderNodeMix'); cl.data_type='RGBA'; cl.blend_type='DARKEN'; S=[q for q in cl.inputs if q.enabled]; S[0].default_value=1.; t.links.new(h,S[1]); S[2].default_value=(6,6,6,1); h=mix(t,1.,next(q for q in cl.outputs if q.enabled),k['tint'],'MULTIPLY')
+        b1=t.nodes.new('ShaderNodeBackground'); t.links.new(c,b1.inputs[0]); b1.inputs[1].default_value=k['cam']; b2=t.nodes.new('ShaderNodeBackground'); t.links.new(h,b2.inputs[0]); b2.inputs[1].default_value=k['hdr']; lp=t.nodes.new('ShaderNodeLightPath'); o=t.nodes.new('ShaderNodeOutputWorld'); t.links.new(mixs(t,lp.outputs['Is Camera Ray'],b2.outputs[0],b1.outputs[0]),o.inputs[0]); w.cycles.sampling_method='MANUAL'; w.cycles.sample_map_resolution=512
+    sc.world=w; lamp.data.energy=k['lamp']; lamp.data.color=k['col']; lamp.data.angle=k['ang']; g=hazegroup(); g.nodes['HAZE'].inputs[0].default_value=(*k['haze'],1); g.nodes['HAZE'].inputs[1].default_value=.9; g.nodes['DENS'].outputs[0].default_value=k['dens']
+    v=sc.view_settings; v.view_transform='AgX'; v.exposure=k['exp']; 
+    for l in ('AgX - Punchy','Punchy'):
+        try: v.look=l; break
+        except TypeError: pass
