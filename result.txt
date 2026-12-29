@@ -1,0 +1,12 @@
+frames 11 render=success
+frame 0 52.4 s a
+frame 1 43.8 s b
+frame 10 34.2 s l
+frame 2 47.7 s c
+frame 3 52.4 s d
+frame 4 64.1 s e
+frame 5 87.8 s f
+frame 6 40.0 s g
+frame 7 63.7 s h
+frame 8 64.2 s i
+frame 9 49.8 s k
