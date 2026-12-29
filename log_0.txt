@@ -1,0 +1,40 @@
+frame 920 225.9 s
+940 {'jump': False, 'things': 24, 'mm': {'man0': 5.0, 'man1': 5.0, 'man3': 25.5, 'suit': 17.1, 'CORD_B': 0.0, 'CORD_R': 14.9}}
+03:18:27.517  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0940.png'
+frame 940 231.4 s
+960 {'jump': False, 'things': 24, 'mm': {'man0': 16.3, 'man1': 9.4, 'man3': 24.6, 'suit': 13.1, 'CORD_B': 0.0, 'CORD_R': 13.7}}
+03:22:36.284  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0960.png'
+frame 960 248.8 s
+980 {'jump': False, 'things': 25, 'mm': {'man0': 4.4, 'man1': 18.9, 'man3': 23.2, 'suit': 0.8, 'CORD_B': 0.5, 'CORD_R': 8.7}}
+03:26:55.460  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0980.png'
+frame 980 259.2 s
+1000 {'jump': False, 'things': 24, 'mm': {'man0': 2.0, 'man1': 4.0, 'suit': 12.6, 'CORD_B': 15.0, 'CORD_R': 5.0}}
+03:31:41.540  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1000.png'
+frame 1000 286.1 s
+1020 {'jump': False, 'things': 24, 'mm': {'man0': 12.9, 'man1': 3.7, 'suit': 20.0, 'CORD_B': 29.3, 'CORD_R': 54.5}}
+03:36:19.802  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1020.png'
+frame 1020 278.3 s
+1040 {'jump': False, 'things': 23, 'mm': {'man0': 17.2, 'man1': 24.1, 'suit': 0.8, 'CORD_B': 9.7, 'CORD_R': 2.0}}
+03:40:40.970  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1040.png'
+frame 1040 261.2 s
+1060 {'jump': False, 'things': 23, 'mm': {'man0': 8.5, 'man1': 5.5, 'suit': 24.0, 'CORD_B': 3.5, 'CORD_R': 4.1}}
+03:44:46.178  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1060.png'
+frame 1060 245.2 s
+1080 {'jump': False, 'things': 22, 'mm': {'man0': 3.4, 'man1': 5.6, 'suit': 2.7, 'CORD_B': 1.2, 'CORD_R': 1.5}}
+03:49:04.591  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1080.png'
+frame 1080 258.4 s
+1100 {'jump': False, 'things': 22, 'mm': {'man0': 18.9, 'man1': 10.7, 'suit': 0.5, 'CORD_B': 0.5, 'CORD_R': 0.7}}
+03:53:27.597  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1100.png'
+frame 1100 263.0 s
+1120 {'jump': False, 'things': 21, 'mm': {'man0': 7.3, 'man1': 9.5, 'suit': 0.9, 'CORD_B': 0.3, 'CORD_R': 0.4}}
+03:57:26.774  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1120.png'
+frame 1120 239.2 s
+1140 {'jump': False, 'things': 21, 'mm': {'man0': 6.9, 'man1': 9.1, 'suit': 1.2, 'CORD_B': 0.1, 'CORD_R': 0.2}}
+04:01:26.959  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1140.png'
+frame 1140 240.2 s
+1160 {'jump': False, 'things': 21, 'mm': {'man0': 15.1, 'man1': 8.7, 'suit': 0.2, 'CORD_B': 0.1, 'CORD_R': 0.1}}
+04:05:32.995  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1160.png'
+frame 1160 246.0 s
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
