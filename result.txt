@@ -1,0 +1,9 @@
+frames 8 render=success
+frame 0 194 s
+frame 1 194 s
+frame 2 172 s
+frame 3 123 s
+frame 4 149 s
+frame 5 155 s
+frame 6 150 s
+frame 7 193 s
