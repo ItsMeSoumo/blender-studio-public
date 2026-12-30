@@ -1,0 +1,9 @@
+frames 8 render=success
+frame 0 221.3 s (scene 7.4) at 3.90
+frame 1 180.3 s (scene 7.7) at 3.90
+frame 2 289.1 s (scene 9.5) at 3.90
+frame 3 273.3 s (scene 6.8) at 3.90
+frame 4 272.8 s (scene 6.7) at 3.90
+frame 5 207.8 s (scene 5.4) at 3.90
+frame 6 212.2 s (scene 7.3) at 3.90
+frame 7 218.9 s (scene 8.3) at 3.90
