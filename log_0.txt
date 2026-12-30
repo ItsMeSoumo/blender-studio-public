@@ -1,0 +1,40 @@
+23:59:44 | INFO: glTF import finished in 0.03s
+lambis_shell [('lambis_shell', 0.14, 12498)]
+23:59:44 | INFO: Data are loaded, start creating Blender stuff
+23:59:44 | INFO: Blender create Mesh node branches_b_dynamesh.001
+23:59:44 | INFO: Blender create Mesh node branches_b_dynamesh.002
+23:59:44 | INFO: Blender create Mesh node branches_b_dynamesh.003
+23:59:44 | INFO: glTF import finished in 0.05s
+dry_branches_medium_01 [('dry_branches_medium_01_a', 1.3, 5933), ('dry_branches_medium_01_b', 1.04, 5254), ('dry_branches_medium_01_c', 0.78, 5616)]
+23:59:44 | INFO: Data are loaded, start creating Blender stuff
+23:59:44 | INFO: Blender create Mesh node realCap_Model_1
+23:59:45 | INFO: glTF import finished in 0.04s
+dead_quiver_trunk [('dead_quiver_trunk_LOD0', 1.99, 17978)]
+[world  12.0s] ready day full
+00:12.582  cycles           | WARNING CUEW initialization failed: Error opening the library
+/home/runner/work/blender-studio-public/blender-studio-public/job/prof.py:36: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+built 12.3
+PROF at() set 0.016387224197387695
+PROF at light same 2.193450927734375e-05
+PROF at switch 0.008450508117675781
+PROF a warm                     set 0.02 render 40.1
+PROF a                          set 0.01 render 39.0
+PROF a 32spp                    set 0.01 render 27.8
+PROF b warm                     set 0.02 render 30.4
+PROF b                          set 0.01 render 30.5
+PROF b 32spp                    set 0.01 render 22.4
+PROF t2 warm                    set 0.02 render 61.5
+PROF t2                         set 0.01 render 61.6
+PROF t2 32spp                   set 0.01 render 44.0
+PROF f warm                     set 0.02 render 51.8
+PROF f                          set 0.01 render 53.0
+PROF f 32spp                    set 0.01 render 38.0
+PROF g warm                     set 0.02 render 37.8
+PROF g                          set 0.01 render 37.6
+PROF g 32spp                    set 0.01 render 26.9
+PROF p warm                     set 0.02 render 48.5
+PROF p                          set 0.01 render 48.6
+PROF p 32spp                    set 0.01 render 34.0
+PROF spp1                       set 0.02 render 6.7
+PROF tree on                    set 0.01 render 47.0
