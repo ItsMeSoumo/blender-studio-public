@@ -1,0 +1,20 @@
+frames 19 render=success
+frame 0 73.6 s (scene 1.5) at 0.50
+frame 1 175.2 s (scene 1.9) at 3.80
+frame 10 115.6 s (scene 1.3) at 30.30
+frame 11 92.6 s (scene 1.7) at 32.40
+frame 12 235.5 s (scene 1.9) at 34.60
+frame 13 186.5 s (scene 1.9) at 37.60
+frame 14 149.7 s (scene 1.6) at 40.00
+frame 15 145.8 s (scene 1.6) at 41.20
+frame 16 155.0 s (scene 1.9) at 43.30
+frame 17 89.1 s (scene 1.6) at 45.00
+frame 18 146.0 s (scene 1.9) at 46.30
+frame 2 60.7 s (scene 1.6) at 7.10
+frame 3 90.8 s (scene 1.6) at 8.70
+frame 4 92.7 s (scene 1.6) at 12.60
+frame 5 117.8 s (scene 1.7) at 14.60
+frame 6 120.5 s (scene 1.5) at 18.20
+frame 7 109.5 s (scene 1.7) at 23.00
+frame 8 122.8 s (scene 1.7) at 24.30
+frame 9 81.4 s (scene 1.3) at 26.70
