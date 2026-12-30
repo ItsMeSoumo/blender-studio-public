@@ -1,0 +1,4 @@
+frames 3 render=success
+frame 1 Shirt (596, 8482, 3) 796 s fastest step 0.041 m raw 30 MB
+frame 1 Shorts (596, 8743, 3) 507 s fastest step 0.009 m raw 31 MB
+frame 2 Shirt (304, 8482, 3) 1503 s fastest step 0.043 m raw 15 MB
