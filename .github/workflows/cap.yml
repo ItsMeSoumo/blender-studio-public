@@ -1,0 +1,79 @@
+# video -> body motion, on CPU machines. Push a branch cap/NAME with cap/clip.mp4 and cap/run.env (PARTS, FPS). Result: branch out/NAME
+name: cap
+on:
+  push:
+    branches: ["cap/**"]
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+env:
+  REV: "e877411c7586139e016b6e3abd3a96052816707e"
+jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          . cap/run.env; python3 -c "import json; print('parts='+json.dumps(list(range(int('$PARTS')))))" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: t
+        with: {path: tool, key: "cap-tool-${{ env.REV }}-2"}
+      - name: Build
+        if: steps.t.outputs.cache-hit != 'true'
+        run: |
+          touch "$HOME/build.log"; set -euxo pipefail
+          L="libopencv-dev libgl1-mesa-dev libglew-dev libx11-dev libjpeg-dev libpng-dev libzstd-dev liblz4-dev"; ok=0
+          for t in 1 2 3 4 5; do   # the package servers hang now and then
+            [ $t -gt 1 ] && { sudo pkill -9 apt-get || true; sudo pkill -9 dpkg || true; sudo rm -f /var/lib/dpkg/lock* /var/lib/apt/lists/lock /var/cache/apt/archives/lock; sudo dpkg --configure -a || true; sudo sed -i 's#http://azure.archive.ubuntu.com#http://archive.ubuntu.com#g' /etc/apt/sources.list /etc/apt/apt-mirrors.txt 2>/dev/null || true; }
+            sudo timeout -k 5 60 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 update -qq || true
+            sudo DEBIAN_FRONTEND=noninteractive timeout -k 5 150 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 install -y -qq --no-install-recommends $L > /dev/null && { ok=1; break; }
+          done; [ $ok = 1 ]
+          git clone -q https://github.com/AmmarkoV/SAM3DBody-cpp tool; cd tool; git checkout -q "$REV"
+          grep -rl --include=CMakeLists.txt -e "-march=native" . | xargs sed -i 's/-march=native/-march=x86-64-v3/g'   # the machines have different processors
+          mkdir build; cd build; { cmake .. -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON && make -j4 fast_sam_3dbody_run bvh_footlock; } > "$HOME/build.log" 2>&1; ls -la
+          mkdir -p ../lib; for f in fast_sam_3dbody_run bvh_footlock; do ldd $f; done | awk '/=> \//{print $3}' | sort -u | grep -vE "/(libc|libm|libdl|libpthread|librt|libresolv)\.so" | xargs -I{} cp -Ln {} ../lib/; du -sh ../lib; rm -rf ../.git ./_deps/*-src/.git; cd ..; find . -name "*.o" -delete
+      - name: Store the build log when it failed
+        if: failure()
+        run: |
+          mkdir -p "$HOME/r"; cd "$HOME/r"; grep -nE "rror|not found|Could NOT" "$HOME/build.log" | tail -40 > errors.txt || true; tail -120 "$HOME/build.log" > build.txt; echo "build failed" > result.txt; git init -q -b x; git add -A
+          git -c user.name=farm -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "result"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "x:refs/heads/out/${GITHUB_REF_NAME#cap/}"
+  run:
+    needs: plan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: {path: tool, key: "cap-tool-${{ env.REV }}-2", fail-on-cache-miss: true}
+      - name: Capture
+        run: |
+          set -uo pipefail
+          . cap/run.env; mkdir -p out; K=${{ matrix.part }}; cp cap/part_$K.mp4 part.mp4; cp cap/range_$K.txt out/
+          cd tool; time bash tools/fetch_model.sh shared cpu refined -y 2>&1 | tail -5; ls -la onnx | head -60
+          export LD_LIBRARY_PATH="$PWD/lib:$PWD/build"; time ./build/fast_sam_3dbody_run --onnx-dir ./onnx --gguf ./onnx/pipeline.gguf --yolo ./onnx/yolo.onnx --cuda -1 --headless --max-persons 1 --detector-threshold 0.25 --refined-pose --no-sticky-hand-pose $EXTRA --from ../part.mp4 --bvh ../out/p$K.bvh -o ../out/p$K.csv > ../out/log_$K.txt 2>&1; echo "exit $?"; tail -25 ../out/log_$K.txt; ls -la ../out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "part-${{ matrix.part }}", path: out/, retention-days: 7}
+  join:
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "part-*", path: res, merge-multiple: true}
+      - run: |
+          set -euo pipefail
+          B="out/${GITHUB_REF_NAME#cap/}"; cd res; ls | wc -l > result.txt; git init -q -b x; git add -A
+          git -c user.name=farm -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "result"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "x:refs/heads/$B"
