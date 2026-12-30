@@ -1,0 +1,40 @@
+00:12:48 | INFO: Blender create Mesh node Plane.012
+00:12:48 | INFO: glTF import finished in 0.03s
+weed_plant_02 [('weed_plant_02_a_LOD0', 0.29, 2967), ('weed_plant_02_b_LOD0', 0.2, 2273), ('weed_plant_02_c_LOD0', 0.14, 1766), ('weed_plant_02_d_LOD0', 0.15, 1928), ('weed_plant_02_e_LOD0', 0.12, 2182)]
+00:12:48 | INFO: Data are loaded, start creating Blender stuff
+00:12:48 | INFO: Blender create Mesh node Plane.063
+00:12:48 | INFO: glTF import finished in 0.04s
+shrub_04 [('shrub_04', 0.58, 27327)]
+00:12:48 | INFO: Data are loaded, start creating Blender stuff
+00:12:48 | INFO: Blender create Mesh node Circle
+00:12:48 | INFO: Blender create Mesh node Circle.001
+00:12:48 | INFO: Blender create Mesh node low.008
+00:12:48 | INFO: glTF import finished in 0.09s
+potted_plant_02 [('potted_plant_02_leaves', 0.7, 10692)]
+[world   6.5s] bushes, plants 2206
+[world   6.6s] shells 319 pebbles 1211 leaves 207
+00:12:49 | INFO: Data are loaded, start creating Blender stuff
+00:12:49 | INFO: Blender create Mesh node mesh
+00:12:49 | INFO: glTF import finished in 0.02s
+lambis_shell [('lambis_shell', 0.14, 12498)]
+00:12:49 | INFO: Data are loaded, start creating Blender stuff
+00:12:49 | INFO: Blender create Mesh node branches_b_dynamesh.001
+00:12:49 | INFO: Blender create Mesh node branches_b_dynamesh.002
+00:12:49 | INFO: Blender create Mesh node branches_b_dynamesh.003
+00:12:49 | INFO: glTF import finished in 0.03s
+dry_branches_medium_01 [('dry_branches_medium_01_a', 1.3, 5933), ('dry_branches_medium_01_b', 1.04, 5254), ('dry_branches_medium_01_c', 0.78, 5616)]
+00:12:49 | INFO: Data are loaded, start creating Blender stuff
+00:12:49 | INFO: Blender create Mesh node realCap_Model_1
+00:12:49 | INFO: glTF import finished in 0.03s
+dead_quiver_trunk [('dead_quiver_trunk_LOD0', 1.99, 17978)]
+[world   6.8s] ready day full
+[  6.8] world
+[  7.0] man and props
+00:07.442  cycles           | WARNING CUEW initialization failed: Error opening the library
+[  7.0] ready; memory VmHWM:	    2308 kB
+00:48.086  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0000.png'
+frame 0 41.4 s (scene 1.2) at 2.90
+[ 48.5] end VmHWM:	    2292 kB
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit

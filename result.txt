@@ -1,0 +1,11 @@
+frames 10 render=success
+frame 0 41.4 s (scene 1.2) at 2.90
+frame 1 59.2 s (scene 1.5) at 5.20
+frame 2 47.0 s (scene 1.9) at 6.30
+frame 3 74.4 s (scene 1.9) at 28.90
+frame 4 97.4 s (scene 2.0) at 33.70
+frame 5 57.9 s (scene 2.7) at 38.80
+frame 6 89.7 s (scene 2.7) at 39.70
+frame 7 75.5 s (scene 2.3) at 40.30
+frame 8 53.2 s (scene 2.1) at 41.70
+frame 9 50.0 s (scene 2.1) at 46.00
