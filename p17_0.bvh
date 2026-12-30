@@ -1,0 +1,1028 @@
+HIERARCHY
+ROOT hip
+{
+  OFFSET 0 0 0
+  CHANNELS 6 Xposition Yposition Zposition Zrotation Yrotation Xrotation
+  JOINT abdomen
+  {
+    OFFSET 0 13.053450 -2.148159
+    CHANNELS 3 Zrotation Xrotation Yrotation
+    JOINT chest
+    {
+      OFFSET 0.000001 30.284252 -1.611921
+      CHANNELS 3 Zrotation Xrotation Yrotation
+      JOINT neck
+      {
+        OFFSET 0 9.590623 4.504405
+        CHANNELS 3 Zrotation Xrotation Yrotation
+        JOINT neck1
+        {
+          OFFSET 0 5.364170 1.574630
+          CHANNELS 3 Zrotation Xrotation Yrotation
+          JOINT head
+          {
+            OFFSET 0 6.039937 1.858236
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT __jaw
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT jaw
+              {
+                OFFSET 0 -11.805270 2.391433
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT special04
+                {
+                  OFFSET 0 -6.835370 4.375500
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT oris02
+                  {
+                    OFFSET 0 1.711150 2.820850
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT oris01
+                    {
+                      OFFSET 0 0.972390 0.845650
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET 0 1.162291 0.607091
+                      }
+                    }
+                  }
+                  JOINT oris06.l
+                  {
+                    OFFSET 0 1.711150 2.820850
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT oris07.l
+                    {
+                      OFFSET 1.168850 0.445180 0.506110
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET 0.450611 1.195178 0.204519
+                      }
+                    }
+                  }
+                  JOINT oris06.r
+                  {
+                    OFFSET 0 1.711150 2.820850
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT oris07.r
+                    {
+                      OFFSET -1.168850 0.445180 0.506110
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET -0.450611 1.195173 0.204519
+                      }
+                    }
+                  }
+                }
+                JOINT tongue00
+                {
+                  OFFSET 0 -6.835370 4.375500
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT tongue01
+                  {
+                    OFFSET 0 3.973650 -3.762340
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT tongue02
+                    {
+                      OFFSET 0 0.429760 2.924710
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      JOINT tongue03
+                      {
+                        OFFSET 0 0.018530 2.059010
+                        CHANNELS 3 Zrotation Xrotation Yrotation
+                        JOINT __tongue04
+                        {
+                          OFFSET 0 -0.440240 0.838860
+                          CHANNELS 3 Zrotation Xrotation Yrotation
+                          JOINT tongue04
+                          {
+                            OFFSET 0 0 0
+                            CHANNELS 3 Zrotation Xrotation Yrotation
+                            End Site
+                            {
+                              OFFSET 0 -0.440230 0.838860
+                            }
+                          }
+                        }
+                        JOINT tongue07.l
+                        {
+                          OFFSET 0 -0.440240 0.838860
+                          CHANNELS 3 Zrotation Xrotation Yrotation
+                          End Site
+                          {
+                            OFFSET 1.160923 -0.331531 0.018227
+                          }
+                        }
+                        JOINT tongue07.r
+                        {
+                          OFFSET 0 -0.440240 0.838860
+                          CHANNELS 3 Zrotation Xrotation Yrotation
+                          End Site
+                          {
+                            OFFSET -1.160922 -0.331531 0.018227
+                          }
+                        }
+                      }
+                      JOINT tongue06.l
+                      {
+                        OFFSET 0 0.018530 2.059010
+                        CHANNELS 3 Zrotation Xrotation Yrotation
+                        End Site
+                        {
+                          OFFSET 1.644752 -0.526075 -0.203281
+                        }
+                      }
+                      JOINT tongue06.r
+                      {
+                        OFFSET 0 0.018530 2.059010
+                        CHANNELS 3 Zrotation Xrotation Yrotation
+                        End Site
+                        {
+                          OFFSET -1.644752 -0.526075 -0.203282
+                        }
+                      }
+                    }
+                    JOINT tongue05.l
+                    {
+                      OFFSET 0 0.429760 2.924710
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET 1.971028 -0.388618 0.239206
+                      }
+                    }
+                    JOINT tongue05.r
+                    {
+                      OFFSET 0 0.429760 2.924710
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET -1.971028 -0.388618 0.239205
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            JOINT __levator02.l
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT levator02.l
+              {
+                OFFSET 0.313580 -11.321120 11.599360
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT levator03.l
+                {
+                  OFFSET 1.681690 -1.563730 -1.357570
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT levator04.l
+                  {
+                    OFFSET 0.504730 -1.676760 -0.058160
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT levator05.l
+                    {
+                      OFFSET 0.145440 -1.643170 -0.225470
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET -0.310116 -0.760198 -0.121474
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            JOINT __levator02.r
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT levator02.r
+              {
+                OFFSET -0.313580 -11.321120 11.599360
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT levator03.r
+                {
+                  OFFSET -1.681690 -1.563740 -1.357570
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT levator04.r
+                  {
+                    OFFSET -0.504730 -1.676750 -0.058160
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT levator05.r
+                    {
+                      OFFSET -0.145440 -1.643170 -0.225470
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET 0.310116 -0.760193 -0.121474
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            JOINT __special01
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT special01
+              {
+                OFFSET 0 -14.026930 -5.716970
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT oris04.l
+                {
+                  OFFSET 0 -0.492640 17.312620
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT oris03.l
+                  {
+                    OFFSET 1.215520 -0.627430 -0.393050
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    End Site
+                    {
+                      OFFSET 0.288776 -0.560899 -0.149645
+                    }
+                  }
+                }
+                JOINT oris04.r
+                {
+                  OFFSET 0 -0.492640 17.312620
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT oris03.r
+                  {
+                    OFFSET -1.215520 -0.627440 -0.393050
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    End Site
+                    {
+                      OFFSET -0.288776 -0.560894 -0.149645
+                    }
+                  }
+                }
+                JOINT oris06
+                {
+                  OFFSET 0 -0.492640 17.312620
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT oris05
+                  {
+                    OFFSET 0 -0.486000 0.000950
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    End Site
+                    {
+                      OFFSET 0 -0.630493 0.197635
+                    }
+                  }
+                }
+              }
+            }
+            JOINT __special03
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT special03
+              {
+                OFFSET 0 -13.499860 2.500710
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT __levator06.l
+                {
+                  OFFSET 0 1.035800 10.090229
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT levator06.l
+                  {
+                    OFFSET 0.522240 -0.615720 0.045900
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    End Site
+                    {
+                      OFFSET 1.107505 -0.131898 -2.142227
+                    }
+                  }
+                }
+                JOINT __levator06.r
+                {
+                  OFFSET 0 1.035800 10.090229
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT levator06.r
+                  {
+                    OFFSET -0.522240 -0.615730 0.045900
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    End Site
+                    {
+                      OFFSET -1.107506 -0.131893 -2.142227
+                    }
+                  }
+                }
+              }
+            }
+            JOINT special06.l
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT special05.l
+              {
+                OFFSET 2.108890 0.153870 5.595070
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT eye.l
+                {
+                  OFFSET 0.857170 -10.254801 2.414670
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  End Site
+                  {
+                    OFFSET 0.111609 0.006490 4.051424
+                  }
+                }
+                JOINT orbicularis03.l
+                {
+                  OFFSET 0.857170 -10.254801 2.414670
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  End Site
+                  {
+                    OFFSET 0.097789 1.146431 3.788029
+                  }
+                }
+                JOINT orbicularis04.l
+                {
+                  OFFSET 0.857170 -10.254801 2.414670
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  End Site
+                  {
+                    OFFSET 0.113609 -1.130505 3.863064
+                  }
+                }
+              }
+            }
+            JOINT special06.r
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT special05.r
+              {
+                OFFSET -2.108890 0.153870 5.595070
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT eye.r
+                {
+                  OFFSET -0.857170 -10.254801 2.414670
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  End Site
+                  {
+                    OFFSET -0.111609 0.006490 4.051424
+                  }
+                }
+                JOINT orbicularis03.r
+                {
+                  OFFSET -0.857170 -10.254801 2.414670
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  End Site
+                  {
+                    OFFSET -0.097789 1.146431 3.788029
+                  }
+                }
+                JOINT orbicularis04.r
+                {
+                  OFFSET -0.857170 -10.254801 2.414670
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  End Site
+                  {
+                    OFFSET -0.113609 -1.130505 3.863064
+                  }
+                }
+              }
+            }
+            JOINT __temporalis01.l
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT temporalis01.l
+              {
+                OFFSET 6.332510 -9.444281 6.595120
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT oculi02.l
+                {
+                  OFFSET -0.804920 0.053010 1.621140
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT oculi01.l
+                  {
+                    OFFSET -2.161570 1.690970 2.142660
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    End Site
+                    {
+                      OFFSET -1.740622 0.281157 0.647323
+                    }
+                  }
+                }
+              }
+            }
+            JOINT __temporalis01.r
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT temporalis01.r
+              {
+                OFFSET -6.332510 -9.444281 6.595120
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT oculi02.r
+                {
+                  OFFSET 0.804920 0.053010 1.621140
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT oculi01.r
+                  {
+                    OFFSET 2.161570 1.690970 2.142660
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    End Site
+                    {
+                      OFFSET 1.740622 0.281157 0.647323
+                    }
+                  }
+                }
+              }
+            }
+            JOINT __temporalis02.l
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT temporalis02.l
+              {
+                OFFSET 6.377600 -11.680510 6.235180
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT risorius02.l
+                {
+                  OFFSET -0.814250 0.451130 1.721730
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT risorius03.l
+                  {
+                    OFFSET -0.649710 -2.514660 0.612550
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    End Site
+                    {
+                      OFFSET 0.479556 -1.760402 -1.642659
+                    }
+                  }
+                }
+              }
+            }
+            JOINT __temporalis02.r
+            {
+              OFFSET 0 13.604700 -0.502080
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT temporalis02.r
+              {
+                OFFSET -6.377600 -11.680510 6.235180
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT risorius02.r
+                {
+                  OFFSET 0.814250 0.451130 1.721730
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT risorius03.r
+                  {
+                    OFFSET 0.649710 -2.514660 0.612550
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    End Site
+                    {
+                      OFFSET -0.479556 -1.760402 -1.642659
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      JOINT rCollar
+      {
+        OFFSET -2.821780 5.719296 10.069192
+        CHANNELS 3 Zrotation Xrotation Yrotation
+        JOINT rShldr
+        {
+          OFFSET -13.519527 1.271891 -8.765119
+          CHANNELS 3 Zrotation Xrotation Yrotation
+          JOINT rForeArm
+          {
+            OFFSET -19.044134 -21.051538 1.509408
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT rHand
+            {
+              OFFSET -19.672195 -11.878770 15.409732
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT metacarpal1.r
+              {
+                OFFSET -2.815680 -0.279180 0.531660
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT finger2-1.r
+                {
+                  OFFSET -0.642998 -3.163914 5.774514
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT finger2-2.r
+                  {
+                    OFFSET -2.201395 -2.090005 2.034792
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT finger2-3.r
+                    {
+                      OFFSET -1.413502 -1.363120 1.275360
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET -2.034510 -0.583232 -0.157394
+                      }
+                    }
+                  }
+                }
+              }
+              JOINT metacarpal2.r
+              {
+                OFFSET -2.815680 -0.279180 0.531660
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT finger3-1.r
+                {
+                  OFFSET -1.876693 -3.751858 4.222953
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT finger3-2.r
+                  {
+                    OFFSET -2.477381 -2.465309 2.043169
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT finger3-3.r
+                    {
+                      OFFSET -1.489242 -1.469463 1.198325
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET -2.242083 -0.700091 0.003118
+                      }
+                    }
+                  }
+                }
+              }
+              JOINT __metacarpal3.r
+              {
+                OFFSET -2.815680 -0.279180 0.531660
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT metacarpal3.r
+                {
+                  OFFSET -0.606080 -0.162120 -1.874870
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT finger4-1.r
+                  {
+                    OFFSET -1.299113 -4.240671 4.217072
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT finger4-2.r
+                    {
+                      OFFSET -2.350865 -2.388033 1.378090
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      JOINT finger4-3.r
+                      {
+                        OFFSET -1.611372 -1.680502 0.946737
+                        CHANNELS 3 Zrotation Xrotation Yrotation
+                        End Site
+                        {
+                          OFFSET -2.141467 -0.566031 -0.042255
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              JOINT __metacarpal4.r
+              {
+                OFFSET -2.815680 -0.279180 0.531660
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT metacarpal4.r
+                {
+                  OFFSET -0.606080 -0.162120 -1.874870
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT finger5-1.r
+                  {
+                    OFFSET -0.912118 -4.939824 2.333666
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT finger5-2.r
+                    {
+                      OFFSET -1.753106 -1.911990 1.065584
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      JOINT finger5-3.r
+                      {
+                        OFFSET -1.192486 -1.292751 0.544116
+                        CHANNELS 3 Zrotation Xrotation Yrotation
+                        End Site
+                        {
+                          OFFSET -2.034698 -0.115760 -0.088888
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              JOINT __rthumb
+              {
+                OFFSET -2.815680 -0.279180 0.531660
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT rthumb
+                {
+                  OFFSET 3.726574 -0.987195 2.640081
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT finger1-2.r
+                  {
+                    OFFSET 0.172472 -1.487339 2.616845
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT finger1-3.r
+                    {
+                      OFFSET -0.011834 -0.949571 3.109338
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET -2.490361 -0.159565 -0.505013
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      JOINT lCollar
+      {
+        OFFSET 2.821780 5.719296 10.069191
+        CHANNELS 3 Zrotation Xrotation Yrotation
+        JOINT lShldr
+        {
+          OFFSET 13.519525 1.271891 -8.765117
+          CHANNELS 3 Zrotation Xrotation Yrotation
+          JOINT lForeArm
+          {
+            OFFSET 19.044132 -21.051537 1.509408
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT lHand
+            {
+              OFFSET 19.672218 -11.878785 15.409751
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT metacarpal1.l
+              {
+                OFFSET 2.815670 -0.279180 0.531660
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT finger2-1.l
+                {
+                  OFFSET 0.740907 -3.261240 5.952929
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT finger2-2.l
+                  {
+                    OFFSET 2.262131 -2.148222 2.091001
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT finger2-3.l
+                    {
+                      OFFSET 1.450513 -1.398214 1.308772
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET 2.034773 -0.583311 -0.157414
+                      }
+                    }
+                  }
+                }
+              }
+              JOINT metacarpal2.l
+              {
+                OFFSET 2.815670 -0.279180 0.531660
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT finger3-1.l
+                {
+                  OFFSET 2.013001 -3.869157 4.361110
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT finger3-2.l
+                  {
+                    OFFSET 2.544933 -2.532632 2.098881
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT finger3-3.l
+                    {
+                      OFFSET 1.530341 -1.510104 1.231338
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET 2.242067 -0.700096 0.003118
+                      }
+                    }
+                  }
+                }
+              }
+              JOINT __metacarpal3.l
+              {
+                OFFSET 2.815670 -0.279180 0.531660
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT metacarpal3.l
+                {
+                  OFFSET 0.606080 -0.162120 -1.874870
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT finger4-1.l
+                  {
+                    OFFSET 1.419667 -4.360238 4.290502
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT finger4-2.l
+                    {
+                      OFFSET 2.416687 -2.455100 1.416646
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      JOINT finger4-3.l
+                      {
+                        OFFSET 1.652099 -1.722589 0.970629
+                        CHANNELS 3 Zrotation Xrotation Yrotation
+                        End Site
+                        {
+                          OFFSET 2.141653 -0.566085 -0.042260
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              JOINT __metacarpal4.l
+              {
+                OFFSET 2.815670 -0.279180 0.531660
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT metacarpal4.l
+                {
+                  OFFSET 0.606080 -0.162120 -1.874870
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT finger5-1.l
+                  {
+                    OFFSET 1.029218 -5.085207 2.360425
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT finger5-2.l
+                    {
+                      OFFSET 1.798757 -1.961281 1.093358
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      JOINT finger5-3.l
+                      {
+                        OFFSET 1.224479 -1.328087 0.558660
+                        CHANNELS 3 Zrotation Xrotation Yrotation
+                        End Site
+                        {
+                          OFFSET 2.034442 -0.115756 -0.088876
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              JOINT __lthumb
+              {
+                OFFSET 2.815670 -0.279180 0.531660
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT lthumb
+                {
+                  OFFSET -3.782237 -1.064454 2.833988
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  JOINT finger1-2.l
+                  {
+                    OFFSET -0.177038 -1.526690 2.686535
+                    CHANNELS 3 Zrotation Xrotation Yrotation
+                    JOINT finger1-3.l
+                    {
+                      OFFSET 0.012093 -0.975100 3.192144
+                      CHANNELS 3 Zrotation Xrotation Yrotation
+                      End Site
+                      {
+                        OFFSET 2.490318 -0.159314 -0.505156
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  JOINT rButtock
+  {
+    OFFSET -8.778240 4.350840 1.219200
+    CHANNELS 3 Zrotation Xrotation Yrotation
+    JOINT rThigh
+    {
+      OFFSET 0.540935 -6.198746 -0.684508
+      CHANNELS 3 Zrotation Xrotation Yrotation
+      JOINT rShin
+      {
+        OFFSET -4.922686 -40.911335 -2.381696
+        CHANNELS 3 Zrotation Xrotation Yrotation
+        JOINT rFoot
+        {
+          OFFSET -4.356251 -37.807079 -3.910370
+          CHANNELS 3 Zrotation Xrotation Yrotation
+          JOINT toe1-1.R
+          {
+            OFFSET 2.454000 -4.050002 13.194999
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT toe1-2.R
+            {
+              OFFSET -0.214000 -0.646000 2.427000
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              End Site
+              {
+                OFFSET -0.401900 -0.827789 2.725930
+              }
+            }
+          }
+          JOINT toe2-1.R
+          {
+            OFFSET 0.177000 -4.299998 13.329000
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT toe2-2.R
+            {
+              OFFSET -0.177000 -0.323000 2.039000
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT toe2-3.R
+              {
+                OFFSET -0.067000 -0.440998 1.248000
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                End Site
+                {
+                  OFFSET -0.042990 -0.647306 1.660872
+                }
+              }
+            }
+          }
+          JOINT toe3-1.R
+          {
+            OFFSET -1.396000 -4.461999 13.078999
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT toe3-2.R
+            {
+              OFFSET -0.161000 -0.247002 1.809000
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT toe3-3.R
+              {
+                OFFSET -0.033000 -0.441999 1.202000
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                End Site
+                {
+                  OFFSET 0.032040 -0.433550 1.271800
+                }
+              }
+            }
+          }
+          JOINT toe4-1.R
+          {
+            OFFSET -2.888001 -4.480000 12.376999
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT toe4-2.R
+            {
+              OFFSET -0.160000 -0.331998 1.491001
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT toe4-3.R
+              {
+                OFFSET 0.035999 -0.251002 1.138999
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                End Site
+                {
+                  OFFSET -0.088911 -0.568814 0.969530
+                }
+              }
+            }
+          }
+          JOINT toe5-1.R
+          {
+            OFFSET -4.257999 -4.467001 11.711999
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT toe5-2.R
+            {
+              OFFSET -0.046000 -0.265999 0.982000
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT toe5-3.R
+              {
+                OFFSET 0.086999 -0.372000 0.791000
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                End Site
+                {
+                  OFFSET -0.044329 -0.555482 1.085780
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  JOINT lButtock
+  {
+    OFFSET 8.778240 4.350840 1.219200
+    CHANNELS 3 Zrotation Xrotation Yrotation
+    JOINT lThigh
+    {
+      OFFSET -0.540936 -6.198746 -0.684508
+      CHANNELS 3 Zrotation Xrotation Yrotation
+      JOINT lShin
+      {
+        OFFSET 4.922687 -40.911350 -2.381697
+        CHANNELS 3 Zrotation Xrotation Yrotation
+        JOINT lFoot
+        {
+          OFFSET 4.356248 -37.807068 -3.910370
+          CHANNELS 3 Zrotation Xrotation Yrotation
+          JOINT toe1-1.L
+          {
+            OFFSET -2.454000 -4.050002 13.194999
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT toe1-2.L
+            {
+              OFFSET 0.214000 -0.646000 2.427000
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              End Site
+              {
+                OFFSET 0.401900 -0.827789 2.725930
+              }
+            }
+          }
+          JOINT toe2-1.L
+          {
+            OFFSET -0.177000 -4.299998 13.329000
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT toe2-2.L
+            {
+              OFFSET 0.177000 -0.323000 2.039000
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT toe2-3.L
+              {
+                OFFSET 0.067000 -0.440998 1.248000
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                End Site
+                {
+                  OFFSET 0.042990 -0.647306 1.660872
+                }
+              }
+            }
+          }
+          JOINT toe3-1.L
+          {
+            OFFSET 1.396000 -4.461999 13.078999
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT toe3-2.L
+            {
+              OFFSET 0.161000 -0.247002 1.809000
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT toe3-3.L
+              {
+                OFFSET 0.033000 -0.441999 1.202000
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                End Site
+                {
+                  OFFSET -0.032040 -0.433550 1.271800
+                }
+              }
+            }
+          }
+          JOINT toe4-1.L
+          {
+            OFFSET 2.888001 -4.480000 12.376999
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT toe4-2.L
+            {
+              OFFSET 0.160000 -0.331998 1.491001
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT toe4-3.L
+              {
+                OFFSET -0.035999 -0.251002 1.138999
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                End Site
+                {
+                  OFFSET 0.088911 -0.568814 0.969530
+                }
+              }
+            }
+          }
+          JOINT toe5-1.L
+          {
+            OFFSET 4.257999 -4.467001 11.711999
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT toe5-2.L
+            {
+              OFFSET 0.046000 -0.265999 0.982000
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT toe5-3.L
+              {
+                OFFSET -0.086999 -0.372000 0.791000
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                End Site
+                {
+                  OFFSET 0.044329 -0.555482 1.085780
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+MOTION
+Frames: 11
+Frame Time: 0.04166667
+-23.890772 -117.056641 -306.040070 -172.084412 49.684357 176.343582 -3.022295 22.801720 -0.980948 -1.336321 -0.260112 2.382782 4.867230 -17.115362 -15.966959 0 0 0 6.012771 -30.716631 -13.766174 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.143922 1.756108 12.310020 11.422476 -8.234686 34.342178 -15.228279 -47.358673 30.864904 17.359903 -50.007889 -16.580196 0 0 0 20.000000 9.164604 -2.580330 10.000000 7.392632 5.000000 7.621463 3.203476 3.107862 0 0 0 20.000000 6.258504 -3.430247 10.000000 10.343076 5.000000 10.000000 5.597934 5.000000 0 0 0 0 0 0 20.000000 6.625956 5.550741 10.000000 6.221040 5.000000 8.927817 2.000273 4.209697 0 0 0 0 0 0 10.000000 8.628070 -1.994264 10.000000 0.857057 5.000000 10.000000 1.182432 5.000000 0 0 0 13.862395 -6.515846 -3.942880 -0.992936 18.280113 -7.003178 -0.383265 1.237876 -0.689709 1.198387 -3.478354 -12.083873 -11.420116 0.461769 -34.844341 12.794397 -63.050903 -44.054195 -53.988277 -20.349230 -6.608785 0 0 0 -8.312186 12.500750 -2.593582 -10.000000 8.446952 -5.000000 -8.005827 3.377558 -3.254841 0 0 0 -17.905539 13.006901 -1.351578 -10.000000 9.237816 -5.000000 -10.000000 5.283162 -5.000000 0 0 0 0 0 0 -20.000000 6.990413 -9.290455 -10.000000 2.243200 -4.883418 -4.679162 0.962583 -2.236682 0 0 0 0 0 0 -10.000000 1.238237 -2.287994 -10.000000 0.324085 -5.000000 -10.000000 1.346133 -5.000000 0 0 0 11.239063 -1.116182 17.179619 0.872430 23.027124 8.887778 -0.656461 -2.006073 -1.141766 0 0 0 -19.518717 -57.710251 -26.429527 114.944298 80.802940 -120.741570 -10.341552 -0.529254 -5.791055 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 25.742905 -51.672485 28.563374 -41.112659 79.421326 46.324863 3.277439 -0.492602 4.880998 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-23.821795 -117.490318 -306.419952 -172.012115 49.533131 176.147980 -2.931908 22.761377 -1.496124 -1.000367 -0.140843 2.066449 4.661010 -16.808443 -16.147438 0 0 0 6.160729 -29.566065 -14.176641 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.050480 1.378805 12.532662 11.990483 -8.997478 34.585831 -15.139568 -45.677883 29.745655 18.859823 -49.919765 -14.000037 0 0 0 20.000000 8.148030 -1.237007 10.000000 7.597518 5.000000 7.764963 3.268335 3.162851 0 0 0 20.000000 6.386249 -2.700027 10.000000 10.430280 5.000000 10.000000 5.557008 5.000000 0 0 0 0 0 0 20.000000 6.162845 5.495261 10.000000 6.270565 5.000000 9.310497 2.101300 4.384356 0 0 0 0 0 0 10.000000 7.754461 -2.446947 10.000000 0.840875 5.000000 10.000000 1.188706 5.000000 0 0 0 14.440424 -6.879602 -3.062222 -0.995586 16.555967 -6.333882 0.291462 -0.907583 0.512702 1.538335 -3.344989 -12.674848 -12.119594 0.365891 -34.593384 13.774873 -60.506275 -41.369648 -54.822861 -24.425890 -16.583099 0 0 0 -8.282294 10.246515 -2.795672 -10.000000 7.426170 -5.000000 -6.373652 2.646393 -2.623915 0 0 0 -19.296806 12.751209 -2.187492 -10.000000 7.755008 -5.000000 -10.000000 4.915050 -5.000000 0 0 0 0 0 0 -20.000000 7.097839 -8.997430 -10.000000 1.949653 -4.373952 -3.583391 0.720122 -1.718434 0 0 0 0 0 0 -10.000000 0.810858 -1.302730 -10.000000 0.365177 -5.000000 -10.000000 1.225180 -5.000000 0 0 0 10.381977 -3.078676 17.157585 0.916345 21.908819 8.437130 -0.774364 -2.352373 -1.342106 0 0 0 -18.905920 -57.473537 -25.794090 113.766579 80.900635 -119.555443 -10.115581 -0.518182 -5.679979 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 26.294853 -51.350933 29.053545 -39.347729 79.090874 44.537418 3.335456 -0.518661 5.131804 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-24.012894 -117.648590 -304.827057 -172.091202 50.027050 175.889694 -3.231669 22.639469 -1.519752 -0.918134 -0.085277 2.224815 5.236878 -15.213482 -17.452297 0 0 0 6.953712 -28.992785 -14.327749 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.274154 1.827362 12.250011 11.904408 -8.545581 34.775986 -15.190058 -46.527695 30.307779 18.754328 -50.421703 -14.831787 0 0 0 20.000000 8.435467 -0.560835 10.000000 8.785971 5.000000 8.863709 3.770230 3.579245 0 0 0 20.000000 6.157986 -2.351930 10.000000 10.936378 5.000000 10.000000 5.692095 5.000000 0 0 0 0 0 0 20.000000 5.849178 4.939991 10.000000 6.457138 5.000000 9.640924 2.189526 4.534735 0 0 0 0 0 0 10.000000 7.930961 -3.588042 10.000000 0.948303 5.000000 10.000000 1.170444 5.000000 0 0 0 14.750555 -6.979159 -3.344009 -0.996142 17.714048 -6.782721 -0.271080 0.870104 -0.485902 1.995303 -3.845119 -12.636580 -12.136646 -2.261015 -36.528854 12.397472 -63.875145 -45.002598 -41.022545 -21.807297 -5.576360 0 0 0 -8.273454 9.710622 -5.518928 -10.000000 8.412510 -5.000000 -7.473119 3.136613 -3.050870 0 0 0 -19.200747 12.787407 -2.281851 -10.000000 9.069656 -5.000000 -10.000000 5.488808 -5.000000 0 0 0 0 0 0 -20.000000 9.103040 -10.000000 -10.000000 3.246596 -5.000000 -5.330477 1.111608 -2.542992 0 0 0 0 0 0 -10.000000 4.128731 -2.545928 -10.000000 0.657848 -5.000000 -10.000000 1.259818 -5.000000 0 0 0 7.165926 -3.105041 15.182411 0.695648 26.150541 10.174232 -0.815503 -2.472276 -1.411691 0 0 0 -17.928059 -58.098969 -24.899920 116.792053 80.605263 -122.607635 -10.262010 -0.523952 -5.738530 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 26.559490 -51.796638 29.229382 -42.762470 79.682014 47.994446 3.256996 -0.464453 4.617185 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-24.188311 -118.616653 -304.239990 -172.556198 50.199787 175.216217 -3.177065 22.653194 -1.774835 -0.905564 -0.088536 1.943794 5.432373 -14.991758 -18.752464 0 0 0 7.477204 -26.654852 -15.467770 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.204705 1.100893 12.727934 11.756702 -9.818936 34.810802 -15.135734 -45.619995 29.707615 20.625746 -51.001583 -14.620169 0 0 0 20.000000 8.710651 -0.671483 10.000000 8.997895 5.000000 9.054803 3.858476 3.650819 0 0 0 20.000000 6.615863 -1.863671 10.000000 10.375672 5.000000 10.000000 5.420241 5.000000 0 0 0 0 0 0 20.000000 5.592117 5.904097 10.000000 6.321199 5.000000 9.498001 2.151248 4.469735 0 0 0 0 0 0 10.000000 7.121212 -2.568485 10.000000 1.006627 5.000000 10.000000 1.177242 5.000000 0 0 0 14.259219 -6.212570 -4.341933 -0.996263 17.677267 -6.768419 0.033670 -0.106296 0.059728 2.093364 -3.693548 -13.234447 -11.734015 0.176519 -38.458946 13.767928 -60.527885 -41.391090 -38.339905 -24.670198 -3.987396 0 0 0 -6.587411 10.587285 -1.210192 -10.000000 7.038508 -5.000000 -7.270193 3.045415 -2.972669 0 0 0 -16.130283 12.438776 0.480442 -10.000000 7.317280 -5.000000 -10.000000 5.309247 -5.000000 0 0 0 0 0 0 -20.000000 8.263496 -9.466710 -10.000000 2.472178 -5.000000 -3.698670 0.745141 -1.773128 0 0 0 0 0 0 -10.000000 3.818946 -1.164392 -10.000000 0.352209 -5.000000 -10.000000 0.970138 -5.000000 0 0 0 6.583173 -2.302354 13.734862 0.783965 24.768641 9.599586 -1.027963 -3.083793 -1.768577 0 0 0 -18.714560 -58.826542 -25.518969 122.017586 79.947136 -127.888397 -10.395496 -0.548749 -5.979355 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 27.530581 -52.705780 30.445339 -50.180195 80.635750 55.490669 3.306636 -0.368837 3.745895 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-24.229477 -119.460526 -300.553070 -172.467026 50.171162 174.630249 -3.150058 22.506054 -1.613309 -0.942092 0.361858 2.270953 6.846673 -12.112446 -21.480503 0 0 0 8.085444 -26.284407 -15.862548 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.327340 1.643034 11.735685 10.899331 -10.138474 35.110416 -15.213964 -47.017841 30.635468 18.059639 -50.590118 -17.302053 0 0 0 20.000000 8.960353 -3.439079 10.000000 7.808704 5.000000 7.943915 3.349439 3.231220 0 0 0 20.000000 6.935692 -3.620433 10.000000 10.316463 5.000000 10.000000 5.585626 5.000000 0 0 0 0 0 0 20.000000 6.732512 5.380749 10.000000 6.321575 5.000000 8.971026 2.011622 4.229452 0 0 0 0 0 0 10.000000 7.899659 -2.411007 10.000000 1.027915 5.000000 10.000000 1.229845 5.000000 0 0 0 14.266786 -7.854507 -4.920312 -0.994241 18.092690 -6.930105 -0.365885 1.180571 -0.658023 2.551817 -3.835938 -12.173407 -11.846975 -2.541871 -37.530209 12.588800 -63.489258 -44.553093 -45.006752 -26.533476 -10.688752 0 0 0 -9.729744 10.634892 -5.295204 -10.000000 7.766237 -5.000000 -6.915680 2.886864 -2.835397 0 0 0 -19.621185 12.498906 -2.033705 -10.000000 9.063040 -5.000000 -10.000000 5.653591 -5.000000 0 0 0 0 0 0 -20.000000 6.791710 -9.772487 -10.000000 2.555337 -5.000000 -5.373328 1.121541 -2.563096 0 0 0 0 0 0 -10.000000 1.052319 -1.073479 -10.000000 0.656611 -5.000000 -10.000000 1.325277 -5.000000 0 0 0 9.826666 -3.258988 16.409571 0.947684 20.896090 8.032883 -0.672844 -2.054438 -1.169686 0 0 0 -19.889315 -59.802288 -26.869770 131.261551 78.303459 -137.247238 -10.489985 -0.578452 -6.267828 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 29.245358 -53.954964 31.768932 -67.919632 81.891281 73.374306 3.423043 -0.298098 3.119851 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-24.547106 -120.694183 -300.140656 -173.136734 51.073578 173.257431 -3.172458 22.589893 -2.155866 -0.810815 0.448613 1.913040 6.900738 -11.433778 -22.301121 0 0 0 9.042317 -22.630829 -16.130207 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.014748 0.805935 12.755363 9.385204 -11.968437 36.947533 -15.017371 -44.105068 28.723377 18.564051 -51.507084 -17.370070 0 0 0 20.000000 9.222474 -3.616278 10.000000 8.033179 5.000000 7.874000 3.317725 3.204527 0 0 0 20.000000 6.630671 -2.851399 10.000000 10.260177 5.000000 10.000000 5.621680 5.000000 0 0 0 0 0 0 20.000000 6.556923 5.578436 10.000000 6.379583 5.000000 9.252149 2.085813 4.357762 0 0 0 0 0 0 10.000000 7.927631 -2.352563 10.000000 0.886640 5.000000 10.000000 1.251041 5.000000 0 0 0 13.872927 -8.323753 -4.649020 -0.996639 16.857683 -6.450552 -0.087946 0.279464 -0.156649 3.749352 -4.183665 -13.667188 -11.614456 -3.505579 -39.303268 14.612862 -57.189777 -38.297760 -30.949490 -35.909714 1.521109 0 0 0 -7.589015 12.088111 -4.582036 -10.000000 8.372604 -5.000000 -9.488704 4.059871 -3.812383 0 0 0 -20.000000 12.401809 -0.797350 -10.000000 9.831243 -5.000000 -10.000000 6.139639 -5.000000 0 0 0 0 0 0 -20.000000 8.590349 -10.000000 -10.000000 3.861573 -5.000000 -7.266457 1.576118 -3.445427 0 0 0 0 0 0 -10.000000 3.343972 -1.169812 -10.000000 0.819449 -5.000000 -10.000000 1.547739 -5.000000 0 0 0 7.944636 -0.551258 14.003259 0.933931 21.372118 8.222455 -0.073586 -0.231798 -0.130363 0 0 0 -19.462515 -60.809887 -26.042793 135.781998 77.121796 -141.843765 -10.345506 -0.574986 -6.231395 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 30.766689 -54.091942 32.531452 -68.891258 81.923500 74.353203 3.607650 -0.248323 2.695728 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-24.724859 -121.936226 -299.219818 -173.237671 51.317104 172.127640 -2.761110 22.241314 -2.296367 -0.748570 1.134866 2.170712 7.498757 -9.399474 -23.882502 0 0 0 8.458474 -21.428257 -16.148001 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.150920 1.005192 12.764929 7.756624 -13.760442 37.778984 -14.998118 -43.892548 28.586884 13.868154 -50.418545 -21.295540 0 0 0 20.000000 8.590168 -3.199660 10.000000 8.899712 5.000000 8.644265 3.669249 3.496753 0 0 0 20.000000 8.295306 -2.765427 10.000000 10.368054 5.000000 10.000000 5.611314 5.000000 0 0 0 0 0 0 20.000000 7.546452 6.963080 10.000000 6.676000 5.000000 9.657622 2.194011 4.542316 0 0 0 0 0 0 10.000000 8.185710 -1.723776 10.000000 1.543479 5.000000 10.000000 1.568700 5.000000 0 0 0 14.502337 -11.374541 -4.129858 -0.993201 16.155584 -6.179316 -0.910111 3.030575 -1.670573 4.338975 -4.165231 -13.533669 -12.455619 -6.901433 -38.913708 14.792407 -56.160610 -37.420189 -33.823471 -30.634390 5.238630 0 0 0 -11.409776 9.110526 -4.256642 -10.000000 12.079233 -5.000000 -10.000000 5.483320 -4.887190 0 0 0 -20.000000 9.075022 0.923751 -10.000000 12.260756 -5.000000 -10.000000 6.975705 -5.000000 0 0 0 0 0 0 -20.000000 2.771207 -10.000000 -10.000000 6.147648 -5.000000 -9.795771 2.231188 -4.605049 0 0 0 0 0 0 -10.000000 -0.586722 -7.364514 -10.000000 0.852601 -5.000000 -10.000000 1.606565 -5.000000 0 0 0 7.488068 1.130072 14.885393 0.884700 22.738922 8.771184 -0.193921 -0.606947 -0.342187 0 0 0 -19.104130 -61.651749 -25.518452 140.854279 75.410439 -147.014297 -10.055205 -0.607709 -6.541319 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 31.188864 -55.275436 32.985676 -100.058594 81.858086 105.730698 3.690273 -0.216814 2.424225 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-24.930691 -123.445366 -298.703156 -173.302658 51.939625 171.389450 -2.725975 22.442495 -2.761131 -0.282983 0.902123 1.960216 7.372272 -8.935680 -24.548155 0 0 0 8.516958 -18.700914 -16.783056 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.462209 0.243484 13.209390 7.000916 -15.897696 38.777893 -14.727210 -41.407299 27.015678 16.158939 -51.431019 -19.870131 0 0 0 20.000000 9.108570 -4.393941 10.000000 9.068483 5.000000 8.967548 3.818145 3.618172 0 0 0 20.000000 8.145678 -3.479488 10.000000 10.099284 5.000000 10.000000 5.565400 5.000000 0 0 0 0 0 0 20.000000 8.146780 6.697567 10.000000 6.083491 5.000000 9.391532 2.122847 4.421274 0 0 0 0 0 0 10.000000 8.263451 -1.030049 10.000000 1.371701 5.000000 10.000000 1.572390 5.000000 0 0 0 13.901940 -11.060473 -5.312312 -0.986848 15.497571 -5.925929 -0.512097 1.666093 -0.925868 5.048426 -4.361347 -14.170674 -13.140629 -8.468886 -39.778679 15.015534 -54.493553 -36.060081 -30.612427 -42.551369 -2.863724 0 0 0 -9.657360 10.049963 -1.207238 -10.000000 8.231410 -5.000000 -10.000000 4.316161 -4.014459 0 0 0 -20.000000 9.971247 -2.583088 -10.000000 9.464865 -5.000000 -10.000000 6.688494 -5.000000 0 0 0 0 0 0 -20.000000 5.523721 -10.000000 -10.000000 5.207145 -5.000000 -8.587267 1.911420 -4.053834 0 0 0 0 0 0 -10.000000 2.400628 -1.716120 -10.000000 0.973467 -5.000000 -10.000000 1.363804 -5.000000 0 0 0 7.540292 0.825728 14.663187 0.889568 22.620010 8.723169 0.720135 2.371221 1.312163 0 0 0 -19.319510 -62.994957 -25.805534 144.105942 73.903564 -150.355026 -9.943704 -0.626978 -6.725773 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 32.718830 -56.258183 33.951141 -115.497841 80.766609 121.297470 3.746843 -0.074984 1.179251 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-25.005917 -125.256752 -297.995697 -173.485611 51.774143 170.429688 -2.567833 23.004557 -3.264687 -0.422026 0.964417 1.669903 7.327431 -7.853755 -24.953833 0 0 0 8.090857 -17.458933 -17.384502 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.170300 -0.392622 13.479192 7.265214 -18.637184 39.834194 -14.515872 -39.842720 26.046474 18.175568 -52.154587 -19.808170 0 0 0 20.000000 7.318727 -2.722986 10.000000 9.521807 5.000000 9.773849 4.193004 3.917838 0 0 0 20.000000 7.289109 -2.781117 10.000000 10.103354 5.000000 10.000000 5.395151 5.000000 0 0 0 0 0 0 20.000000 6.138078 6.342229 10.000000 6.268711 5.000000 9.225761 2.078826 4.345731 0 0 0 0 0 0 10.000000 7.047371 -1.667197 10.000000 1.305242 5.000000 10.000000 1.441613 5.000000 0 0 0 12.924189 -10.182309 -8.041739 -0.996544 16.822468 -6.436919 -0.262827 0.843206 -0.470973 5.352090 -4.668417 -15.092808 -13.834357 -9.999106 -41.126690 15.140250 -53.157818 -35.017998 -42.108070 -47.599533 -14.108165 0 0 0 -10.979356 7.618662 -1.456190 -10.000000 7.936677 -5.000000 -10.000000 4.538616 -4.186711 0 0 0 -20.000000 9.749991 -1.102187 -10.000000 10.487221 -5.000000 -10.000000 7.398542 -5.000000 0 0 0 0 0 0 -20.000000 6.517915 -10.000000 -10.000000 5.227931 -5.000000 -9.291685 2.096303 -4.375780 0 0 0 0 0 0 -10.000000 1.405405 -3.765087 -10.000000 1.025050 -5.000000 -10.000000 1.398449 -5.000000 0 0 0 7.996518 1.500710 13.816739 0.949200 20.839947 8.010567 1.265851 4.307846 2.357655 0 0 0 -21.769890 -64.121513 -27.854622 148.109451 71.504288 -154.492706 -9.782356 -0.615091 -6.604945 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 34.961639 -57.214500 36.495968 -129.898956 78.611145 135.863419 3.862130 -0.017316 0.690334 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-25.117455 -127.162361 -295.521667 -173.514954 51.351768 169.218964 -2.670202 23.753687 -3.957907 -0.176635 1.356944 1.646170 7.512645 -5.348977 -25.596630 0 0 0 8.513108 -17.519972 -17.130112 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.884418 -0.534183 12.771285 6.902111 -21.027182 39.424240 -14.637365 -40.714401 26.584787 20.378633 -53.479340 -21.200901 0 0 0 20.000000 8.813675 -2.838578 10.000000 9.612961 5.000000 9.330118 3.986095 3.753493 0 0 0 20.000000 8.291480 -2.843997 10.000000 9.966631 5.000000 10.000000 5.340290 5.000000 0 0 0 0 0 0 20.000000 8.354599 6.283489 10.000000 5.860311 5.000000 8.736926 1.950343 4.122392 0 0 0 0 0 0 10.000000 8.779983 -1.801075 10.000000 1.297071 5.000000 10.000000 1.622778 5.000000 0 0 0 11.688804 -9.829552 -7.058193 -0.992683 16.088560 -6.153475 -0.486494 1.580507 -0.878762 7.168492 -5.601079 -15.182628 -15.229290 -14.820923 -42.184704 15.147374 -53.063660 -34.945984 -23.162767 -34.131916 21.396698 0 0 0 -13.524258 6.630526 5.376587 -10.000000 21.424965 -5.000000 -10.000000 10.029210 -5.000000 0 0 0 -20.000000 10.696980 5.408751 -10.000000 19.001379 -5.000000 -10.000000 9.136351 -5.000000 0 0 0 0 0 0 -20.000000 7.270719 -7.668320 -10.000000 8.601991 -5.000000 -10.000000 3.382943 -5.000000 0 0 0 0 0 0 -10.000000 5.813280 -7.900589 -10.000000 1.653274 -5.000000 -10.000000 2.247870 -5.000000 0 0 0 3.910084 -0.615745 11.192290 0.928777 21.536732 8.288196 1.040715 3.492847 1.920322 0 0 0 -22.225317 -66.324570 -28.794832 151.881256 68.390892 -158.431488 -9.392192 -0.613530 -6.575828 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 38.192867 -59.556950 37.913204 -140.032104 75.722290 146.175110 4.082476 0.167387 -0.868812 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+-25.269234 -129.489319 -297.491241 -174.419022 52.171719 167.833801 -2.792077 24.000343 -4.092981 -0.124451 1.417396 1.711360 6.935851 -4.058925 -25.467306 0 0 0 8.407284 -16.639418 -18.017172 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5.266048 -1.208927 12.645515 5.307817 -22.402142 39.600658 -14.644846 -40.770454 26.619547 19.831654 -55.268417 -23.662201 0 0 0 20.000000 9.017493 -3.237945 10.000000 10.019503 5.000000 9.334883 3.988306 3.755259 0 0 0 20.000000 8.023504 -2.310553 10.000000 9.528535 5.000000 10.000000 5.239917 5.000000 0 0 0 0 0 0 20.000000 8.679157 7.330416 10.000000 5.683884 5.000000 8.753666 1.954712 4.130049 0 0 0 0 0 0 10.000000 8.062262 -0.492300 10.000000 1.269894 5.000000 10.000000 1.706096 5.000000 0 0 0 10.613693 -8.996148 -6.809119 -0.972893 14.573694 -5.571315 -0.573514 1.872487 -1.039270 8.305747 -6.054393 -14.934125 -13.357121 -16.443178 -42.167858 15.216660 -51.932152 -34.094193 -20.776741 -37.995098 28.408890 0 0 0 -18.198021 6.939020 1.694398 -10.000000 21.686697 -5.000000 -10.000000 9.975213 -5.000000 0 0 0 -20.000000 12.374852 2.301449 -10.000000 16.165581 -5.000000 -10.000000 7.660090 -5.000000 0 0 0 0 0 0 -20.000000 8.082684 -9.589834 -10.000000 9.822768 -5.000000 -10.000000 3.389777 -5.000000 0 0 0 0 0 0 -10.000000 4.150453 -10.000000 -10.000000 2.136175 -5.000000 -10.000000 1.970175 -5.000000 0 0 0 4.682284 2.113902 10.890925 0.919780 21.809071 8.397161 0.166596 0.531641 0.297524 0 0 0 -23.969143 -67.561287 -30.119492 153.829330 66.240730 -160.496689 -9.339450 -0.621106 -6.647343 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 41.748688 -59.852314 41.085285 -143.873260 74.023857 150.115280 4.181684 0.335661 -2.269785 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 

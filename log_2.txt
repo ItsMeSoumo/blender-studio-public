@@ -1,0 +1,238 @@
+[main] Writing 3D keypoints to: ../out/p2.csv
+[cli] CPU: using 'decoder_fp16.onnx' (bf16 decoder.onnx has no CPU kernels).
+[cli] CPU: using 'backbone_fp32.onnx' (bf16 backbone.onnx has no CPU kernels).
+[FSB] Loading backbone … OK
+[FSB] Loading decoder  … OK
+[FSB] body_model.onnx not found; trying body_model.lbs … mhr_lbs: joints=127 skin=51337 verts=18439 shape_pc=45 face_pc=72
+mhr_lbs: loaded scale PCA (mean[68], comps[28x68])
+mhr_lbs: loaded hand PCA (mean[54], comps[54x54]) + joint idxs L/R[27]
+mhr_lbs: loaded ./onnx/body_model.lbs OK (version 3)
+OK (127 joints, 18439 vertices)
+[FSB] keypoint_mapping: 70x18566, 545 non-zero entries
+[FSB] keypoint LBS subset: 468 of 18439 vertices
+[FSB] Loading decoder_hand (iterative, 9 graphs) … OK
+[FSB] Loading decoder_prompted (iterative, 9 graphs) … OK
+[FSB] Loading decoder_pass1 (iterative, 10 graphs) … OK
+[FSB] fused decoder heads: 3/3 loaded
+[FSB] Loading YOLO … OK
+[FSB] Loading pipeline.gguf … [FSB] FFNs: MHR(1024x1024->519) Cam(1024x1024->3)
+OK
+[FSB] Loading ./onnx/pipeline_refined.gguf … [FSB] Hand FFNs: MHR(1024x1024->519) Cam(1024x1024->3)
+OK
+[main] Pipeline loaded in 2589.1 ms
+
+=== fast_sam_3dbody ===
+  decoder_dim : 1024
+  npose       : 519
+  num_vertices: 18439
+  num_kps     : 70
+  default_f   : 800
+=======================
+
+[main] Source FPS: 24.00
+[32mFast BVH parser revealed 212 joints / 0 motion fields
+[0m
+Number of Values Per Frame: 498
+Allocating 1992 bytes of memory to hold BVH motions 
+Frames: 1(1) / Frame Time : 0.0400
+mhr_lbs: joints=127 skin=51337 verts=18439 shape_pc=45 face_pc=72
+mhr_lbs: loaded scale PCA (mean[68], comps[28x68])
+mhr_lbs: loaded hand PCA (mean[54], comps[54x54]) + joint idxs L/R[27]
+mhr_lbs: loaded ./onnx/body_model.lbs OK (version 3)
+[BVHWriter] mapped 50 BVH joints to MHR; root jID=0
+[BVHWriter] template loaded: 212 joints, 498 channels/frame
+[main] Writing BVH to: ../out/p2.bvh  (template: ./bvh/body_mhr.bvh)
+[FSB] detection: 211.2 ms  persons: 1
+[FSB] preprocess: 1.0 ms
+[FSB] backbone:   4399.8 ms
+[FSB] decoder (pass1, iterative): 465.0 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9816.6 ms  (2 hand crop(s))
+[FSB] LBS:      0.8 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 465.2 ms  (1 person(s))
+[FSB] total: 15365.0 ms  (1 persons)
+frame 1  |  15365.0 ms  |  1 person(s)
+  person[0]  bbox=[133.6,482.3,423.8,1257.4]  focal=1468.6  cam_t=[-0.384,1.451,3.480]
+             global_rot=[-0.6311,1.2891,-0.5719]
+             body_pose[0..8]=[0.0060,-0.0041,-0.0227,0.0059,0.0778,0.2944,-0.0287,0.0103,0.0084...]
+             shape[0..4]=[-0.8702,0.4182,-0.6493,0.4497,0.5552...]
+             kp3d[0]=[0.204,-1.602,-0.063]
+[FSB] detection: 239.4 ms  persons: 1
+[FSB] preprocess: 0.8 ms
+[FSB] backbone:   4347.1 ms
+[FSB] decoder (pass1, iterative): 407.4 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9766.0 ms  (2 hand crop(s))
+[FSB] LBS:      0.8 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 422.3 ms  (1 person(s))
+[FSB] total: 15190.7 ms  (1 persons)
+frame 2  |  15190.7 ms  |  1 person(s)
+  person[0]  bbox=[133.2,482.2,423.5,1256.3]  focal=1468.6  cam_t=[-0.388,1.448,3.471]
+             global_rot=[-0.5711,1.2815,-0.5017]
+             body_pose[0..8]=[0.0036,-0.0078,-0.0309,0.0025,0.0803,0.2998,-0.0286,0.0119,0.0028...]
+             shape[0..4]=[-0.8942,0.4625,-0.6801,0.4569,0.5316...]
+             kp3d[0]=[0.206,-1.598,-0.064]
+[FSB] detection: 265.2 ms  persons: 1
+[FSB] preprocess: 0.9 ms
+[FSB] backbone:   4385.2 ms
+[FSB] decoder (pass1, iterative): 444.2 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9653.2 ms  (2 hand crop(s))
+[FSB] LBS:      0.9 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 425.6 ms  (1 person(s))
+[FSB] total: 15182.7 ms  (1 persons)
+frame 3  |  15182.7 ms  |  1 person(s)
+  person[0]  bbox=[132.4,481.7,423.6,1254.1]  focal=1468.6  cam_t=[-0.392,1.443,3.489]
+             global_rot=[-0.5651,1.2804,-0.4875]
+             body_pose[0..8]=[-0.0003,-0.0126,-0.0379,0.0003,0.0804,0.3038,-0.0305,0.0136,-0.0016...]
+             shape[0..4]=[-0.9332,0.4584,-0.6927,0.4597,0.5534...]
+             kp3d[0]=[0.210,-1.600,-0.061]
+[FSB] detection: 233.7 ms  persons: 1
+[FSB] preprocess: 0.8 ms
+[FSB] backbone:   4348.6 ms
+[FSB] decoder (pass1, iterative): 392.3 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9602.3 ms  (2 hand crop(s))
+[FSB] LBS:      0.9 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 506.3 ms  (1 person(s))
+[FSB] total: 15092.8 ms  (1 persons)
+frame 4  |  15092.8 ms  |  1 person(s)
+  person[0]  bbox=[131.1,481.2,424.4,1251.4]  focal=1468.6  cam_t=[-0.391,1.440,3.473]
+             global_rot=[-0.6063,1.2714,-0.5184]
+             body_pose[0..8]=[-0.0041,-0.0128,-0.0380,0.0006,0.0750,0.3118,-0.0308,0.0150,-0.0013...]
+             shape[0..4]=[-0.9406,0.4303,-0.6806,0.4239,0.5404...]
+             kp3d[0]=[0.208,-1.611,-0.049]
+[FSB] detection: 216.6 ms  persons: 1
+[FSB] preprocess: 1.0 ms
+[FSB] backbone:   4333.2 ms
+[FSB] decoder (pass1, iterative): 440.6 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9646.2 ms  (2 hand crop(s))
+[FSB] LBS:      0.8 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 397.1 ms  (1 person(s))
+[FSB] total: 15046.0 ms  (1 persons)
+frame 5  |  15046.0 ms  |  1 person(s)
+  person[0]  bbox=[130.5,478.3,423.9,1231.3]  focal=1468.6  cam_t=[-0.393,1.435,3.474]
+             global_rot=[-0.6445,1.2563,-0.5425]
+             body_pose[0..8]=[-0.0085,-0.0155,-0.0316,-0.0004,0.0701,0.3261,-0.0337,0.0160,-0.0020...]
+             shape[0..4]=[-0.8601,0.3598,-0.6797,0.3832,0.5527...]
+             kp3d[0]=[0.209,-1.628,-0.038]
+[FSB] detection: 265.7 ms  persons: 1
+[FSB] preprocess: 0.7 ms
+[FSB] backbone:   4338.1 ms
+[FSB] decoder (pass1, iterative): 442.6 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9686.6 ms  (2 hand crop(s))
+[FSB] LBS:      0.8 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 454.2 ms  (1 person(s))
+[FSB] total: 15195.4 ms  (1 persons)
+frame 6  |  15195.4 ms  |  1 person(s)
+  person[0]  bbox=[129.3,477.5,423.3,1231.2]  focal=1468.6  cam_t=[-0.394,1.429,3.460]
+             global_rot=[-0.7378,1.2751,-0.6317]
+             body_pose[0..8]=[-0.0133,-0.0231,-0.0261,0.0000,0.0709,0.3374,-0.0348,0.0160,0.0023...]
+             shape[0..4]=[-0.8366,0.3062,-0.6337,0.3491,0.5093...]
+             kp3d[0]=[0.213,-1.636,-0.034]
+[FSB] detection: 318.1 ms  persons: 1
+[FSB] preprocess: 3.7 ms
+[FSB] backbone:   4447.7 ms
+[FSB] decoder (pass1, iterative): 451.4 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9786.1 ms  (2 hand crop(s))
+[FSB] LBS:      0.8 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 417.2 ms  (1 person(s))
+[FSB] total: 15428.1 ms  (1 persons)
+frame 7  |  15428.2 ms  |  1 person(s)
+  person[0]  bbox=[128.6,475.2,422.3,1230.9]  focal=1468.6  cam_t=[-0.399,1.419,3.449]
+             global_rot=[-0.7765,1.2767,-0.6649]
+             body_pose[0..8]=[-0.0155,-0.0286,-0.0169,0.0000,0.0752,0.3452,-0.0362,0.0153,0.0062...]
+             shape[0..4]=[-0.8427,0.2930,-0.6166,0.3223,0.4803...]
+             kp3d[0]=[0.216,-1.637,-0.040]
+[FSB] detection: 229.7 ms  persons: 1
+[FSB] preprocess: 0.7 ms
+[FSB] backbone:   4384.8 ms
+[FSB] decoder (pass1, iterative): 450.0 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9446.0 ms  (2 hand crop(s))
+[FSB] LBS:      0.8 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 425.9 ms  (1 person(s))
+[FSB] total: 14939.5 ms  (1 persons)
+frame 8  |  14939.5 ms  |  1 person(s)
+  person[0]  bbox=[127.6,472.6,422.4,1230.8]  focal=1468.6  cam_t=[-0.395,1.415,3.420]
+             global_rot=[-0.8248,1.2667,-0.6972]
+             body_pose[0..8]=[-0.0146,-0.0300,-0.0093,0.0007,0.0719,0.3539,-0.0345,0.0164,0.0089...]
+             shape[0..4]=[-0.8090,0.2779,-0.5862,0.3182,0.4266...]
+             kp3d[0]=[0.214,-1.639,-0.035]
+[FSB] detection: 258.9 ms  persons: 1
+[FSB] preprocess: 0.8 ms
+[FSB] backbone:   4251.5 ms
+[FSB] decoder (pass1, iterative): 425.6 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9546.7 ms  (2 hand crop(s))
+[FSB] LBS:      0.8 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 456.1 ms  (1 person(s))
+[FSB] total: 14958.6 ms  (1 persons)
+frame 9  |  14958.6 ms  |  1 person(s)
+  person[0]  bbox=[126.5,471.3,422.8,1228.8]  focal=1468.6  cam_t=[-0.399,1.410,3.423]
+             global_rot=[-0.9268,1.2693,-0.7923]
+             body_pose[0..8]=[-0.0185,-0.0352,-0.0079,0.0013,0.0754,0.3586,-0.0355,0.0145,0.0138...]
+             shape[0..4]=[-0.8013,0.2581,-0.5658,0.3032,0.3949...]
+             kp3d[0]=[0.217,-1.638,-0.032]
+[FSB] detection: 251.2 ms  persons: 1
+[FSB] preprocess: 0.7 ms
+[FSB] backbone:   4241.1 ms
+[FSB] decoder (pass1, iterative): 438.7 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9441.8 ms  (2 hand crop(s))
+[FSB] LBS:      0.8 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 453.7 ms  (1 person(s))
+[FSB] total: 14839.0 ms  (1 persons)
+frame 10  |  14839.1 ms  |  1 person(s)
+  person[0]  bbox=[125.9,470.7,422.7,1228.8]  focal=1468.6  cam_t=[-0.401,1.404,3.426]
+             global_rot=[-1.0107,1.2666,-0.8663]
+             body_pose[0..8]=[-0.0217,-0.0395,-0.0045,0.0016,0.0761,0.3634,-0.0362,0.0137,0.0179...]
+             shape[0..4]=[-0.8371,0.2417,-0.5037,0.2759,0.3967...]
+             kp3d[0]=[0.221,-1.632,-0.032]
+[FSB] detection: 240.0 ms  persons: 1
+[FSB] preprocess: 0.8 ms
+[FSB] backbone:   4295.2 ms
+[FSB] decoder (pass1, iterative): 404.0 ms
+[FSB] MHR FFN:    0.0 ms
+[FSB] hand decoder+ffn (iterative): 9427.3 ms  (2 hand crop(s))
+[FSB] LBS:      0.8 ms, verts=55317 skel=381
+[FSB] hand FK + gate: 0.3 ms  (2/2 hand(s) valid)
+[FSB] pass-2 + IK + splice: 445.4 ms  (1 person(s))
+[FSB] total: 14823.2 ms  (1 persons)
+frame 11  |  14823.2 ms  |  1 person(s)
+  person[0]  bbox=[124.9,469.7,423.0,1228.8]  focal=1468.6  cam_t=[-0.401,1.401,3.419]
+             global_rot=[-1.0995,1.2554,-0.9431]
+             body_pose[0..8]=[-0.0254,-0.0406,-0.0028,0.0036,0.0735,0.3647,-0.0357,0.0132,0.0225...]
+             shape[0..4]=[-0.8268,0.2555,-0.4725,0.2439,0.3726...]
+             kp3d[0]=[0.222,-1.624,-0.025]
+
+--- Summary (11 frames) ---
+  Inf fps  : 0.1
+  Wall fps : 0.1
+  Inf ms   : 15096.48 / frame
+
+[FSB] timing over 11 frame(s), 11 person crop(s)  |  detection=248.16  preprocess=1.08  backbone=4342.93  decoder=432.90  mhr_ffn=0.00  body_model=0.82  |  total=5025.88 ms/frame
+[BVHWriter] person 0: rewrote 49 joint OFFSETs (skipped 0 for --no-bvh-{body,hand}-shape-change)
+[BVHWriter] person 0: rescaled 10 finger End-Site OFFSETs (disable with --bvh-raw-fingers)
+[BVHWriter] wrote 11 frames → ../out/p2_0.bvh
+[BVHWriter] person 0: root path  X=[-40.1, -38.4] cm  Y=[-145.1, -140.1] cm  Z=[-348.9, -341.9] cm
+[BVHWriter] person 0: root path falls outside BVHTester's default
+                ±200-cm visible volume — the file plays correctly in
+                Blender but BVHTester will render an empty scene.
+                To preview in BVHTester:
+                  BVHTester --from ../out/p2_0.bvh \
+                            --setPositionRotation 392 1426 1500 0 0 0 \
+                            --csv ./ test 3d
