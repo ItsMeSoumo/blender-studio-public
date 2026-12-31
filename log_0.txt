@@ -1,0 +1,40 @@
+24:51.144  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0800.png'
+frame 800 27.9 s
+25:18.955  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0820.png'
+frame 820 27.8 s
+25:49.239  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0840.png'
+frame 840 30.3 s
+26:17.798  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0860.png'
+frame 860 28.6 s
+26:46.595  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0880.png'
+frame 880 28.8 s
+27:17.618  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0900.png'
+frame 900 31.0 s
+27:48.482  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0920.png'
+frame 920 30.9 s
+28:20.602  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0940.png'
+frame 940 32.1 s
+28:54.666  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0960.png'
+frame 960 34.1 s
+29:30.384  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0980.png'
+frame 980 35.7 s
+30:05.768  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1000.png'
+frame 1000 35.4 s
+30:41.198  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1020.png'
+frame 1020 35.4 s
+31:10.711  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1040.png'
+frame 1040 29.5 s
+31:40.507  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1060.png'
+frame 1060 29.8 s
+31:40.559  cycles           | WARNING Topology differs, disabling motion blur for object Hair_Forest
+32:13.001  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1080.png'
+frame 1080 32.5 s
+32:13.051  cycles           | WARNING Topology differs, disabling motion blur for object Hair_Forest
+32:52.854  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1100.png'
+frame 1100 39.9 s
+32:52.903  cycles           | WARNING Topology differs, disabling motion blur for object Hair_Forest
+33:37.199  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/1120.png'
+frame 1120 44.3 s
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
