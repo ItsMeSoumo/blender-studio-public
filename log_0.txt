@@ -1,0 +1,40 @@
+16:31:58 | INFO: Blender create Mesh node Plane.063
+16:31:58 | INFO: glTF import finished in 0.06s
+shrub_04 [('shrub_04', 0.58, 27327)]
+16:31:58 | INFO: Data are loaded, start creating Blender stuff
+16:31:58 | INFO: Blender create Mesh node Circle
+16:31:58 | INFO: Blender create Mesh node Circle.001
+16:31:58 | INFO: Blender create Mesh node low.008
+16:31:58 | INFO: glTF import finished in 0.16s
+potted_plant_02 [('potted_plant_02_leaves', 0.7, 10692)]
+[world  10.4s] bushes, plants 2206
+[world  10.6s] shells 319 pebbles 1211 leaves 207
+16:31:58 | INFO: Data are loaded, start creating Blender stuff
+16:31:58 | INFO: Blender create Mesh node mesh
+16:31:58 | INFO: glTF import finished in 0.04s
+lambis_shell [('lambis_shell', 0.14, 12498)]
+16:31:58 | INFO: Data are loaded, start creating Blender stuff
+16:31:58 | INFO: Blender create Mesh node branches_b_dynamesh.001
+16:31:58 | INFO: Blender create Mesh node branches_b_dynamesh.002
+16:31:58 | INFO: Blender create Mesh node branches_b_dynamesh.003
+16:31:58 | INFO: glTF import finished in 0.06s
+dry_branches_medium_01 [('dry_branches_medium_01_a', 1.3, 5933), ('dry_branches_medium_01_b', 1.04, 5254), ('dry_branches_medium_01_c', 0.78, 5616)]
+16:31:58 | INFO: Data are loaded, start creating Blender stuff
+16:31:58 | INFO: Blender create Mesh node realCap_Model_1
+16:31:58 | INFO: glTF import finished in 0.04s
+dead_quiver_trunk [('dead_quiver_trunk_LOD0', 1.99, 17978)]
+[world  10.9s] ready day full
+[ 10.9] world
+[ 11.3] man and props
+[ 11.3] face to head 2100
+[ 23.0] cloth metres per UV unit: shirt 1.12 1.13, shorts 1.09 0.94, skin red 1.00 -> 0.45, beard 15000 hairs, median 23 most 52 in 3 mm, 3805 too many, 721 moved to the chin (z 1.564 to 1.578), rows [11, 9, 0, 0, 0, 5, 45, 53, 57, 59, 58, 59, 54, 64, 67, 54, 42, 10, 0, 0, 0, 0, 0, 0, 0, 0, 18, 36, 40, 30, 56, 27, 6]
+/home/runner/work/blender-studio-public/blender-studio-public/job/final.py:212: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  SK = [(n, list(n.inputs['Subsurface Radius'].default_value)) for m in bpy.data.materials if m.use_nodes and m.name.startswith('Skin_') for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']
+00:23.732  cycles           | WARNING CUEW initialization failed: Error opening the library
+[ 23.1] ready; memory VmHWM:	    2272 kB
+04:07.627  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0000.png'
+frame 0 224.7 s (scene 1.9) at 4.50
+[247.7] end VmHWM:	    2268 kB
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
