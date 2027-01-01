@@ -1,0 +1,40 @@
+[ 11.3] man and props
+[ 11.4] face to head 2100
+[ 15.2] hair hair on the smooth face, loose hairs held 8, Hair +385, HairUnder +11017, hair off the skin, mm, before then after: Hair 7.03 HairGrey 8.84 HairUnder 6.60 Brows 2.66 Stubble 5.28 Lashes 1.52 Hair 0.01 HairGrey 0.17 HairUnder 0.02 Brows 0.01 Stubble 0.02 Lashes 0.05, locks laid down 263, hair shade, scalp 128 vertices, 2 materials
+[ 23.7] cloth metres per UV unit: shirt 1.12 1.13, shorts 1.09 0.94, skin red 1.00 -> 0.45, beard 15000 hairs, median 23 most 65 in 3 mm, 3768 too many, 1100 moved to the chin (z 1.575 to 1.619), rows [45, 43, 48, 76, 40, 68, 49, 50, 68, 52, 50, 42, 2, 0, 0, 0, 0, 0, 0, 0, 15, 31, 41, 32, 42, 37, 19]
+/home/runner/work/blender-studio-public/blender-studio-public/job/final.py:217: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  SK = [(n, list(n.inputs['Subsurface Radius'].default_value)) for m in bpy.data.materials if m.use_nodes and m.name.startswith('Skin_') for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']
+00:24.248  cycles           | WARNING CUEW initialization failed: Error opening the library
+[ 23.8] ready; memory VmHWM:	    2340 kB
+10:59.661  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0560.png'
+frame 560 636.0 s (scene 0.9) at 18.67
+18:46.121  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0580.png'
+frame 580 466.4 s (scene 0.6) at 19.33
+26:24.265  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0600.png'
+frame 600 458.1 s (scene 0.6) at 20.00
+33:12.427  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0620.png'
+frame 620 408.2 s (scene 0.6) at 20.67
+39:24.495  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0640.png'
+frame 640 372.1 s (scene 0.6) at 21.33
+45:20.047  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0660.png'
+frame 660 355.6 s (scene 0.6) at 22.00
+52:07.338  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0680.png'
+frame 680 407.3 s (scene 0.6) at 22.67
+59:27.723  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0700.png'
+frame 700 440.4 s (scene 0.6) at 23.33
+01:06:57.222  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0720.png'
+frame 720 449.5 s (scene 0.6) at 24.00
+01:15:51.072  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0740.png'
+frame 740 533.9 s (scene 0.6) at 24.67
+01:25:32.343  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0760.png'
+frame 760 581.3 s (scene 0.6) at 25.33
+01:34:01.986  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0780.png'
+frame 780 509.7 s (scene 0.6) at 26.00
+01:40:58.260  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0800.png'
+frame 800 416.3 s (scene 0.6) at 26.67
+01:47:47.185  render           | Saved: '/home/runner/work/blender-studio-public/blender-studio-public/frames/0820.png'
+frame 820 408.9 s (scene 0.6) at 27.33
+[6467.3] end VmHWM:	    2384 kB
+Blender 5.2.6 LTS (hash 7ff2de0bb2c1 built 2026-12-15 01:35:40)
+
+Blender quit
